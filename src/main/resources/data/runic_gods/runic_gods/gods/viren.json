@@ -3,10 +3,17 @@
   "id": "viren",
   "display_name": "Viren",
   "gender": "female",
-  "domains": ["life", "nature", "growth"],
+  "domains": [
+    "life",
+    "nature",
+    "growth"
+  ],
   "philosophy": "Take only what you return.",
   "divine_domain": "life",
-  "rivals": { "primary": "mortyss", "secondary": "aurex" },
+  "rivals": {
+    "primary": "mortyss",
+    "secondary": "aurex"
+  },
   "binding": {
     "rune_item": "runic_gods:rune",
     "monument": {
@@ -17,57 +24,143 @@
     }
   },
   "favor": {
-    "thresholds": { "initiate": 10, "devout": 35, "exalted": 70, "ascendant": 95 },
+    "thresholds": {
+      "initiate": 10,
+      "devout": 35,
+      "exalted": 70,
+      "ascendant": 95
+    },
     "decay_per_day": 1.5
   },
   "worship": {
-    "prayer": { "min_seconds": 15, "cooldown_seconds": 360 },
-    "offering": { "grace_hours": 96, "diminishing_returns": true, "validator": "sustainable_harvest_and_replant" }
+    "prayer": {
+      "min_seconds": 15,
+      "cooldown_seconds": 360
+    },
+    "offering": {
+      "grace_hours": 96,
+      "diminishing_returns": true,
+      "validator": "sustainable_harvest_and_replant"
+    }
   },
   "blessings": {
     "initiate": {
       "effects": [
-        { "type": "passive_regen", "heal_per_second": 0.5 },
-        { "type": "potion_effect", "effect_id": "minecraft:saturation", "amplifier": 0, "ambient": true }
+        {
+          "type": "passive_regen",
+          "heal_per_second": 0.5
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:saturation",
+          "amplifier": 0,
+          "ambient": true
+        }
       ],
-      "monument_ability": { "type": "green_oath", "cooldown": 86400 }
+      "monument_ability": {
+        "type": "green_oath",
+        "cooldown": 86400
+      }
     },
     "devout": {
       "effects": [
-        { "type": "passive_regen", "heal_per_second": 1.0 },
-        { "type": "potion_effect", "effect_id": "minecraft:saturation", "amplifier": 0, "ambient": true },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.max_health", "amount": 4.0, "operation": "addition" }
+        {
+          "type": "passive_regen",
+          "heal_per_second": 1.0
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:saturation",
+          "amplifier": 0,
+          "ambient": true
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 4.0,
+          "operation": "addition"
+        }
       ],
-      "monument_ability": { "type": "seasonal_rite", "cooldown": 604800 }
+      "monument_ability": {
+        "type": "seasonal_rite",
+        "cooldown": 604800
+      }
     },
     "exalted": {
       "effects": [
-        { "type": "passive_regen", "heal_per_second": 1.5 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.max_health", "amount": 6.0, "operation": "addition" },
-        { "type": "potion_effect", "effect_id": "minecraft:resistance", "amplifier": 0, "ambient": true }
+        {
+          "type": "passive_regen",
+          "heal_per_second": 1.5
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 6.0,
+          "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:resistance",
+          "amplifier": 0,
+          "ambient": true
+        }
       ],
-      "monument_ability": { "type": "wardens_claim", "cooldown": 604800 }
+      "monument_ability": {
+        "type": "wardens_claim",
+        "cooldown": 604800
+      }
     },
     "ascendant": {
       "effects": [
-        { "type": "passive_regen", "heal_per_second": 2.0 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.max_health", "amount": 8.0, "operation": "addition" },
-        { "type": "potion_effect", "effect_id": "minecraft:resistance", "amplifier": 0, "ambient": true },
-        { "type": "conditional_combat", "condition": "in_natural_biome", "damage_resistance": 0.15 }
+        {
+          "type": "passive_regen",
+          "heal_per_second": 2.0
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 8.0,
+          "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:resistance",
+          "amplifier": 0,
+          "ambient": true
+        },
+        {
+          "type": "conditional_combat",
+          "condition": "in_natural_biome",
+          "damage_resistance": 0.15
+        }
       ],
-      "monument_ability": { "type": "bloom_event", "cooldown": 604800 }
+      "monument_ability": {
+        "type": "bloom_event",
+        "cooldown": 604800
+      }
     }
   },
   "rival_pressure": {
     "primary": {
       "effects": [
-        { "effect_id": "minecraft:poison", "amplifier": 0, "duration_seconds": 30 }
+        {
+          "effect_id": "minecraft:poison",
+          "amplifier": 0,
+          "duration_seconds": 30
+        }
       ],
-      "event_pool": ["blight_wave", "life_drain"]
+      "event_pool": [
+        "blight_wave",
+        "life_drain"
+      ]
     },
     "secondary": {
       "effects": [
-        { "effect_id": "minecraft:weakness", "amplifier": 0, "duration_seconds": 20 }
+        {
+          "effect_id": "minecraft:weakness",
+          "amplifier": 0,
+          "duration_seconds": 20
+        }
       ],
       "event_pool": []
     }
@@ -75,10 +168,16 @@
   "apostasy": {
     "latent_curse": {
       "effects": [
-        { "effect_id": "minecraft:poison", "amplifier": 1 },
-        { "effect_id": "minecraft:hunger", "amplifier": 1 }
+        {
+          "effect_id": "minecraft:poison",
+          "amplifier": 1
+        },
+        {
+          "effect_id": "minecraft:hunger",
+          "amplifier": 1
+        }
       ],
-      "damage_multiplier": 1.20,
+      "damage_multiplier": 1.2,
       "hunger_drain": 1.6,
       "duration_hours": 72,
       "curse_message_key": "runic_gods.curse.viren"
@@ -88,12 +187,21 @@
       "xp_penalty": 0.04,
       "death_penalty_increase": 0.08,
       "luck_reduction": 0.03,
-      "durability_penalty": 0.10
+      "durability_penalty": 0.1
     },
     "trials": {
-      "phase_1": { "duration_seconds": 60 },
-      "phase_2": { "duration_seconds": 120, "pursuer_type": "minecraft:wolf", "pursuer_count": 6 },
-      "phase_3": { "duration_seconds": 180, "pursuer_type": "minecraft:warden" }
+      "phase_1": {
+        "duration_seconds": 60
+      },
+      "phase_2": {
+        "duration_seconds": 120,
+        "pursuer_type": "minecraft:wolf",
+        "pursuer_count": 6
+      },
+      "phase_3": {
+        "duration_seconds": 180,
+        "pursuer_type": "minecraft:warden"
+      }
     }
   },
   "boss": {
@@ -108,16 +216,76 @@
     "boss_bar_overlay": "progress",
     "skin_texture": "runic_gods:textures/entity/boss_viren.png",
     "spell_pool": [
-      { "spell_id": "irons_spellbooks:poison_splash", "min_level": 10, "max_level": 10, "weight": 18, "range": 15.0 },
-      { "spell_id": "irons_spellbooks:poison_arrow", "min_level": 8, "max_level": 8, "weight": 15, "range": 28.0 },
-      { "spell_id": "irons_spellbooks:root", "min_level": 8, "max_level": 8, "weight": 15, "range": 15.0 },
-      { "spell_id": "irons_spellbooks:heal", "min_level": 8, "max_level": 8, "weight": 12, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:healing_circle", "min_level": 10, "max_level": 10, "weight": 10, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:earthquake", "min_level": 5, "max_level": 5, "weight": 12, "range": 12.0 },
-      { "spell_id": "irons_spellbooks:oakskin", "min_level": 10, "max_level": 10, "weight": 10, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:firefly_swarm", "min_level": 5, "max_level": 5, "weight": 10, "range": 20.0 },
-      { "spell_id": "irons_spellbooks:spider_aspect", "min_level": 5, "max_level": 5, "weight": 8, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:summon_polar_bear", "min_level": 5, "max_level": 5, "weight": 10, "range": 15.0 }
+      {
+        "spell_id": "irons_spellbooks:poison_splash",
+        "min_level": 10,
+        "max_level": 10,
+        "weight": 18,
+        "range": 15.0
+      },
+      {
+        "spell_id": "irons_spellbooks:poison_arrow",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 15,
+        "range": 28.0
+      },
+      {
+        "spell_id": "irons_spellbooks:root",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 15,
+        "range": 15.0
+      },
+      {
+        "spell_id": "irons_spellbooks:heal",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 12,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:healing_circle",
+        "min_level": 10,
+        "max_level": 10,
+        "weight": 10,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:earthquake",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 12,
+        "range": 12.0
+      },
+      {
+        "spell_id": "irons_spellbooks:oakskin",
+        "min_level": 10,
+        "max_level": 10,
+        "weight": 10,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:firefly_swarm",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 10,
+        "range": 20.0
+      },
+      {
+        "spell_id": "irons_spellbooks:spider_aspect",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 8,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:summon_polar_bear",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 10,
+        "range": 15.0
+      }
     ],
     "spell_cooldown_ticks": 65,
     "leash_radius": 32.0,
@@ -127,13 +295,6 @@
       "enrage_damage_multiplier": 1.4,
       "enrage_speed_multiplier": 1.2
     }
-  },
-  "structure": {
-    "template_id": "runic_gods:god_temple_viren",
-    "biome_tag": "runic_gods:has_structure/god_temple",
-    "search_radius": 10000,
-    "min_dist_from_spawn": 1000,
-    "size": 16
   },
   "localization": {
     "name_key": "god.runic_gods.viren",

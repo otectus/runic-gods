@@ -3,10 +3,17 @@
   "id": "chronyx",
   "display_name": "Chronyx",
   "gender": "male",
-  "domains": ["time", "change", "causality"],
+  "domains": [
+    "time",
+    "change",
+    "causality"
+  ],
   "philosophy": "All things move. Even gods.",
   "divine_domain": "time",
-  "rivals": { "primary": "aurex", "secondary": "meridian" },
+  "rivals": {
+    "primary": "aurex",
+    "secondary": "meridian"
+  },
   "binding": {
     "rune_item": "runic_gods:rune",
     "monument": {
@@ -17,58 +24,150 @@
     }
   },
   "favor": {
-    "thresholds": { "initiate": 10, "devout": 35, "exalted": 70, "ascendant": 95 },
+    "thresholds": {
+      "initiate": 10,
+      "devout": 35,
+      "exalted": 70,
+      "ascendant": 95
+    },
     "decay_per_day": 2.5
   },
   "worship": {
-    "prayer": { "min_seconds": 8, "cooldown_seconds": 240 },
-    "offering": { "grace_hours": 48, "diminishing_returns": true, "validator": "timed_objectives_only" }
+    "prayer": {
+      "min_seconds": 8,
+      "cooldown_seconds": 240
+    },
+    "offering": {
+      "grace_hours": 48,
+      "diminishing_returns": true,
+      "validator": "timed_objectives_only"
+    }
   },
   "blessings": {
     "initiate": {
       "effects": [
-        { "type": "cooldown_reduction", "multiplier": 0.90 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.movement_speed", "amount": 0.01, "operation": "addition" }
+        {
+          "type": "cooldown_reduction",
+          "multiplier": 0.9
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.movement_speed",
+          "amount": 0.01,
+          "operation": "addition"
+        }
       ],
-      "monument_ability": { "type": "time_contract", "cooldown": 86400 }
+      "monument_ability": {
+        "type": "time_contract",
+        "cooldown": 86400
+      }
     },
     "devout": {
       "effects": [
-        { "type": "cooldown_reduction", "multiplier": 0.80 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.movement_speed", "amount": 0.02, "operation": "addition" },
-        { "type": "potion_effect", "effect_id": "minecraft:speed", "amplifier": 0, "ambient": true }
+        {
+          "type": "cooldown_reduction",
+          "multiplier": 0.8
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.movement_speed",
+          "amount": 0.02,
+          "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:speed",
+          "amplifier": 0,
+          "ambient": true
+        }
       ],
-      "monument_ability": { "type": "timeline_swap", "cooldown": 172800 }
+      "monument_ability": {
+        "type": "timeline_swap",
+        "cooldown": 172800
+      }
     },
     "exalted": {
       "effects": [
-        { "type": "cooldown_reduction", "multiplier": 0.70 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.movement_speed", "amount": 0.03, "operation": "addition" },
-        { "type": "potion_effect", "effect_id": "minecraft:speed", "amplifier": 0, "ambient": false },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.attack_speed", "amount": 0.15, "operation": "addition" }
+        {
+          "type": "cooldown_reduction",
+          "multiplier": 0.7
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.movement_speed",
+          "amount": 0.03,
+          "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:speed",
+          "amplifier": 0,
+          "ambient": false
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.attack_speed",
+          "amount": 0.15,
+          "operation": "addition"
+        }
       ],
-      "monument_ability": { "type": "rewind_tax", "cooldown": 604800 }
+      "monument_ability": {
+        "type": "rewind_tax",
+        "cooldown": 604800
+      }
     },
     "ascendant": {
       "effects": [
-        { "type": "cooldown_reduction", "multiplier": 0.55 },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.movement_speed", "amount": 0.04, "operation": "addition" },
-        { "type": "potion_effect", "effect_id": "minecraft:speed", "amplifier": 1, "ambient": false },
-        { "type": "attribute_modifier", "attribute": "minecraft:generic.attack_speed", "amount": 0.25, "operation": "addition" }
+        {
+          "type": "cooldown_reduction",
+          "multiplier": 0.55
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.movement_speed",
+          "amount": 0.04,
+          "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:speed",
+          "amplifier": 1,
+          "ambient": false
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.attack_speed",
+          "amount": 0.25,
+          "operation": "addition"
+        }
       ],
-      "monument_ability": { "type": "temporal_storm", "cooldown": 604800 }
+      "monument_ability": {
+        "type": "temporal_storm",
+        "cooldown": 604800
+      }
     }
   },
   "rival_pressure": {
     "primary": {
       "effects": [
-        { "effect_id": "minecraft:slowness", "amplifier": 1, "duration_seconds": 30 }
+        {
+          "effect_id": "minecraft:slowness",
+          "amplifier": 1,
+          "duration_seconds": 30
+        }
       ],
-      "event_pool": ["permanence_rebellion", "stasis_pulse"]
+      "event_pool": [
+        "permanence_rebellion",
+        "stasis_pulse"
+      ]
     },
     "secondary": {
       "effects": [
-        { "effect_id": "minecraft:mining_fatigue", "amplifier": 0, "duration_seconds": 20 }
+        {
+          "effect_id": "minecraft:mining_fatigue",
+          "amplifier": 0,
+          "duration_seconds": 20
+        }
       ],
       "event_pool": []
     }
@@ -76,10 +175,16 @@
   "apostasy": {
     "latent_curse": {
       "effects": [
-        { "effect_id": "minecraft:slowness", "amplifier": 2 },
-        { "effect_id": "minecraft:mining_fatigue", "amplifier": 1 }
+        {
+          "effect_id": "minecraft:slowness",
+          "amplifier": 2
+        },
+        {
+          "effect_id": "minecraft:mining_fatigue",
+          "amplifier": 1
+        }
       ],
-      "damage_multiplier": 1.20,
+      "damage_multiplier": 1.2,
       "hunger_drain": 1.3,
       "duration_hours": 72,
       "curse_message_key": "runic_gods.curse.chronyx"
@@ -87,14 +192,23 @@
     "scar_modifiers": {
       "health_reduction": 0.03,
       "xp_penalty": 0.06,
-      "death_penalty_increase": 0.10,
+      "death_penalty_increase": 0.1,
       "luck_reduction": 0.03,
       "durability_penalty": 0.12
     },
     "trials": {
-      "phase_1": { "duration_seconds": 45 },
-      "phase_2": { "duration_seconds": 100, "pursuer_type": "minecraft:enderman", "pursuer_count": 4 },
-      "phase_3": { "duration_seconds": 180, "pursuer_type": "minecraft:warden" }
+      "phase_1": {
+        "duration_seconds": 45
+      },
+      "phase_2": {
+        "duration_seconds": 100,
+        "pursuer_type": "minecraft:enderman",
+        "pursuer_count": 4
+      },
+      "phase_3": {
+        "duration_seconds": 180,
+        "pursuer_type": "minecraft:warden"
+      }
     }
   },
   "boss": {
@@ -109,16 +223,76 @@
     "boss_bar_overlay": "progress",
     "skin_texture": "runic_gods:textures/entity/boss_chronyx.png",
     "spell_pool": [
-      { "spell_id": "irons_spellbooks:chain_lightning", "min_level": 10, "max_level": 10, "weight": 20, "range": 20.0 },
-      { "spell_id": "irons_spellbooks:lightning_bolt", "min_level": 10, "max_level": 10, "weight": 18, "range": 25.0 },
-      { "spell_id": "irons_spellbooks:electrocute", "min_level": 8, "max_level": 8, "weight": 15, "range": 12.0 },
-      { "spell_id": "irons_spellbooks:haste", "min_level": 8, "max_level": 8, "weight": 12, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:evasion", "min_level": 5, "max_level": 5, "weight": 10, "range": 999.0 },
-      { "spell_id": "irons_spellbooks:teleport", "min_level": 5, "max_level": 5, "weight": 10, "range": 32.0 },
-      { "spell_id": "irons_spellbooks:lightning_lance", "min_level": 8, "max_level": 8, "weight": 15, "range": 20.0 },
-      { "spell_id": "irons_spellbooks:frost_storm", "min_level": 5, "max_level": 5, "weight": 8, "range": 15.0 },
-      { "spell_id": "irons_spellbooks:shockwave", "min_level": 8, "max_level": 8, "weight": 12, "range": 10.0 },
-      { "spell_id": "irons_spellbooks:ascension", "min_level": 5, "max_level": 5, "weight": 8, "range": 999.0 }
+      {
+        "spell_id": "irons_spellbooks:chain_lightning",
+        "min_level": 10,
+        "max_level": 10,
+        "weight": 20,
+        "range": 20.0
+      },
+      {
+        "spell_id": "irons_spellbooks:lightning_bolt",
+        "min_level": 10,
+        "max_level": 10,
+        "weight": 18,
+        "range": 25.0
+      },
+      {
+        "spell_id": "irons_spellbooks:electrocute",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 15,
+        "range": 12.0
+      },
+      {
+        "spell_id": "irons_spellbooks:haste",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 12,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:evasion",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 10,
+        "range": 999.0
+      },
+      {
+        "spell_id": "irons_spellbooks:teleport",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 10,
+        "range": 32.0
+      },
+      {
+        "spell_id": "irons_spellbooks:lightning_lance",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 15,
+        "range": 20.0
+      },
+      {
+        "spell_id": "irons_spellbooks:frost_storm",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 8,
+        "range": 15.0
+      },
+      {
+        "spell_id": "irons_spellbooks:shockwave",
+        "min_level": 8,
+        "max_level": 8,
+        "weight": 12,
+        "range": 10.0
+      },
+      {
+        "spell_id": "irons_spellbooks:ascension",
+        "min_level": 5,
+        "max_level": 5,
+        "weight": 8,
+        "range": 999.0
+      }
     ],
     "spell_cooldown_ticks": 45,
     "leash_radius": 32.0,
@@ -128,13 +302,6 @@
       "enrage_damage_multiplier": 1.5,
       "enrage_speed_multiplier": 1.5
     }
-  },
-  "structure": {
-    "template_id": "runic_gods:god_temple_chronyx",
-    "biome_tag": "runic_gods:has_structure/god_temple",
-    "search_radius": 10000,
-    "min_dist_from_spawn": 1000,
-    "size": 16
   },
   "localization": {
     "name_key": "god.runic_gods.chronyx",

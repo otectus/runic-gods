@@ -7,7 +7,17 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public record StructureRecord(
+/**
+ * A single god's assignment to a BrassAmber Battletower.
+ * Replaces the former {@code StructureRecord} now that bosses spawn on BABT
+ * towers instead of custom temples. Field semantics:
+ * <ul>
+ *   <li>{@code center} — the tower's top-room / golem-spawn position.</li>
+ *   <li>{@code bounds} — a leash-radius AABB around that position (not the
+ *       tower's actual geometry).</li>
+ * </ul>
+ */
+public record TowerAssignment(
         String godId,
         BlockPos center,
         BoundingBox bounds,
@@ -41,7 +51,7 @@ public record StructureRecord(
         return tag;
     }
 
-    public static StructureRecord fromTag(String godId, CompoundTag tag) {
+    public static TowerAssignment fromTag(String godId, CompoundTag tag) {
         BlockPos center = new BlockPos(
                 tag.getInt("CenterX"),
                 tag.getInt("CenterY"),
@@ -58,28 +68,28 @@ public record StructureRecord(
         UUID bossUUID = tag.hasUUID("BossEntityUUID") ? tag.getUUID("BossEntityUUID") : null;
         boolean awaitingPlayerSpawn = tag.getBoolean("AwaitingPlayerSpawn");
 
-        return new StructureRecord(godId, center, bounds, dimension,
+        return new TowerAssignment(godId, center, bounds, dimension,
                 lastKilledTime, respawnDueTime, bossAlive, bossUUID, awaitingPlayerSpawn);
     }
 
-    public StructureRecord withBossKilled(long gameTime, int respawnDelayTicks) {
-        return new StructureRecord(godId, center, bounds, dimension,
+    public TowerAssignment withBossKilled(long gameTime, int respawnDelayTicks) {
+        return new TowerAssignment(godId, center, bounds, dimension,
                 gameTime, gameTime + respawnDelayTicks, false, null, false);
     }
 
-    public StructureRecord withBossSpawned(UUID entityUUID) {
-        return new StructureRecord(godId, center, bounds, dimension,
+    public TowerAssignment withBossSpawned(UUID entityUUID) {
+        return new TowerAssignment(godId, center, bounds, dimension,
                 lastKilledTime, 0L, true, entityUUID, false);
     }
 
-    public StructureRecord withBossAlive(boolean alive) {
-        return new StructureRecord(godId, center, bounds, dimension,
+    public TowerAssignment withBossAlive(boolean alive) {
+        return new TowerAssignment(godId, center, bounds, dimension,
                 lastKilledTime, respawnDueTime, alive, alive ? bossEntityUUID : null,
                 awaitingPlayerSpawn);
     }
 
-    public StructureRecord withAwaitingPlayerSpawn(boolean awaiting) {
-        return new StructureRecord(godId, center, bounds, dimension,
+    public TowerAssignment withAwaitingPlayerSpawn(boolean awaiting) {
+        return new TowerAssignment(godId, center, bounds, dimension,
                 lastKilledTime, respawnDueTime, bossAlive, bossEntityUUID, awaiting);
     }
 }

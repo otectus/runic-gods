@@ -3,7 +3,7 @@ package com.otectus.runic_gods.boss.ai;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import com.otectus.runic_gods.worldstate.StructureRecord;
+import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -26,7 +26,7 @@ public class ArenaLeashGoal extends Goal {
         if (boss.getGodId().isEmpty()) return false;
 
         GodWorldState state = GodWorldState.get(boss.getServer());
-        Optional<StructureRecord> recordOpt = state.getStructure(boss.getGodId());
+        Optional<TowerAssignment> recordOpt = state.getTower(boss.getGodId());
         if (recordOpt.isEmpty()) return false;
 
         arenaCenter = recordOpt.get().center();

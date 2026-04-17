@@ -37,20 +37,20 @@ public class RespawnTickHandler {
         GodWorldState state = GodWorldState.get(server);
         long gameTime = server.overworld().getGameTime();
 
-        for (StructureRecord record : state.getAllStructures()) {
+        for (TowerAssignment record : state.getAllTowers()) {
             if (record.bossAlive()) continue;
 
             // Phase 1: Respawn timer elapsed — mark as awaiting player proximity
             if (!record.awaitingPlayerSpawn()
                     && record.respawnDueTime() > 0
                     && gameTime >= record.respawnDueTime()) {
-                state.setStructure(record.godId(), record.withAwaitingPlayerSpawn(true));
+                state.setTower(record.godId(), record.withAwaitingPlayerSpawn(true));
                 RunicGodsMod.LOGGER.debug("Boss for {} is now awaiting player proximity to spawn",
                         record.godId());
                 continue;
             }
 
-            // Phase 2: Awaiting player — check if a player is near the altar
+            // Phase 2: Awaiting player — check if a player is near the tower
             if (record.awaitingPlayerSpawn()) {
                 tryTriggerSpawn(server, state, record);
             }
@@ -58,7 +58,7 @@ public class RespawnTickHandler {
     }
 
     private static void tryTriggerSpawn(MinecraftServer server, GodWorldState state,
-                                         StructureRecord record) {
+                                         TowerAssignment record) {
         ResourceKey<net.minecraft.world.level.Level> dimKey = ResourceKey.create(
                 Registries.DIMENSION, new ResourceLocation(record.dimension()));
         ServerLevel level = server.getLevel(dimKey);

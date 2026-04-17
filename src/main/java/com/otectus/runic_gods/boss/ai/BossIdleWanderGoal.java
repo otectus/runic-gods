@@ -3,7 +3,7 @@ package com.otectus.runic_gods.boss.ai;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import com.otectus.runic_gods.worldstate.StructureRecord;
+import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
 
@@ -43,7 +43,7 @@ public class BossIdleWanderGoal extends Goal {
         if (boss.getServer() == null || boss.getGodId().isEmpty()) return false;
 
         GodWorldState worldState = GodWorldState.get(boss.getServer());
-        Optional<StructureRecord> opt = worldState.getStructure(boss.getGodId());
+        Optional<TowerAssignment> opt = worldState.getTower(boss.getGodId());
         if (opt.isEmpty()) return false;
 
         arenaCenter = opt.get().center();

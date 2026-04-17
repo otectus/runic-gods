@@ -80,14 +80,9 @@ public final class RunicGodsConfig {
         public final ForgeConfigSpec.DoubleValue bossBaseMovementSpeed;
         public final ForgeConfigSpec.IntValue bossSpellCooldownTicks;
 
-        // --- Structure ---
-        public final ForgeConfigSpec.BooleanValue structuresEnabled;
-        public final ForgeConfigSpec.BooleanValue structureProtection;
-        public final ForgeConfigSpec.BooleanValue protectFromExplosions;
-        public final ForgeConfigSpec.BooleanValue protectFromPistons;
-        public final ForgeConfigSpec.IntValue structureSpacing;
-        public final ForgeConfigSpec.IntValue structureSeparation;
-        public final ForgeConfigSpec.IntValue structureMinDistFromSpawn;
+        // --- BABT Integration ---
+        public final ForgeConfigSpec.BooleanValue babtIntegrationEnabled;
+        public final ForgeConfigSpec.DoubleValue babtWildcardChance;
 
         // --- Loot ---
         public final ForgeConfigSpec.DoubleValue dropSimplySwordsChance;
@@ -102,7 +97,6 @@ public final class RunicGodsConfig {
 
         // --- Debug ---
         public final ForgeConfigSpec.BooleanValue debugBossSpawning;
-        public final ForgeConfigSpec.BooleanValue debugStructurePlacement;
         public final ForgeConfigSpec.BooleanValue debugModCompat;
 
         private Common(ForgeConfigSpec.Builder builder) {
@@ -191,17 +185,11 @@ public final class RunicGodsConfig {
             bossSpellCooldownTicks = builder.defineInRange("spellCooldownTicks", 60, 1, 72000);
             builder.pop();
 
-            builder.push("structure");
-            builder.comment("Master toggle for structure generation.");
-            structuresEnabled = builder.define("enabled", true);
-            builder.comment("Protect god structures from player modification.");
-            structureProtection = builder.define("protection", true);
-            protectFromExplosions = builder.define("protectFromExplosions", true);
-            protectFromPistons = builder.define("protectFromPistons", true);
-            builder.comment("Structure placement spacing in chunks (higher = more rare).");
-            structureSpacing = builder.defineInRange("spacing", 384, 32, 4096);
-            structureSeparation = builder.defineInRange("separation", 192, 16, 2048);
-            structureMinDistFromSpawn = builder.defineInRange("minDistFromSpawn", 1000, 0, 100000);
+            builder.push("babtIntegration");
+            builder.comment("Master switch for BrassAmber Battletowers integration. When true, god bosses replace BABT golems at tower tops. When false, BABT runs unmodified.");
+            babtIntegrationEnabled = builder.define("enabled", true);
+            builder.comment("Probability (0.0-1.0) of bypassing the biome mapping and rolling uniformly from all 8 gods. Higher = more variety per tower.");
+            babtWildcardChance = builder.defineInRange("wildcardChance", 0.10, 0.0, 1.0);
             builder.pop();
 
             builder.push("loot");
@@ -221,7 +209,6 @@ public final class RunicGodsConfig {
 
             builder.push("debug");
             debugBossSpawning = builder.define("debugBossSpawning", false);
-            debugStructurePlacement = builder.define("debugStructurePlacement", false);
             debugModCompat = builder.define("debugModCompat", false);
             builder.pop();
         }

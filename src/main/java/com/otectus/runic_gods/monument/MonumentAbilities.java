@@ -550,7 +550,7 @@ public final class MonumentAbilities {
     //  LEGACY / GENERIC
     // ═══════════════════════════════════════════════════════════════
 
-    /** Generic heal aura (legacy from old Spells n' Gods) */
+    /** Generic heal aura. */
     private static boolean healAura(ServerPlayer player, MonumentBlockEntity monument, JsonObject data) {
         float amount = data.has("amount") ? data.get("amount").getAsFloat() : 4.0f;
         int radius = data.has("radius") ? data.get("radius").getAsInt() : 8;

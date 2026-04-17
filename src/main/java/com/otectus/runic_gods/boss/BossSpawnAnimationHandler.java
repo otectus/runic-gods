@@ -7,7 +7,7 @@ import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.registry.ModEntities;
 import com.otectus.runic_gods.util.DomainColors;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import com.otectus.runic_gods.worldstate.StructureRecord;
+import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,7 +51,7 @@ public class BossSpawnAnimationHandler {
     // --- Public API ---
 
     public static void beginSpawnSequence(ServerLevel level, GodWorldState state,
-                                           StructureRecord record) {
+                                           TowerAssignment record) {
         GodDefinition god = RunicGodsDataManager.getGods()
                 .get(new ResourceLocation(record.godId()));
         if (god == null) {
@@ -74,7 +74,7 @@ public class BossSpawnAnimationHandler {
                         center.getZ() + 0.5, 0.0F, 0.0F);
             boss.applyGodStats();
             level.addFreshEntity(boss);
-            state.setStructure(record.godId(), record.withBossSpawned(boss.getUUID()));
+            state.setTower(record.godId(), record.withBossSpawned(boss.getUUID()));
             RunicGodsMod.LOGGER.info("Instant spawn (animation disabled) for {} at {}",
                                      record.godId(), center);
             return;
@@ -101,7 +101,7 @@ public class BossSpawnAnimationHandler {
         level.addFreshEntity(boss);
 
         // Mark boss as spawned in world state (clears awaitingPlayerSpawn)
-        state.setStructure(record.godId(), record.withBossSpawned(boss.getUUID()));
+        state.setTower(record.godId(), record.withBossSpawned(boss.getUUID()));
 
         // Initial rumble sound
         level.playSound(null, center, SoundEvents.WARDEN_EMERGE,

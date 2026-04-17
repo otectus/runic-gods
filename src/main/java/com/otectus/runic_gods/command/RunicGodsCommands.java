@@ -20,7 +20,7 @@ import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.registry.ModEntities;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import com.otectus.runic_gods.worldstate.StructureRecord;
+import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -387,14 +387,14 @@ public final class RunicGodsCommands {
 
                                                 ServerLevel level = ctx.getSource().getLevel();
                                                 GodWorldState state = GodWorldState.get(level.getServer());
-                                                var optRecord = state.getStructure(resolvedId);
+                                                var optRecord = state.getTower(resolvedId);
 
                                                 if (optRecord.isEmpty() || !optRecord.get().bossAlive()) {
-                                                    ctx.getSource().sendFailure(Component.literal(displayName + " boss is not currently alive (or has no temple)."));
+                                                    ctx.getSource().sendFailure(Component.literal(displayName + " boss is not currently alive (or not yet assigned to a tower)."));
                                                     return 0;
                                                 }
 
-                                                StructureRecord record = optRecord.get();
+                                                TowerAssignment record = optRecord.get();
                                                 if (record.bossEntityUUID() != null) {
                                                     var entity = level.getEntity(record.bossEntityUUID());
                                                     if (entity instanceof GodBossEntity bossEntity) {
@@ -421,18 +421,18 @@ public final class RunicGodsCommands {
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
 
                                                 GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                                                var optRecord = state.getStructure(resolvedId);
+                                                var optRecord = state.getTower(resolvedId);
 
                                                 if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No temple found for " + godIdStr +
-                                                            ". Temples generate naturally in the world — you may need to explore further."));
+                                                    ctx.getSource().sendFailure(Component.literal("No tower has manifested " + godIdStr +
+                                                            " yet. Clear BrassAmber Battletowers to bind gods to towers."));
                                                     return 0;
                                                 }
 
-                                                StructureRecord record = optRecord.get();
+                                                TowerAssignment record = optRecord.get();
                                                 BlockPos pos = record.center();
                                                 ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        godIdStr + " temple at [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] in " + record.dimension()
+                                                        godIdStr + " tower at [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] in " + record.dimension()
                                                 ).withStyle(ChatFormatting.AQUA), false);
                                                 return 1;
                                             } catch (Exception e) {
@@ -451,14 +451,14 @@ public final class RunicGodsCommands {
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
 
                                                 GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                                                var optRecord = state.getStructure(resolvedId);
+                                                var optRecord = state.getTower(resolvedId);
 
                                                 if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No temple found for " + godIdStr + "."));
+                                                    ctx.getSource().sendFailure(Component.literal("No tower assignment found for " + godIdStr + "."));
                                                     return 0;
                                                 }
 
-                                                StructureRecord record = optRecord.get();
+                                                TowerAssignment record = optRecord.get();
                                                 long gameTime = ctx.getSource().getLevel().getGameTime();
                                                 long respawnIn = record.bossAlive() ? 0 : Math.max(0, record.respawnDueTime() - gameTime);
 
@@ -480,7 +480,7 @@ public final class RunicGodsCommands {
                                         GodWorldState state = GodWorldState.get(level.getServer());
 
                                         int count = 0;
-                                        for (StructureRecord record : state.getAllStructures()) {
+                                        for (TowerAssignment record : state.getAllTowers()) {
                                             if (!record.bossAlive()) {
                                                 state.markBossSpawned(record.godId(), null);
                                                 count++;
@@ -489,8 +489,8 @@ public final class RunicGodsCommands {
 
                                         final int finalCount = count;
                                         if (finalCount == 0) {
-                                            ctx.getSource().sendSuccess(() -> Component.literal("No dead bosses to respawn (structures found: " +
-                                                    state.getAllStructures().size() + ").").withStyle(ChatFormatting.GRAY), false);
+                                            ctx.getSource().sendSuccess(() -> Component.literal("No dead bosses to respawn (towers assigned: " +
+                                                    state.getAllTowers().size() + ").").withStyle(ChatFormatting.GRAY), false);
                                         } else {
                                             ctx.getSource().sendSuccess(() -> Component.literal("Forced respawn of " + finalCount +
                                                     " bosses. They will appear on the next tick cycle.").withStyle(ChatFormatting.GREEN), true);
@@ -502,47 +502,6 @@ public final class RunicGodsCommands {
                                         return 0;
                                     }
                                 })))
-                // Structure commands
-                .then(Commands.literal("structure")
-                        .then(Commands.literal("list")
-                                .executes(ctx -> {
-                                    try {
-                                        GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                                        var structures = state.getAllStructures();
-
-                                        if (structures.isEmpty()) {
-                                            ctx.getSource().sendSuccess(() -> Component.literal("No structures recorded. God temples generate naturally in the world — " +
-                                                    "you need to explore to discover them, or use /locate structure runic_gods:god_temple_bella.").withStyle(ChatFormatting.GRAY), false);
-                                            return 0;
-                                        }
-
-                                        ctx.getSource().sendSuccess(() -> Component.literal("=== Recorded Structures ===").withStyle(ChatFormatting.GOLD), false);
-                                        for (StructureRecord r : structures) {
-                                            BlockPos p = r.center();
-                                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                                    "  " + r.godId() + ": [" + p.getX() + ", " + p.getY() + ", " + p.getZ() + "] in " + r.dimension() +
-                                                            " (alive=" + r.bossAlive() + ")"
-                                            ), false);
-                                        }
-                                        return structures.size();
-                                    } catch (Exception e) {
-                                        RunicGodsMod.LOGGER.error("[RunicGods] Error in structure list command", e);
-                                        ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
-                                        return 0;
-                                    }
-                                }))
-                        .then(Commands.literal("protect")
-                                .then(Commands.literal("on")
-                                        .executes(ctx -> {
-                                            // Runtime toggle - note: doesn't persist across restarts (config does)
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Structure protection enabled").withStyle(ChatFormatting.GREEN), true);
-                                            return 1;
-                                        }))
-                                .then(Commands.literal("off")
-                                        .executes(ctx -> {
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Structure protection disabled").withStyle(ChatFormatting.YELLOW), true);
-                                            return 1;
-                                        }))))
                 // Force-spawn: bare entity test (no god lookup, just entity creation)
                 .then(Commands.literal("testspawn")
                         .executes(ctx -> {
@@ -589,12 +548,12 @@ public final class RunicGodsCommands {
                                         " Weapon:" + god.boss().weaponId()), false);
                             }
 
-                            // Structures
+                            // Towers
                             GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                            var structures = state.getAllStructures();
-                            ctx.getSource().sendSuccess(() -> Component.literal("Structures registered: " + structures.size()).withStyle(
-                                    structures.isEmpty() ? ChatFormatting.RED : ChatFormatting.GREEN), false);
-                            for (StructureRecord r : structures) {
+                            var towers = state.getAllTowers();
+                            ctx.getSource().sendSuccess(() -> Component.literal("Towers assigned: " + towers.size()).withStyle(
+                                    towers.isEmpty() ? ChatFormatting.RED : ChatFormatting.GREEN), false);
+                            for (TowerAssignment r : towers) {
                                 BlockPos p = r.center();
                                 ctx.getSource().sendSuccess(() -> Component.literal("  " + r.godId() + " at " +
                                         p.getX() + "," + p.getY() + "," + p.getZ() +

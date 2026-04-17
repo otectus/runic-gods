@@ -4,7 +4,7 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import com.otectus.runic_gods.worldstate.StructureRecord;
+import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -52,10 +52,10 @@ public class GodLocatorItem extends Item {
         // Resolve god display name
         String godName = resolveGodName();
 
-        Optional<StructureRecord> recordOpt = state.findStructureForGod(this.godId, dimKey);
+        Optional<TowerAssignment> recordOpt = state.findTowerForGod(this.godId, dimKey);
 
         if (recordOpt.isPresent()) {
-            StructureRecord record = recordOpt.get();
+            TowerAssignment record = recordOpt.get();
             double distance = Math.sqrt(record.center().distSqr(playerPos));
             String direction = getCardinalDirection(
                     record.center().getX() - playerPos.getX(),

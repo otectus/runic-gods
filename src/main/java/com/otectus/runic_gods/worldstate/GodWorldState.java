@@ -10,18 +10,22 @@ import net.minecraft.world.level.storage.DimensionDataStorage;
 
 import java.util.*;
 
+/**
+ * Persistent per-world registry of god → BrassAmber Battletower assignments.
+ * Replaces the former temple-structure tracker. One entry per god per world.
+ */
 public class GodWorldState extends SavedData {
-    private static final String DATA_NAME = "sng_world_state";
-    private final Map<String, StructureRecord> structures = new HashMap<>();
+    private static final String DATA_NAME = "runic_gods_world_state";
+    private final Map<String, TowerAssignment> towers = new HashMap<>();
 
     public GodWorldState() {
     }
 
     private GodWorldState(CompoundTag tag) {
-        CompoundTag structuresTag = tag.getCompound("Structures");
-        for (String key : structuresTag.getAllKeys()) {
-            CompoundTag recordTag = structuresTag.getCompound(key);
-            structures.put(key, StructureRecord.fromTag(key, recordTag));
+        CompoundTag towersTag = tag.getCompound("Towers");
+        for (String key : towersTag.getAllKeys()) {
+            CompoundTag recordTag = towersTag.getCompound(key);
+            towers.put(key, TowerAssignment.fromTag(key, recordTag));
         }
     }
 
@@ -36,38 +40,33 @@ public class GodWorldState extends SavedData {
 
     // --- Query Methods ---
 
-    public boolean isGodStructurePlaced(String godId) {
-        return structures.containsKey(godId);
+    public boolean isGodAssigned(String godId) {
+        return towers.containsKey(godId);
     }
 
-    public Optional<StructureRecord> getStructure(String godId) {
-        return Optional.ofNullable(structures.get(godId));
+    public Optional<TowerAssignment> getTower(String godId) {
+        return Optional.ofNullable(towers.get(godId));
     }
 
-    public Collection<StructureRecord> getAllStructures() {
-        return Collections.unmodifiableCollection(structures.values());
-    }
-
-    public List<StructureRecord> getProtectedStructures() {
-        return List.copyOf(structures.values());
+    public Collection<TowerAssignment> getAllTowers() {
+        return Collections.unmodifiableCollection(towers.values());
     }
 
     /**
-     * Find the structure for a specific god in the given dimension.
-     * Since there is exactly one temple per god, this is a direct map lookup.
+     * Look up the tower assigned to a specific god in the given dimension.
      */
-    public Optional<StructureRecord> findStructureForGod(String godId, String dimension) {
-        StructureRecord record = structures.get(godId);
+    public Optional<TowerAssignment> findTowerForGod(String godId, String dimension) {
+        TowerAssignment record = towers.get(godId);
         if (record != null && record.dimension().equals(dimension)) {
             return Optional.of(record);
         }
         return Optional.empty();
     }
 
-    public Optional<StructureRecord> findNearestStructure(String dimension, BlockPos from) {
-        StructureRecord nearest = null;
+    public Optional<TowerAssignment> findNearestTower(String dimension, BlockPos from) {
+        TowerAssignment nearest = null;
         double nearestDistSq = Double.MAX_VALUE;
-        for (StructureRecord record : structures.values()) {
+        for (TowerAssignment record : towers.values()) {
             if (!record.dimension().equals(dimension)) continue;
             double distSq = record.center().distSqr(from);
             if (distSq < nearestDistSq) {
@@ -80,70 +79,61 @@ public class GodWorldState extends SavedData {
 
     // --- Mutation Methods ---
 
-    public void setStructure(String godId, StructureRecord record) {
-        structures.put(godId, record);
+    public void setTower(String godId, TowerAssignment record) {
+        towers.put(godId, record);
         setDirty();
     }
 
-    public void registerStructure(String godId, BlockPos center, BoundingBox bounds, String dimension) {
-        if (structures.containsKey(godId)) {
-            RunicGodsMod.LOGGER.warn("Attempted to register duplicate structure for god {}", godId);
+    public void registerTower(String godId, BlockPos center, BoundingBox bounds, String dimension) {
+        if (towers.containsKey(godId)) {
+            RunicGodsMod.LOGGER.warn("Attempted to register duplicate tower assignment for god {}", godId);
             return;
         }
-        StructureRecord record = new StructureRecord(
+        TowerAssignment record = new TowerAssignment(
                 godId, center, bounds, dimension,
                 0L, 0L, false, null, false
         );
-        structures.put(godId, record);
+        towers.put(godId, record);
         setDirty();
-        RunicGodsMod.LOGGER.info("Registered structure for god {} at {} in {}", godId, center, dimension);
+        RunicGodsMod.LOGGER.info("Registered tower assignment for god {} at {} in {}", godId, center, dimension);
     }
 
     public void markBossKilled(String godId, long gameTime, int respawnDelayTicks) {
-        StructureRecord old = structures.get(godId);
+        TowerAssignment old = towers.get(godId);
         if (old == null) {
             RunicGodsMod.LOGGER.warn("Cannot mark boss killed for unknown god {}", godId);
             return;
         }
-        structures.put(godId, old.withBossKilled(gameTime, respawnDelayTicks));
+        towers.put(godId, old.withBossKilled(gameTime, respawnDelayTicks));
         setDirty();
     }
 
     public void markBossSpawned(String godId, UUID entityUUID) {
-        StructureRecord old = structures.get(godId);
+        TowerAssignment old = towers.get(godId);
         if (old == null) {
             RunicGodsMod.LOGGER.warn("Cannot mark boss spawned for unknown god {}", godId);
             return;
         }
-        structures.put(godId, old.withBossSpawned(entityUUID));
+        towers.put(godId, old.withBossSpawned(entityUUID));
         setDirty();
     }
 
     public void markBossAlive(String godId, boolean alive) {
-        StructureRecord old = structures.get(godId);
+        TowerAssignment old = towers.get(godId);
         if (old == null) return;
-        structures.put(godId, old.withBossAlive(alive));
+        towers.put(godId, old.withBossAlive(alive));
         setDirty();
-    }
-
-    public boolean isPositionProtected(BlockPos pos) {
-        for (StructureRecord record : structures.values()) {
-            if (record.bounds().isInside(pos)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     // --- SavedData Contract ---
 
     @Override
     public CompoundTag save(CompoundTag root) {
-        CompoundTag structuresTag = new CompoundTag();
-        for (var entry : structures.entrySet()) {
-            structuresTag.put(entry.getKey(), entry.getValue().toTag());
+        CompoundTag towersTag = new CompoundTag();
+        for (var entry : towers.entrySet()) {
+            towersTag.put(entry.getKey(), entry.getValue().toTag());
         }
-        root.put("Structures", structuresTag);
+        root.put("Towers", towersTag);
         return root;
     }
 }
