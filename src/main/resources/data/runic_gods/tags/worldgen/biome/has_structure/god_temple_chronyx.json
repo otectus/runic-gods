@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:desert",
+    "minecraft:cherry_grove",
+    "minecraft:windswept_hills",
+    "minecraft:snowy_slopes",
+    "minecraft:ice_spikes"
+  ]
+}

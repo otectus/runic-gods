@@ -1,0 +1,141 @@
+{
+  "schema": 2,
+  "id": "aurex",
+  "display_name": "Aurex",
+  "gender": "male",
+  "domains": ["creation", "form", "crafting"],
+  "philosophy": "What is made must endure.",
+  "divine_domain": "creation",
+  "rivals": { "primary": "umbriel", "secondary": "chronyx" },
+  "binding": {
+    "rune_item": "runic_gods:rune",
+    "monument": {
+      "block": "runic_gods:monument",
+      "variant": "aurex",
+      "statue_profile": "skin_owner",
+      "fallback_profile": "MHF_Steve"
+    }
+  },
+  "favor": {
+    "thresholds": { "initiate": 10, "devout": 35, "exalted": 70, "ascendant": 95 },
+    "decay_per_day": 2.0
+  },
+  "worship": {
+    "prayer": { "min_seconds": 12, "cooldown_seconds": 300 },
+    "offering": { "grace_hours": 72, "diminishing_returns": true, "validator": "crafted_unused_high_quality" }
+  },
+  "blessings": {
+    "initiate": {
+      "effects": [
+        { "type": "durability_multiplier", "multiplier": 0.90 },
+        { "type": "attribute_modifier", "attribute": "minecraft:generic.armor", "amount": 1.0, "operation": "addition" }
+      ],
+      "monument_ability": { "type": "temper_item", "cooldown": 86400 }
+    },
+    "devout": {
+      "effects": [
+        { "type": "durability_multiplier", "multiplier": 0.80 },
+        { "type": "attribute_modifier", "attribute": "minecraft:generic.armor", "amount": 2.0, "operation": "addition" },
+        { "type": "passive_regen", "heal_per_second": 0.3 }
+      ],
+      "monument_ability": { "type": "seal_item", "cooldown": 86400 }
+    },
+    "exalted": {
+      "effects": [
+        { "type": "durability_multiplier", "multiplier": 0.65 },
+        { "type": "attribute_modifier", "attribute": "minecraft:generic.armor", "amount": 4.0, "operation": "addition" },
+        { "type": "passive_regen", "heal_per_second": 0.5 }
+      ],
+      "monument_ability": { "type": "forge_oath", "cooldown": 604800 }
+    },
+    "ascendant": {
+      "effects": [
+        { "type": "durability_multiplier", "multiplier": 0.50 },
+        { "type": "attribute_modifier", "attribute": "minecraft:generic.armor", "amount": 6.0, "operation": "addition" },
+        { "type": "passive_regen", "heal_per_second": 0.8 }
+      ],
+      "monument_ability": { "type": "anoint_workshop", "cooldown": 604800 }
+    }
+  },
+  "rival_pressure": {
+    "primary": {
+      "effects": [
+        { "effect_id": "minecraft:mining_fatigue", "amplifier": 0, "duration_seconds": 30 }
+      ],
+      "event_pool": ["entropy_spike", "creative_block"]
+    },
+    "secondary": {
+      "effects": [
+        { "effect_id": "minecraft:weakness", "amplifier": 0, "duration_seconds": 20 }
+      ],
+      "event_pool": []
+    }
+  },
+  "apostasy": {
+    "latent_curse": {
+      "effects": [
+        { "effect_id": "minecraft:weakness", "amplifier": 1 },
+        { "effect_id": "minecraft:unluck", "amplifier": 0 }
+      ],
+      "damage_multiplier": 1.15,
+      "hunger_drain": 1.2,
+      "duration_hours": 72,
+      "curse_message_key": "runic_gods.curse.aurex"
+    },
+    "scar_modifiers": {
+      "health_reduction": 0.03,
+      "xp_penalty": 0.05,
+      "death_penalty_increase": 0.10,
+      "luck_reduction": 0.02,
+      "durability_penalty": 0.15
+    },
+    "trials": {
+      "phase_1": { "duration_seconds": 60 },
+      "phase_2": { "duration_seconds": 120, "pursuer_type": "minecraft:iron_golem", "pursuer_count": 2 },
+      "phase_3": { "duration_seconds": 180, "pursuer_type": "minecraft:warden" }
+    }
+  },
+  "boss": {
+    "max_health": 350.0,
+    "armor": 12.0,
+    "attack_damage": 12.0,
+    "movement_speed": 0.26,
+    "knockback_resistance": 0.7,
+    "weapon_id": "runic_gods:warhammer_of_creation",
+    "fallback_weapon_id": "minecraft:golden_sword",
+    "boss_bar_color": "yellow",
+    "boss_bar_overlay": "progress",
+    "skin_texture": "runic_gods:textures/entity/boss_aurex.png",
+    "spell_pool": [
+      { "spell_id": "irons_spellbooks:divine_smite", "min_level": 5, "max_level": 5, "weight": 20, "range": 6.0 },
+      { "spell_id": "irons_spellbooks:fortify", "min_level": 10, "max_level": 10, "weight": 15, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:blessing_of_life", "min_level": 10, "max_level": 10, "weight": 12, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:heal", "min_level": 8, "max_level": 8, "weight": 15, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:healing_circle", "min_level": 10, "max_level": 10, "weight": 12, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:guiding_bolt", "min_level": 10, "max_level": 10, "weight": 20, "range": 20.0 },
+      { "spell_id": "irons_spellbooks:haste", "min_level": 4, "max_level": 4, "weight": 8, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:sunbeam", "min_level": 10, "max_level": 10, "weight": 18, "range": 28.0 },
+      { "spell_id": "irons_spellbooks:shield", "min_level": 5, "max_level": 5, "weight": 10, "range": 999.0 },
+      { "spell_id": "irons_spellbooks:wisp", "min_level": 10, "max_level": 10, "weight": 8, "range": 20.0 }
+    ],
+    "spell_cooldown_ticks": 60,
+    "leash_radius": 32.0,
+    "respawn_delay_ticks": 72000,
+    "phases": {
+      "enrage_health_percent": 0.25,
+      "enrage_damage_multiplier": 1.5,
+      "enrage_speed_multiplier": 1.2
+    }
+  },
+  "structure": {
+    "template_id": "runic_gods:god_temple_aurex",
+    "biome_tag": "runic_gods:has_structure/god_temple",
+    "search_radius": 10000,
+    "min_dist_from_spawn": 1000,
+    "size": 16
+  },
+  "localization": {
+    "name_key": "god.runic_gods.aurex",
+    "desc_key": "god.runic_gods.aurex.desc"
+  }
+}

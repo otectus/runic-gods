@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "ender_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:ender_themed", "runic_gods:void_touched"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "lightning_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:lightning_themed", "runic_gods:storm_goods"]
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "runic_gods:god_temple",
+  "god_id": "runic_gods:mortyss",
+  "biomes": "#runic_gods:has_structure/god_temple_mortyss",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin"
+}

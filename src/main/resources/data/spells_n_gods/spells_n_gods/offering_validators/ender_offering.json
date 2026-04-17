@@ -1,8 +1,0 @@
-{
-  "schema": 1,
-  "id": "ender_offering",
-  "type": "item_rule",
-  "rules": {
-    "accept_tags": ["spells_n_gods:ender_themed", "spells_n_gods:void_touched"]
-  }
-}

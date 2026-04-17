@@ -24,7 +24,7 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
             mods {
-                spells_n_gods {
+                runic_gods {
                     source sourceSets.main
                 }
             }
@@ -33,7 +33,7 @@ minecraft {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
             mods {
-                spells_n_gods {
+                runic_gods {
                     source sourceSets.main
                 }
             }
@@ -43,7 +43,7 @@ minecraft {
             property 'forge.logging.console.level', 'debug'
             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
             mods {
-                spells_n_gods {
+                runic_gods {
                     source sourceSets.main
                 }
             }
@@ -69,6 +69,9 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // Test dependencies
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
 
     // GeckoLib - Entity animation framework (required at runtime for boss models)
     // Must match the version in the modpack (4.8.3) to avoid runtime rendering issues
@@ -102,6 +105,10 @@ tasks.named('processResources', ProcessResources).configure {
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties
     }
+}
+
+test {
+    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {

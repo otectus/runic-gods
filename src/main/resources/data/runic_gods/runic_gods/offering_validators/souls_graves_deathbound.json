@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "souls_graves_deathbound",
+  "type": "item_rule",
+  "rules": {
+    "requires_deathbound": true,
+    "allow_items": ["#runic_gods:offerings/rare"]
+  }
+}

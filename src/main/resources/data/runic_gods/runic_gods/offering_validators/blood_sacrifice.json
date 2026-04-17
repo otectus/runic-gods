@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "blood_sacrifice",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:blood_themed", "runic_gods:alchemical"],
+    "requires_kill_credit": true
+  }
+}

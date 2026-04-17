@@ -9,7 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Otectus"
 description='''
-Spells n' Gods: a datapack-first divine framework.
+Runic Gods: a datapack-first divine framework for the Runecraft modpack.
 '''
 
 [[dependencies.${mod_id}]]

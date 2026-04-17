@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "fire_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:fire_themed", "runic_gods:smelted_goods"],
+    "deny_tags": ["runic_gods:perishable"]
+  }
+}

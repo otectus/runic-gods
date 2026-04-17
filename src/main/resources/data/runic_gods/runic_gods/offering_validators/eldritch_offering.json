@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "eldritch_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:eldritch_themed", "runic_gods:arcane_artifacts"],
+    "min_rarity": "rare"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "holy_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:holy_themed", "runic_gods:golden_goods"],
+    "min_rarity": "uncommon"
+  }
+}

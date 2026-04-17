@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "id": "evocation_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": ["runic_gods:evocation_themed", "runic_gods:mechanisms"]
+  }
+}

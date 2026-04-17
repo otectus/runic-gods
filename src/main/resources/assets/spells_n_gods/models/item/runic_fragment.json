@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "spells_n_gods:item/runic_fragment"
-  }
-}

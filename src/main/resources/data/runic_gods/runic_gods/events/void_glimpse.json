@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "void_glimpse",
+  "type": "instant",
+  "duration_seconds": 3,
+  "radius": 12,
+  "conditions": {
+    "requires_rival": "chronyx",
+    "tier_at_least": "devout"
+  },
+  "effects": [
+    {
+      "type": "teleport_random",
+      "range": 8
+    },
+    {
+      "type": "blindness",
+      "duration_seconds": 3
+    }
+  ],
+  "presentation": {
+    "title_key": "event.runic_gods.void_glimpse",
+    "particles": "portal",
+    "sound": "entity.enderman.teleport"
+  }
+}
