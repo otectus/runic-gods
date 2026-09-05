@@ -8,7 +8,7 @@ assignees: ''
 
 ## Versions
 
-- Runic Gods: (e.g. `1.0.0`)
+- Runic Gods: (see `mods.toml` inside the jar)
 - Minecraft: `1.20.1`
 - Forge: (e.g. `47.2.0`)
 - GeckoLib: (e.g. `4.8.3`)

@@ -1,6 +1,5 @@
 package com.otectus.runic_gods.network;
 
-import com.otectus.runic_gods.client.ClientPrayerHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
@@ -35,7 +34,8 @@ public class PrayerProgressPacket {
     public static void handle(PrayerProgressPacket packet, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
-                ClientPrayerHandler.handlePrayerProgress(packet.isPraying, packet.progress, packet.remainingSeconds)
+                com.otectus.runic_gods.client.ClientPacketHooks.handlePrayerProgress(
+                        packet.isPraying, packet.progress, packet.remainingSeconds)
             );
         });
         ctx.get().setPacketHandled(true);

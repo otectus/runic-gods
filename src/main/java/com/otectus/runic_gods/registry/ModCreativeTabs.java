@@ -1,7 +1,10 @@
 package com.otectus.runic_gods.registry;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.item.DeitySigilItem;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -23,6 +26,10 @@ public final class ModCreativeTabs {
                         RunicGodsMod.LOGGER.debug("[RunicGods] Creative tab displayItems called");
                         output.accept(ModItems.RUNE.get());
                         output.accept(ModItems.RUNIC_FRAGMENT.get());
+                        // One sigil per known god, each pre-bound via its GodId tag
+                        for (ResourceLocation godId : RunicGodsDataManager.getGods().keySet()) {
+                            output.accept(DeitySigilItem.createForGod(godId));
+                        }
                         // God-specific temple locators
                         for (RegistryObject<Item> locator : ModItems.getAllLocators()) {
                             output.accept(locator.get());

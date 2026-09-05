@@ -2,9 +2,9 @@ package com.otectus.runic_gods.network;
 
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
-import com.otectus.runic_gods.capability.PlayerDivinityCapability;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
@@ -60,22 +60,11 @@ public class SyncDivinityPacket {
     }
 
     public static void handle(SyncDivinityPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            var player = Minecraft.getInstance().player;
-            if (player != null) {
-                player.getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(data -> {
-                    data.setChosenGodId(packet.godId);
-                    data.setFavor(packet.favor);
-                    data.setBlessingState(packet.blessingState);
-                    data.setCurrentTier(packet.currentTier);
-                    data.setLastOfferingEpochMs(packet.lastOfferingEpochMs);
-                    data.setLastPrayerEpochMs(packet.lastPrayerEpochMs);
-                });
-                // Store scar info in persistent data for client-side rendering
-                player.getPersistentData().putInt("runic_gods:scar_count", packet.scarCount);
-                player.getPersistentData().putFloat("runic_gods:scar_health_reduction", packet.totalHealthReduction);
-            }
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                com.otectus.runic_gods.client.ClientPacketHooks.handleDivinity(
+                        packet.godId, packet.favor, packet.blessingState, packet.currentTier,
+                        packet.lastOfferingEpochMs, packet.lastPrayerEpochMs,
+                        packet.scarCount, packet.totalHealthReduction)));
         ctx.get().setPacketHandled(true);
     }
 }

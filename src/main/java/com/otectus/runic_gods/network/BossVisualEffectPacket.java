@@ -1,6 +1,8 @@
 package com.otectus.runic_gods.network;
 
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
@@ -52,10 +54,9 @@ public class BossVisualEffectPacket {
     }
 
     public static void handle(BossVisualEffectPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            com.otectus.runic_gods.client.BossFightScreenEffects.handleEffect(
-                    msg.effectType, msg.originX, msg.originY, msg.originZ, msg.domain);
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                com.otectus.runic_gods.client.ClientPacketHooks.handleBossVisualEffect(
+                        msg.effectType, msg.originX, msg.originY, msg.originZ, msg.domain)));
         ctx.get().setPacketHandled(true);
     }
 }

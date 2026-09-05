@@ -10,8 +10,11 @@ import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import com.otectus.runic_gods.network.DivineVfxPacket;
 import com.otectus.runic_gods.network.ModNetwork;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.network.PlayerAnimationPacket;
+import com.otectus.runic_gods.network.PrayerEndPacket;
 import com.otectus.runic_gods.network.PrayerProgressPacket;
+import com.otectus.runic_gods.network.PrayerStartPacket;
 import com.otectus.runic_gods.util.DomainColors;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
@@ -74,7 +77,7 @@ public class PrayerManager {
         PrayerSession session = new PrayerSession(playerId, monument.getBlockPos(), now, minSeconds);
         activeSessions.put(playerId, session);
 
-        ModNetwork.sendToPlayer(player, new PrayerProgressPacket(true, 0.0f, minSeconds));
+        ModNetwork.sendToPlayer(player, new PrayerStartPacket(player.level().getGameTime(), minSeconds * 20));
 
         player.sendSystemMessage(Component.translatable("runic_gods.prayer.started", god.displayName()));
 
@@ -90,7 +93,7 @@ public class PrayerManager {
     public static void cancelPrayer(ServerPlayer player) {
         PrayerSession session = activeSessions.remove(player.getUUID());
         if (session != null) {
-            ModNetwork.sendToPlayer(player, new PrayerProgressPacket(false, 0.0f, 0));
+            ModNetwork.sendToPlayer(player, new PrayerEndPacket(PrayerEndPacket.Reason.CANCEL));
             ModNetwork.sendToTrackingAndSelf(player, new PlayerAnimationPacket(
                     player.getUUID(), PlayerAnimationType.PRAYER_KNEEL, PlayerAnimationPacket.Action.STOP));
             player.sendSystemMessage(Component.translatable("runic_gods.prayer.interrupted"));
@@ -123,7 +126,7 @@ public class PrayerManager {
             }
 
             if (session.isInterrupted()) {
-                ModNetwork.sendToPlayer(player, new PrayerProgressPacket(false, 0.0f, 0));
+                ModNetwork.sendToPlayer(player, new PrayerEndPacket(PrayerEndPacket.Reason.CANCEL));
                 ModNetwork.sendToTrackingAndSelf(player, new PlayerAnimationPacket(
                         player.getUUID(), PlayerAnimationType.PRAYER_KNEEL, PlayerAnimationPacket.Action.STOP));
                 it.remove();
@@ -133,7 +136,7 @@ public class PrayerManager {
             double distSq = player.blockPosition().distSqr(session.getMonumentPos());
             if (distSq > MAX_DISTANCE_SQUARED) {
                 session.setInterrupted(true);
-                ModNetwork.sendToPlayer(player, new PrayerProgressPacket(false, 0.0f, 0));
+                ModNetwork.sendToPlayer(player, new PrayerEndPacket(PrayerEndPacket.Reason.CANCEL));
                 ModNetwork.sendToTrackingAndSelf(player, new PlayerAnimationPacket(
                         player.getUUID(), PlayerAnimationType.PRAYER_KNEEL, PlayerAnimationPacket.Action.STOP));
                 player.sendSystemMessage(Component.translatable("runic_gods.prayer.too_far"));
@@ -145,7 +148,12 @@ public class PrayerManager {
                 completePrayer(player, session);
                 it.remove();
             } else {
-                ModNetwork.sendToPlayer(player, new PrayerProgressPacket(true, session.getProgress(), session.getRemainingSeconds()));
+                // The client interpolates its own bar; this is only a periodic reconcile.
+                int reconcileInterval = RunicGodsConfig.COMMON.prayerReconcileIntervalTicks.get();
+                if (player.tickCount % reconcileInterval == 0) {
+                    ModNetwork.sendToPlayer(player, new PrayerProgressPacket(
+                            true, session.getProgress(), session.getRemainingSeconds()));
+                }
 
                 // Spawn ambient prayer particles every 4 ticks
                 if (player.tickCount % 4 == 0) {
@@ -170,7 +178,7 @@ public class PrayerManager {
 
         CapabilityHandler.syncToClient(player);
 
-        ModNetwork.sendToPlayer(player, new PrayerProgressPacket(false, 1.0f, 0));
+        ModNetwork.sendToPlayer(player, new PrayerEndPacket(PrayerEndPacket.Reason.COMPLETE));
 
         GodDefinition god = null;
         if (data.getChosenGodId() != null) {

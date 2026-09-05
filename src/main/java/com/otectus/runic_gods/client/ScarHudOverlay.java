@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.client;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
@@ -31,6 +32,7 @@ public class ScarHudOverlay {
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
         if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+        if (!RunicGodsConfig.SERVER.enableHud.get()) return;
 
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;

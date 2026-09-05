@@ -9,6 +9,7 @@ import com.otectus.runic_gods.apostasy.ApostasyHandler;
 import com.otectus.runic_gods.apostasy.LatentCurseManager;
 import com.otectus.runic_gods.apostasy.ScarEffectHandler;
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.BossEncounterController;
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.CapabilityHandler;
 import com.otectus.runic_gods.capability.DivineTier;
@@ -18,13 +19,18 @@ import com.otectus.runic_gods.capability.ScarData;
 import com.otectus.runic_gods.content.RuneItem;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.data.validation.Diagnostic;
+import com.otectus.runic_gods.data.validation.GodDefinitionValidator;
 import com.otectus.runic_gods.registry.ModEntities;
+import com.otectus.runic_gods.worldstate.BossProgress;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -32,6 +38,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -40,35 +48,40 @@ public final class RunicGodsCommands {
     }
 
     private static final SuggestionProvider<CommandSourceStack> GOD_SUGGESTIONS = (ctx, builder) -> {
-        return SharedSuggestionProvider.suggest(
-                RunicGodsDataManager.getGods().keySet().stream().map(ResourceLocation::toString),
-                builder
-        );
+        return SharedSuggestionProvider.suggestResource(RunicGodsDataManager.getGods().keySet(), builder);
     };
 
     /**
-     * Resolve a god ID string to a GodDefinition, trying multiple namespace strategies:
+     * Resolve a god ID to a GodDefinition, trying multiple namespace strategies:
      * 1. Exact match as-is (e.g. "runic_gods:khelr")
-     * 2. With "runic_gods:" prefix if no namespace given (e.g. "khelr" → "runic_gods:khelr")
+     * 2. With "runic_gods:" prefix when the namespace is Brigadier's default for a bare
+     *    path (e.g. "minecraft:khelr" → "runic_gods:khelr")
      */
-    private static Map.Entry<ResourceLocation, GodDefinition> resolveGod(String godIdStr) {
+    static Map.Entry<ResourceLocation, GodDefinition> resolveGod(ResourceLocation godId) {
+        if (godId == null) {
+            return null;
+        }
         Map<ResourceLocation, GodDefinition> gods = RunicGodsDataManager.getGods();
 
         // Try exact match first
-        ResourceLocation exactId = ResourceLocation.tryParse(godIdStr);
-        if (exactId != null && gods.containsKey(exactId)) {
-            return Map.entry(exactId, gods.get(exactId));
+        if (gods.containsKey(godId)) {
+            return Map.entry(godId, gods.get(godId));
         }
 
-        // Try with runic_gods: prefix if no namespace was provided
-        if (!godIdStr.contains(":")) {
-            ResourceLocation namespacedId = new ResourceLocation(RunicGodsMod.MODID, godIdStr);
+        // A bare path parses as "minecraft:<path>" — retry under our own namespace
+        if ("minecraft".equals(godId.getNamespace())) {
+            ResourceLocation namespacedId = new ResourceLocation(RunicGodsMod.MODID, godId.getPath());
             if (gods.containsKey(namespacedId)) {
                 return Map.entry(namespacedId, gods.get(namespacedId));
             }
         }
 
         return null;
+    }
+
+    /** String form of {@link #resolveGod(ResourceLocation)} for callers that hold raw text. */
+    static Map.Entry<ResourceLocation, GodDefinition> resolveGod(String godIdStr) {
+        return resolveGod(ResourceLocation.tryParse(godIdStr));
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -94,10 +107,11 @@ public final class RunicGodsCommands {
                             return count;
                         }))
                 .then(Commands.literal("setrune")
-                        .then(Commands.argument("god_id", StringArgumentType.string())
+                        .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                 .suggests(GOD_SUGGESTIONS)
                                 .executes(ctx -> {
-                                    String godIdStr = StringArgumentType.getString(ctx, "god_id");
+                                    ResourceLocation godIdArg = ResourceLocationArgument.getId(ctx, "god_id");
+                                    String godIdStr = godIdArg.toString();
                                     try {
                                         var resolved = resolveGod(godIdStr);
                                         if (resolved == null) {
@@ -318,10 +332,11 @@ public final class RunicGodsCommands {
                 // Boss commands
                 .then(Commands.literal("boss")
                         .then(Commands.literal("spawn")
-                                .then(Commands.argument("god_id", StringArgumentType.string())
+                                .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                         .suggests(GOD_SUGGESTIONS)
                                         .executes(ctx -> {
-                                            String godIdStr = StringArgumentType.getString(ctx, "god_id");
+                                            ResourceLocation godIdArg = ResourceLocationArgument.getId(ctx, "god_id");
+                                            String godIdStr = godIdArg.toString();
                                             try {
                                                 RunicGodsMod.LOGGER.info("[RunicGods] /runic_gods boss spawn '{}' — attempting...", godIdStr);
 
@@ -351,9 +366,8 @@ public final class RunicGodsCommands {
                                                 RunicGodsMod.LOGGER.info("[RunicGods] Entity created successfully: {}", boss);
 
                                                 boss.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
-                                                boss.setGodId(godId.toString());
-                                                RunicGodsMod.LOGGER.info("[RunicGods] Set god ID to '{}', applying stats...", godId);
-                                                boss.applyGodStats();
+                                                RunicGodsMod.LOGGER.info("[RunicGods] Setting god ID to '{}' and applying stats...", godId);
+                                                boss.initializeForGod(godId.toString());
                                                 RunicGodsMod.LOGGER.info("[RunicGods] Stats applied. Health={}/{}, adding to world...",
                                                         boss.getHealth(), boss.getMaxHealth());
 
@@ -376,10 +390,11 @@ public final class RunicGodsCommands {
                                             }
                                         })))
                         .then(Commands.literal("kill")
-                                .then(Commands.argument("god_id", StringArgumentType.string())
+                                .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                         .suggests(GOD_SUGGESTIONS)
                                         .executes(ctx -> {
-                                            String godIdStr = StringArgumentType.getString(ctx, "god_id");
+                                            ResourceLocation godIdArg = ResourceLocationArgument.getId(ctx, "god_id");
+                                            String godIdStr = godIdArg.toString();
                                             try {
                                                 var resolved = resolveGod(godIdStr);
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
@@ -412,10 +427,11 @@ public final class RunicGodsCommands {
                                             }
                                         })))
                         .then(Commands.literal("locate")
-                                .then(Commands.argument("god_id", StringArgumentType.string())
+                                .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                         .suggests(GOD_SUGGESTIONS)
                                         .executes(ctx -> {
-                                            String godIdStr = StringArgumentType.getString(ctx, "god_id");
+                                            ResourceLocation godIdArg = ResourceLocationArgument.getId(ctx, "god_id");
+                                            String godIdStr = godIdArg.toString();
                                             try {
                                                 var resolved = resolveGod(godIdStr);
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
@@ -424,7 +440,7 @@ public final class RunicGodsCommands {
                                                 var optRecord = state.getTower(resolvedId);
 
                                                 if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No tower has manifested " + godIdStr +
+                                                    ctx.getSource().sendFailure(Component.literal("No tower has manifested " + resolvedId +
                                                             " yet. Clear BrassAmber Battletowers to bind gods to towers."));
                                                     return 0;
                                                 }
@@ -432,7 +448,7 @@ public final class RunicGodsCommands {
                                                 TowerAssignment record = optRecord.get();
                                                 BlockPos pos = record.center();
                                                 ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        godIdStr + " tower at [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] in " + record.dimension()
+                                                        resolvedId + " tower at [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] in " + record.dimension()
                                                 ).withStyle(ChatFormatting.AQUA), false);
                                                 return 1;
                                             } catch (Exception e) {
@@ -442,10 +458,11 @@ public final class RunicGodsCommands {
                                             }
                                         })))
                         .then(Commands.literal("info")
-                                .then(Commands.argument("god_id", StringArgumentType.string())
+                                .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                         .suggests(GOD_SUGGESTIONS)
                                         .executes(ctx -> {
-                                            String godIdStr = StringArgumentType.getString(ctx, "god_id");
+                                            ResourceLocation godIdArg = ResourceLocationArgument.getId(ctx, "god_id");
+                                            String godIdStr = godIdArg.toString();
                                             try {
                                                 var resolved = resolveGod(godIdStr);
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
@@ -454,7 +471,7 @@ public final class RunicGodsCommands {
                                                 var optRecord = state.getTower(resolvedId);
 
                                                 if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No tower assignment found for " + godIdStr + "."));
+                                                    ctx.getSource().sendFailure(Component.literal("No tower assignment found for " + resolvedId + "."));
                                                     return 0;
                                                 }
 
@@ -463,7 +480,7 @@ public final class RunicGodsCommands {
                                                 long respawnIn = record.bossAlive() ? 0 : Math.max(0, record.respawnDueTime() - gameTime);
 
                                                 ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        godIdStr + " - Alive: " + (record.bossAlive() ? "Yes" : "No") +
+                                                        resolvedId + " - Alive: " + (record.bossAlive() ? "Yes" : "No") +
                                                                 " | Respawn in: " + respawnIn + " ticks"
                                                 ).withStyle(ChatFormatting.GOLD), false);
                                                 return 1;
@@ -473,6 +490,18 @@ public final class RunicGodsCommands {
                                                 return 0;
                                             }
                                         })))
+                        .then(Commands.literal("state")
+                                .then(Commands.argument("god_id", ResourceLocationArgument.id())
+                                        .suggests(GOD_SUGGESTIONS)
+                                        .executes(ctx -> reportEncounterState(ctx.getSource(),
+                                                ResourceLocationArgument.getId(ctx, "god_id")))))
+                        .then(Commands.literal("progress")
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(ctx -> reportProgress(ctx.getSource(),
+                                                EntityArgument.getPlayer(ctx, "target")))
+                                        .then(Commands.literal("reset")
+                                                .executes(ctx -> resetProgress(ctx.getSource(),
+                                                        EntityArgument.getPlayer(ctx, "target"))))))
                         .then(Commands.literal("respawnall")
                                 .executes(ctx -> {
                                     try {
@@ -532,6 +561,41 @@ public final class RunicGodsCommands {
                                 return 0;
                             }
                         }))
+                // Re-run load-time validation and replay the diagnostics from the last reload
+                .then(Commands.literal("validate")
+                        .executes(ctx -> {
+                            ctx.getSource().sendSuccess(() -> Component.literal("=== Runic Gods Validation ===")
+                                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+
+                            GodDefinitionValidator validator = GodDefinitionValidator.production();
+                            List<Diagnostic> diagnostics = new ArrayList<>();
+                            Map<ResourceLocation, GodDefinition> gods = RunicGodsDataManager.getGods();
+                            for (Map.Entry<ResourceLocation, GodDefinition> entry : gods.entrySet()) {
+                                diagnostics.addAll(validator.validate(entry.getKey(), entry.getValue()));
+                            }
+                            // Diagnostics from the last load include gods strict mode rejected outright
+                            diagnostics.addAll(RunicGodsDataManager.getLastDiagnostics());
+
+                            if (diagnostics.isEmpty()) {
+                                ctx.getSource().sendSuccess(() -> Component.literal("No validation issues.")
+                                        .withStyle(ChatFormatting.GREEN), false);
+                                return 1;
+                            }
+
+                            int errors = 0;
+                            for (Diagnostic diagnostic : diagnostics) {
+                                if (diagnostic.isError()) errors++;
+                                ctx.getSource().sendSuccess(() -> Component.literal(diagnostic.format())
+                                        .withStyle(diagnostic.isError() ? ChatFormatting.RED : ChatFormatting.YELLOW), false);
+                            }
+
+                            int errorCount = errors;
+                            ctx.getSource().sendSuccess(() -> Component.literal(
+                                    gods.size() + " gods checked, " + errorCount + " errors, "
+                                            + (diagnostics.size() - errorCount) + " warnings")
+                                    .withStyle(errorCount > 0 ? ChatFormatting.RED : ChatFormatting.YELLOW), false);
+                            return errorCount > 0 ? 0 : 1;
+                        }))
                 // Debug/diagnostics command
                 .then(Commands.literal("debug")
                         .executes(ctx -> {
@@ -575,4 +639,67 @@ public final class RunicGodsCommands {
                         }))
         );
     }
+
+    /** Prints every god this player has a boss record for. */
+    /** Prints the live encounter controller state for a god's boss. */
+    private static int reportEncounterState(CommandSourceStack source, ResourceLocation godIdArg) {
+        var resolved = resolveGod(godIdArg);
+        String resolvedId = resolved != null ? resolved.getKey().toString() : godIdArg.toString();
+
+        GodBossEntity boss = null;
+        for (ServerLevel level : source.getServer().getAllLevels()) {
+            for (GodBossEntity candidate : level.getEntitiesOfClass(GodBossEntity.class,
+                    net.minecraft.world.phys.AABB.ofSize(net.minecraft.world.phys.Vec3.ZERO,
+                            6.0E7, 6.0E7, 6.0E7))) {
+                if (candidate.getGodId().equals(resolvedId)) {
+                    boss = candidate;
+                    break;
+                }
+            }
+            if (boss != null) break;
+        }
+
+        if (boss == null) {
+            source.sendFailure(Component.literal("No live boss for " + resolvedId + "."));
+            return 0;
+        }
+
+        BossEncounterController controller = boss.getEncounterController();
+        source.sendSuccess(() -> Component.literal(
+                resolvedId + " - state: " + controller.state()
+                        + " | ticks: " + controller.ticksInState()
+                        + " | phase index: " + controller.phaseIndex()
+                        + " | scaled players: " + controller.scaledPlayerCount()
+        ).withStyle(ChatFormatting.AQUA), false);
+        return 1;
+    }
+
+    private static int reportProgress(CommandSourceStack source, ServerPlayer target) {
+        GodWorldState state = GodWorldState.get(source.getServer());
+        Map<String, BossProgress> progress = state.getAllProgress(target.getUUID());
+        if (progress.isEmpty()) {
+            source.sendSuccess(() -> Component.literal(target.getGameProfile().getName()
+                    + " has not defeated any god.").withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Boss progress for "
+                + target.getGameProfile().getName() + ":").withStyle(ChatFormatting.GOLD), false);
+        for (var entry : progress.entrySet()) {
+            source.sendSuccess(() -> Component.literal("  " + entry.getKey()
+                    + " — kills: " + entry.getValue().kills()
+                    + ", misses since weapon: " + entry.getValue().missesSinceWeapon()
+            ).withStyle(ChatFormatting.GRAY), false);
+        }
+        return progress.size();
+    }
+
+    /** Forgets every boss record this player has, re-arming their first-kill rewards. */
+    private static int resetProgress(CommandSourceStack source, ServerPlayer target) {
+        GodWorldState state = GodWorldState.get(source.getServer());
+        state.clearProgress(target.getUUID());
+        source.sendSuccess(() -> Component.literal("Cleared boss progress for "
+                + target.getGameProfile().getName()).withStyle(ChatFormatting.GREEN), true);
+        return 1;
+    }
+
 }

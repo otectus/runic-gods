@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:root",
+  "display": {
+    "icon": {
+      "item": "runic_gods:soul_scythe"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.defeat_mortyss.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.defeat_mortyss.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "god": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:mortyss"
+      }
+    }
+  }
+}

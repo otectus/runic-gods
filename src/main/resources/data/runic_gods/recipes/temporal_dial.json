@@ -1,4 +1,5 @@
 {
+  "conditions": [{ "type": "runic_gods:config_flag", "flag": "locator_crafting" }],
   "type": "minecraft:crafting_shaped",
   "pattern": [" G ", "GCG", " G "],
   "key": {

@@ -7,7 +7,6 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodRenderData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.event.TickEvent;
@@ -28,14 +27,19 @@ public class BossAmbientParticleHandler {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!RunicGodsConfig.COMMON.bossAmbientParticlesEnabled.get()) return;
+        if (!ParticleBudget.allowCosmetic()) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
 
         ClientLevel level = mc.level;
 
-        for (Entity entity : level.entitiesForRendering()) {
-            if (!(entity instanceof GodBossEntity boss)) continue;
+        for (GodBossEntity boss : ClientBossTracker.bosses()) {
+            if (boss.isRemoved()) {
+                ClientBossTracker.bosses().remove(boss);
+                continue;
+            }
+            if (boss.level() != level) continue;
             if (!boss.isAlive() || boss.isEmerging()) continue;
             if (boss.distanceToSqr(mc.player) > MAX_RENDER_DIST_SQ) continue;
 

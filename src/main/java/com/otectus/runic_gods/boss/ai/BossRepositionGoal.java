@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +40,7 @@ public class BossRepositionGoal extends Goal {
     @Override
     public boolean canUse() {
         if (!shouldReposition) return false;
+        if (!boss.getEncounterController().permits(GoalKind.REPOSITION)) return false;
         target = boss.getTarget();
         return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat();
     }

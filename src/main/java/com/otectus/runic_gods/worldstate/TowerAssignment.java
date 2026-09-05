@@ -82,6 +82,15 @@ public record TowerAssignment(
                 lastKilledTime, 0L, true, entityUUID, false);
     }
 
+    /**
+     * A sigil-called rematch: the boss is up again immediately, so any pending
+     * respawn timer and queued player-triggered spawn are dropped.
+     */
+    public TowerAssignment withRematch(UUID entityUUID) {
+        return new TowerAssignment(godId, center, bounds, dimension,
+                lastKilledTime, 0L, true, entityUUID, false);
+    }
+
     public TowerAssignment withBossAlive(boolean alive) {
         return new TowerAssignment(godId, center, bounds, dimension,
                 lastKilledTime, respawnDueTime, alive, alive ? bossEntityUUID : null,

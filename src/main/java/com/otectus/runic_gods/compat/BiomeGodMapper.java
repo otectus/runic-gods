@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.compat;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
@@ -9,90 +10,137 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraftforge.common.Tags;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Assigns a god to a BrassAmber Battletower based on tower type, biome, and a
- * configurable "wildcard" roll that bypasses the biome mapping.
+ * configurable "wildcard" roll that bypasses the mapping.
  *
- * Pure logic — no side effects, no Minecraft I/O — so it's unit-testable.
+ * The pools are data-driven: each god's {@code boss.spawn_tags} list carries
+ * {@code tower:<type>} and {@code biome:<category>} entries with optional
+ * {@code =weight} suffixes, so a datapack god joins the pools without any code
+ * change. The candidate list is supplied by the caller, which lets it exclude
+ * gods that already own a tower.
+ *
+ * Pure logic — no side effects, no Minecraft I/O — so it's unit-testable via
+ * the {@code Set<String>} category overload.
  */
 public final class BiomeGodMapper {
     private BiomeGodMapper() {}
 
-    /** All eight gods, in deterministic order. */
-    static final List<ResourceLocation> ALL_GODS = List.of(
-            rg("aurex"), rg("chronyx"), rg("khelr"), rg("meridian"),
-            rg("mortyss"), rg("nyxara"), rg("umbriel"), rg("viren")
-    );
+    /** Category used when no other biome category applies (plains and friends). */
+    public static final String CATEGORY_PLAINS = "plains";
+
+    private static final String TOWER_PREFIX = "tower:";
+    private static final String BIOME_PREFIX = "biome:";
+    private static final String TOWER_ANY = "tower:any";
 
     private record WeightedGod(ResourceLocation godId, int weight) {}
 
     /**
      * Roll a god for the given tower / biome.
      * @param tower the BABT tower type (never null)
-     * @param biome the biome at the tower top (may be null; falls back to uniform)
+     * @param biome the biome at the tower top (may be null; treated as plains)
      * @param random the RNG to use
-     * @param wildcardChance probability [0,1] of bypassing the mapping and rolling uniformly from all 8
+     * @param wildcardChance probability [0,1] of bypassing the mapping and rolling uniformly
+     * @param candidates the gods still eligible for an assignment
      */
     public static Optional<ResourceLocation> assign(TowerType tower, Holder<Biome> biome,
-                                                     RandomSource random, double wildcardChance) {
+                                                    RandomSource random, double wildcardChance,
+                                                    Collection<GodDefinition> candidates) {
+        return assign(tower, biomeCategories(biome), random, wildcardChance, candidates);
+    }
+
+    /**
+     * Category-set overload — the form the pool logic actually uses, and the one
+     * unit tests drive without a Minecraft bootstrap.
+     */
+    public static Optional<ResourceLocation> assign(TowerType tower, Set<String> biomeCategories,
+                                                    RandomSource random, double wildcardChance,
+                                                    Collection<GodDefinition> candidates) {
         if (tower == null) return Optional.empty();
+        if (candidates == null || candidates.isEmpty()) return Optional.empty();
+
+        List<GodDefinition> all = List.copyOf(candidates);
 
         if (wildcardChance > 0 && random.nextDouble() < wildcardChance) {
-            return Optional.of(ALL_GODS.get(random.nextInt(ALL_GODS.size())));
+            return Optional.of(uniform(all, random));
         }
 
-        List<WeightedGod> pool = poolFor(tower, biome);
+        List<WeightedGod> pool = poolFor(tower, biomeCategories, all);
         if (pool.isEmpty()) {
-            // Safety net: uniform over all gods
-            return Optional.of(ALL_GODS.get(random.nextInt(ALL_GODS.size())));
+            // Safety net: uniform over every candidate
+            return Optional.of(uniform(all, random));
         }
         return Optional.of(rollWeighted(pool, random));
     }
 
     // --- Pools ---
 
-    static List<WeightedGod> poolFor(TowerType tower, Holder<Biome> biome) {
-        return switch (tower) {
-            case OCEAN, SKY -> uniformPool();
-            case CORE -> List.of(entry("khelr", 3), entry("mortyss", 2));
-            case NETHER -> List.of(entry("khelr", 2), entry("mortyss", 2), entry("umbriel", 1));
-            case END -> List.of(entry("nyxara", 3), entry("umbriel", 2));
-            case LAND -> landPool(biome);
-        };
+    static List<WeightedGod> poolFor(TowerType tower, Set<String> biomeCategories,
+                                     List<GodDefinition> candidates) {
+        if (tower == TowerType.LAND) {
+            List<WeightedGod> byBiome = new ArrayList<>();
+            for (GodDefinition god : candidates) {
+                int weight = biomeWeight(god, biomeCategories);
+                if (weight > 0) byBiome.add(new WeightedGod(god.id(), weight));
+            }
+            if (!byBiome.isEmpty()) return byBiome;
+        }
+
+        String towerKey = TOWER_PREFIX + tower.name().toLowerCase(java.util.Locale.ROOT);
+        List<WeightedGod> pool = new ArrayList<>();
+        for (GodDefinition god : candidates) {
+            Map<String, Integer> tags = god.boss().spawnTagWeights();
+            int weight = tags.getOrDefault(towerKey, 0) + tags.getOrDefault(TOWER_ANY, 0);
+            if (weight > 0) pool.add(new WeightedGod(god.id(), weight));
+        }
+        return pool;
     }
 
-    static List<WeightedGod> landPool(Holder<Biome> biome) {
-        if (biome == null) return plainsPool();
-
-        if (isIn(biome, BiomeTags.IS_JUNGLE) || isIn(biome, BiomeTags.IS_FOREST)) {
-            return List.of(entry("viren", 3), entry("nyxara", 1));
+    private static int biomeWeight(GodDefinition god, Set<String> biomeCategories) {
+        if (biomeCategories == null || biomeCategories.isEmpty()) return 0;
+        Map<String, Integer> tags = god.boss().spawnTagWeights();
+        int weight = 0;
+        for (String category : biomeCategories) {
+            weight += tags.getOrDefault(BIOME_PREFIX + category, 0);
         }
-        if (isIn(biome, BiomeTags.IS_SAVANNA) || isIn(biome, BiomeTags.IS_BADLANDS)
-                || isIn(biome, Tags.Biomes.IS_SANDY) || isIn(biome, Tags.Biomes.IS_HOT_OVERWORLD)) {
-            return List.of(entry("chronyx", 2), entry("khelr", 2), entry("aurex", 1));
-        }
-        if (isIn(biome, BiomeTags.IS_TAIGA) || isIn(biome, Tags.Biomes.IS_SNOWY)
-                || isIn(biome, Tags.Biomes.IS_COLD_OVERWORLD)) {
-            return List.of(entry("mortyss", 3), entry("viren", 1));
-        }
-        if (isIn(biome, Tags.Biomes.IS_SWAMP) || isIn(biome, Tags.Biomes.IS_MUSHROOM)) {
-            return List.of(entry("umbriel", 3), entry("nyxara", 2), entry("mortyss", 1));
-        }
-        if (isIn(biome, BiomeTags.IS_MOUNTAIN) || isIn(biome, BiomeTags.IS_HILL)) {
-            return List.of(entry("aurex", 2), entry("khelr", 2), entry("chronyx", 1));
-        }
-        return plainsPool();
+        return weight;
     }
 
-    static List<WeightedGod> plainsPool() {
-        return List.of(entry("meridian", 3), entry("aurex", 2), entry("khelr", 1));
-    }
+    // --- Biome classification ---
 
-    static List<WeightedGod> uniformPool() {
-        return ALL_GODS.stream().map(id -> new WeightedGod(id, 1)).toList();
+    /**
+     * Every category that applies to this biome, using the same tag checks the
+     * hard-coded land pool used before the tags existed. Never empty: a biome
+     * that matches nothing is {@link #CATEGORY_PLAINS}.
+     */
+    public static Set<String> biomeCategories(Holder<Biome> biome) {
+        Set<String> categories = new LinkedHashSet<>();
+        if (biome == null) return Set.of(CATEGORY_PLAINS);
+
+        if (isIn(biome, BiomeTags.IS_JUNGLE)) categories.add("jungle");
+        if (isIn(biome, BiomeTags.IS_FOREST)) categories.add("forest");
+        if (isIn(biome, BiomeTags.IS_SAVANNA)) categories.add("savanna");
+        if (isIn(biome, BiomeTags.IS_BADLANDS)) categories.add("badlands");
+        if (isIn(biome, Tags.Biomes.IS_SANDY)) categories.add("sandy");
+        if (isIn(biome, Tags.Biomes.IS_HOT_OVERWORLD)) categories.add("hot");
+        if (isIn(biome, BiomeTags.IS_TAIGA)) categories.add("taiga");
+        if (isIn(biome, Tags.Biomes.IS_SNOWY)) categories.add("snowy");
+        if (isIn(biome, Tags.Biomes.IS_COLD_OVERWORLD)) categories.add("cold");
+        if (isIn(biome, Tags.Biomes.IS_SWAMP)) categories.add("swamp");
+        if (isIn(biome, Tags.Biomes.IS_MUSHROOM)) categories.add("mushroom");
+        if (isIn(biome, BiomeTags.IS_MOUNTAIN)) categories.add("mountain");
+        if (isIn(biome, BiomeTags.IS_HILL)) categories.add("hill");
+
+        if (categories.isEmpty()) return Set.of(CATEGORY_PLAINS);
+        return categories;
     }
 
     // --- Helpers ---
@@ -106,12 +154,8 @@ public final class BiomeGodMapper {
         }
     }
 
-    private static WeightedGod entry(String godPath, int weight) {
-        return new WeightedGod(rg(godPath), weight);
-    }
-
-    private static ResourceLocation rg(String path) {
-        return new ResourceLocation(RunicGodsMod.MODID, path);
+    private static ResourceLocation uniform(List<GodDefinition> candidates, RandomSource random) {
+        return candidates.get(random.nextInt(candidates.size())).id();
     }
 
     private static ResourceLocation rollWeighted(List<WeightedGod> pool, RandomSource random) {

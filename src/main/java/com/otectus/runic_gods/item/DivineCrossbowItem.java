@@ -27,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Venatas's Crossbow of the Wild — Nature-themed divine crossbow.
+ * Divine crossbow of the life domain.
  * - 25% faster charge speed
  * - Base bolt damage: 11
  * - Passive: Killing bolts have 25% chance for bonus loot drop

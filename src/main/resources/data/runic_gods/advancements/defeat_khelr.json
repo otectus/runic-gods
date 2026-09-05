@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:root",
+  "display": {
+    "icon": {
+      "item": "runic_gods:warblade_of_khelr"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.defeat_khelr.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.defeat_khelr.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "god": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:khelr"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:root",
+  "display": {
+    "icon": {
+      "item": "runic_gods:deity_sigil"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.first_kill.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.first_kill.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "any_god": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "first_kill": true
+      }
+    }
+  }
+}

@@ -53,9 +53,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * Base class for the 7 melee divine weapons. Each god's weapon has unique stats,
  * a right-click special ability, and passive on-hit effects.
  * <p>
- * Weapons: Warhammer of Creation (Deus), Philosopher's Dagger (Celia),
- * Warmonger's Sword (Bella), Peacemaking Staff (Bricoleur), Void Orb (Ingenium),
- * Book of Magery (Magnus), Glacial Battleaxe (Glacia).
+ * Weapons: Worldshaper Hammer (Aurex), Staff of the Veil (Nyxara),
+ * Warblade of Khelr (Khelr), Soul Scythe (Mortyss), Chrono Rapier (Chronyx),
+ * Gavel of Order (Meridian), Entropy Blade (Umbriel).
  */
 public class DivineWeaponItem extends SwordItem {
 
@@ -203,10 +203,10 @@ public class DivineWeaponItem extends SwordItem {
         }
     }
 
-    // ─── Kill Tracking (Celia passive: kill = +1 heart) ───
+    // ─── Kill Tracking (Mortyss passive: kill = +1 heart) ───
 
     /**
-     * Called from a Forge LivingDeathEvent listener to grant Celia's kill-heal passive.
+     * Called from a Forge LivingDeathEvent listener to grant Mortyss's kill-heal passive.
      */
     public static void onKillWithDivineWeapon(Player player, LivingEntity killed) {
         ItemStack mainhand = player.getMainHandItem();
@@ -263,7 +263,7 @@ public class DivineWeaponItem extends SwordItem {
     //  ABILITY IMPLEMENTATIONS
     // ═════════════════════════════════════════════════════════════════════
 
-    /** Deus — Divine Mandate: AoE shockwave + Glowing + Resistance */
+    /** Aurex — Divine Mandate: AoE shockwave + Glowing + Resistance */
     private boolean abilityAurex(ServerLevel level, ServerPlayer player, ItemStack stack) {
         double radius = 5.0;
         AABB area = player.getBoundingBox().inflate(radius);
@@ -304,7 +304,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Celia — Sanguine Pact: sacrifice health for lifesteal + Wither on-hit */
+    /** Mortyss — Sanguine Pact: sacrifice health for lifesteal + Wither on-hit */
     private boolean abilityMortyss(ServerLevel level, ServerPlayer player, ItemStack stack) {
         // Must have at least 5 hearts to sacrifice 4
         if (player.getHealth() <= 10.0f) {
@@ -334,7 +334,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Bella — Inferno Charge: dash forward, ignite everything in path */
+    /** Khelr — Inferno Charge: dash forward, ignite everything in path */
     private boolean abilityKhelr(ServerLevel level, ServerPlayer player, ItemStack stack) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 start = player.position();
@@ -380,7 +380,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Bricoleur — Prophet's Judgment: summon 3 vex allies */
+    /** Meridian — Prophet's Judgment: summon 3 vex allies */
     private boolean abilityMeridian(ServerLevel level, ServerPlayer player, ItemStack stack) {
         ThreadLocalRandom rng = ThreadLocalRandom.current();
 
@@ -417,7 +417,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Ingenium — Rift Walk: teleport + void pulse on arrival */
+    /** Chronyx — Rift Walk: teleport + void pulse on arrival */
     private boolean abilityChronyx(ServerLevel level, ServerPlayer player, ItemStack stack) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 start = player.position();
@@ -468,7 +468,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Magnus — Eldritch Barrage: channel then fire 5 homing magic projectiles */
+    /** Nyxara — Eldritch Barrage: channel then fire 5 homing magic projectiles */
     private boolean abilityNyxara(ServerLevel level, ServerPlayer player, ItemStack stack) {
         // For simplicity, this is an instant barrage (channeling would require
         // use-duration mechanics). Fire 5 homing magic damage bursts.
@@ -543,7 +543,7 @@ public class DivineWeaponItem extends SwordItem {
         return true;
     }
 
-    /** Glacia — Absolute Zero: frost nova with freeze + ground ice */
+    /** Umbriel — Absolute Zero: frost nova with freeze + ground ice */
     private boolean abilityUmbriel(ServerLevel level, ServerPlayer player, ItemStack stack) {
         double radius = 6.0;
         AABB area = player.getBoundingBox().inflate(radius);

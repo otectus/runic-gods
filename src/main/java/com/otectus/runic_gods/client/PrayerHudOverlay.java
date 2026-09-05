@@ -3,6 +3,7 @@ package com.otectus.runic_gods.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
@@ -43,6 +44,7 @@ public class PrayerHudOverlay {
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
         if (event.getOverlay() != VanillaGuiOverlay.EXPERIENCE_BAR.type()) return;
+        if (!RunicGodsConfig.SERVER.enableHud.get()) return;
         if (!ClientPrayerHandler.isPraying()) return;
 
         Minecraft mc = Minecraft.getInstance();

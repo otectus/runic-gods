@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.rivalry;
 
 import com.otectus.runic_gods.capability.DivineTier;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.data.GodDefinition;
@@ -33,6 +34,11 @@ public class RivalPressureCalculator {
      */
     public static Map<ResourceLocation, PressureResult> calculateAllPressure(MinecraftServer server) {
         Map<ResourceLocation, PressureResult> results = new HashMap<>();
+
+        if (!RunicGodsConfig.COMMON.rivalPressureEnabled.get()) {
+            return results;
+        }
+
         Map<ResourceLocation, Integer> followerCounts = countFollowers(server);
         int totalFollowers = followerCounts.values().stream().mapToInt(Integer::intValue).sum();
 
@@ -56,20 +62,22 @@ public class RivalPressureCalculator {
 
             GodDefinition.RivalDefinition rivals = god.rivals();
             if (rivals != null) {
-                // Check primary rival (full pressure weight)
+                // Check primary rival (config-weighted)
                 if (!rivals.primary().isEmpty()) {
                     ResourceLocation rivalId = ResourceLocation.tryParse(rivals.primary());
                     if (rivalId != null) {
                         pressureLevel += calculateRivalPressure(
-                                rivalId, dominance, followerCounts, totalFollowers, pressuredRivals, 1.0f);
+                                rivalId, dominance, followerCounts, totalFollowers, pressuredRivals,
+                                RunicGodsConfig.COMMON.primaryRivalPressureMultiplier.get().floatValue());
                     }
                 }
-                // Check secondary rival (half pressure weight)
+                // Check secondary rival (config-weighted)
                 if (!rivals.secondary().isEmpty()) {
                     ResourceLocation rivalId = ResourceLocation.tryParse(rivals.secondary());
                     if (rivalId != null) {
                         pressureLevel += calculateRivalPressure(
-                                rivalId, dominance, followerCounts, totalFollowers, pressuredRivals, 0.5f);
+                                rivalId, dominance, followerCounts, totalFollowers, pressuredRivals,
+                                RunicGodsConfig.COMMON.secondaryRivalPressureMultiplier.get().floatValue());
                     }
                 }
             }

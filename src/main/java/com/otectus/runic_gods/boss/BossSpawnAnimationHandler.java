@@ -1,12 +1,12 @@
 package com.otectus.runic_gods.boss;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.registry.ModSounds;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.registry.ModEntities;
 import com.otectus.runic_gods.util.DomainColors;
-import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -29,7 +29,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Manages the dramatic "rising from the ground" spawn animation for god bosses.
@@ -50,41 +52,47 @@ public class BossSpawnAnimationHandler {
 
     // --- Public API ---
 
-    public static void beginSpawnSequence(ServerLevel level, GodWorldState state,
-                                           TowerAssignment record) {
+    /**
+     * Creates the boss and starts its rise. The caller owns the world state:
+     * nothing is persisted here.
+     *
+     * @return the added boss's UUID, or empty if the entity was never added —
+     *         in which case the world must be left exactly as it was found.
+     */
+    public static Optional<UUID> beginSpawnSequence(ServerLevel level, TowerAssignment record) {
         GodDefinition god = RunicGodsDataManager.getGods()
                 .get(new ResourceLocation(record.godId()));
         if (god == null) {
             RunicGodsMod.LOGGER.warn("Cannot spawn boss: god def not found for {}", record.godId());
-            return;
+            return Optional.empty();
         }
 
         GodBossEntity boss = ModEntities.GOD_BOSS.get().create(level);
         if (boss == null) {
             RunicGodsMod.LOGGER.error("Failed to create boss entity for {}", record.godId());
-            return;
+            return Optional.empty();
         }
 
         BlockPos center = record.center();
 
         // If spawn animation is disabled, place the boss instantly at final position
         if (!RunicGodsConfig.COMMON.bossSpawnAnimationEnabled.get()) {
-            boss.setGodId(record.godId());
             boss.moveTo(center.getX() + 0.5, center.getY() + END_Y_OFFSET,
                         center.getZ() + 0.5, 0.0F, 0.0F);
-            boss.applyGodStats();
-            level.addFreshEntity(boss);
-            state.setTower(record.godId(), record.withBossSpawned(boss.getUUID()));
+            boss.initializeForGod(record.godId());
+            if (!level.addFreshEntity(boss)) {
+                RunicGodsMod.LOGGER.warn("Level refused boss entity for {} at {}", record.godId(), center);
+                return Optional.empty();
+            }
             RunicGodsMod.LOGGER.info("Instant spawn (animation disabled) for {} at {}",
                                      record.godId(), center);
-            return;
+            return Optional.of(boss.getUUID());
         }
 
         double startY = center.getY() + START_Y_OFFSET;
 
-        boss.setGodId(record.godId());
         boss.moveTo(center.getX() + 0.5, startY, center.getZ() + 0.5, 0.0F, 0.0F);
-        boss.applyGodStats();
+        boss.initializeForGod(record.godId());
         boss.setNoAi(true);
         boss.setInvulnerable(true);
         boss.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, TOTAL_DURATION + 40,
@@ -98,16 +106,20 @@ public class BossSpawnAnimationHandler {
         activeSequences.add(new SpawnSequence(boss, center, level, divineDomain));
         activeBosses.add(boss);
 
-        level.addFreshEntity(boss);
-
-        // Mark boss as spawned in world state (clears awaitingPlayerSpawn)
-        state.setTower(record.godId(), record.withBossSpawned(boss.getUUID()));
+        if (!level.addFreshEntity(boss)) {
+            // Roll the sequence back so the tick handler never sees a phantom boss.
+            activeSequences.removeIf(seq -> seq.boss == boss);
+            activeBosses.remove(boss);
+            RunicGodsMod.LOGGER.warn("Level refused boss entity for {} at {}", record.godId(), center);
+            return Optional.empty();
+        }
 
         // Initial rumble sound
-        level.playSound(null, center, SoundEvents.WARDEN_EMERGE,
+        level.playSound(null, center, ModSounds.BOSS_EMERGE.get(),
                 SoundSource.HOSTILE, 1.5F, 0.5F);
 
         RunicGodsMod.LOGGER.info("Started spawn sequence for {} at {}", record.godId(), center);
+        return Optional.of(boss.getUUID());
     }
 
     public static boolean hasActiveSequence(GodBossEntity boss) {

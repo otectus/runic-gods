@@ -2,6 +2,8 @@ package com.otectus.runic_gods.network;
 
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 import java.util.UUID;
@@ -38,10 +40,9 @@ public class PlayerAnimationPacket {
     }
 
     public static void handle(PlayerAnimationPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            com.otectus.runic_gods.client.PlayerAnimationHandler.handleAnimation(
-                    msg.targetPlayerId, msg.animationType, msg.action);
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                com.otectus.runic_gods.client.ClientPacketHooks.handlePlayerAnimation(
+                        msg.targetPlayerId, msg.animationType, msg.action)));
         ctx.get().setPacketHandled(true);
     }
 }

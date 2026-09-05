@@ -1,0 +1,94 @@
+{
+  "parent": "runic_gods:first_kill",
+  "display": {
+    "icon": {
+      "item": "runic_gods:monument"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.pantheon.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.pantheon.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "aurex": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:aurex"
+      }
+    },
+    "nyxara": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:nyxara"
+      }
+    },
+    "khelr": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:khelr"
+      }
+    },
+    "viren": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:viren"
+      }
+    },
+    "mortyss": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:mortyss"
+      }
+    },
+    "chronyx": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:chronyx"
+      }
+    },
+    "meridian": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:meridian"
+      }
+    },
+    "umbriel": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:umbriel"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "aurex"
+    ],
+    [
+      "nyxara"
+    ],
+    [
+      "khelr"
+    ],
+    [
+      "viren"
+    ],
+    [
+      "mortyss"
+    ],
+    [
+      "chronyx"
+    ],
+    [
+      "meridian"
+    ],
+    [
+      "umbriel"
+    ]
+  ]
+}

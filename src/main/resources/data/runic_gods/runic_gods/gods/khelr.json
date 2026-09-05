@@ -207,6 +207,20 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "tower:core=3",
+      "tower:nether=2",
+      "biome:savanna=2",
+      "biome:badlands=2",
+      "biome:sandy=2",
+      "biome:hot=2",
+      "biome:mountain=2",
+      "biome:hill=2",
+      "biome:plains"
+    ],
     "max_health": 350.0,
     "armor": 12.0,
     "attack_damage": 16.0,
@@ -223,70 +237,84 @@
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:war/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:fire_breath",
         "min_level": 8,
         "max_level": 8,
         "weight": 18,
-        "range": 10.0
+        "range": 10.0,
+        "fallback_ability": "runic_gods:war/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:fireball",
         "min_level": 10,
         "max_level": 10,
         "weight": 20,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:war/shockwave"
       },
       {
         "spell_id": "irons_spellbooks:wall_of_fire",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:war/shockwave",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:firebolt",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 28.0
+        "range": 28.0,
+        "fallback_ability": "runic_gods:war/shockwave"
       },
       {
         "spell_id": "irons_spellbooks:haste",
         "min_level": 4,
         "max_level": 4,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:war/strength_burst"
       },
       {
         "spell_id": "irons_spellbooks:charge",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:war/strength_burst"
       },
       {
         "spell_id": "irons_spellbooks:burning_dash",
         "min_level": 5,
         "max_level": 5,
         "weight": 15,
-        "range": 10.0
+        "range": 10.0,
+        "fallback_ability": "runic_gods:war/strength_burst"
       },
       {
         "spell_id": "irons_spellbooks:shockwave",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 10.0
+        "range": 10.0,
+        "fallback_ability": "runic_gods:war/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:heat_surge",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 12.0
+        "range": 12.0,
+        "fallback_ability": "runic_gods:war/strength_burst"
       }
     ],
     "spell_cooldown_ticks": 55,
@@ -294,8 +322,18 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.3,
-      "enrage_damage_multiplier": 1.8,
-      "enrage_speed_multiplier": 1.3
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "finisher_after_hits": 3,
+      "finisher_recovery_ticks": 24,
+      "finisher_damage_mult": 1.5,
+      "recovery_vulnerability": 1.5,
+      "shout_interval_ticks": 300,
+      "shout_knockback": 1.6,
+      "phase2_finisher_after_hits": 4,
+      "phase2_finisher_recovery_ticks": 36
     }
   },
   "localization": {

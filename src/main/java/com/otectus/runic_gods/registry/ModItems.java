@@ -2,6 +2,7 @@ package com.otectus.runic_gods.registry;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.content.RuneItem;
+import com.otectus.runic_gods.item.DeitySigilItem;
 import com.otectus.runic_gods.item.DivineBowItem;
 import com.otectus.runic_gods.item.DivineWeaponItem;
 import com.otectus.runic_gods.item.GodLocatorItem;
@@ -21,6 +22,7 @@ public final class ModItems {
     public static final RegistryObject<Item> MONUMENT = ITEMS.register("monument", () -> new BlockItem(ModBlocks.MONUMENT.get(), new Item.Properties()));
     public static final RegistryObject<Item> RUINED_IDOL = ITEMS.register("ruined_idol", () -> new BlockItem(ModBlocks.RUINED_IDOL.get(), new Item.Properties()));
     public static final RegistryObject<Item> RUNIC_FRAGMENT = ITEMS.register("runic_fragment", () -> new RunicFragmentItem(new Item.Properties()));
+    public static final RegistryObject<Item> DEITY_SIGIL = ITEMS.register("deity_sigil", () -> new DeitySigilItem(new Item.Properties()));
 
     // ── Runecraft Pantheon Temple Locators ──
 

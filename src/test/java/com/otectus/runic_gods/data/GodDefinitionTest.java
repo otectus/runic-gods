@@ -2,6 +2,7 @@ package com.otectus.runic_gods.data;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class GodDefinitionTest {
                 "armor": 12.0,
                 "attack_damage": 12.0,
                 "movement_speed": 0.26,
-                "weapon_id": "runic_gods:warhammer_of_creation"
+                "weapon_id": "runic_gods:worldshaper_hammer"
               }
             }
             """;
@@ -109,7 +110,7 @@ class GodDefinitionTest {
         assertEquals(12.0, god.boss().armor());
         assertEquals(12.0, god.boss().attackDamage());
         assertEquals(0.26, god.boss().movementSpeed());
-        assertEquals("runic_gods:warhammer_of_creation", god.boss().weaponId());
+        assertEquals(new ResourceLocation("runic_gods", "worldshaper_hammer"), god.boss().weaponId());
     }
 
     @Test
@@ -147,5 +148,156 @@ class GodDefinitionTest {
                 assertTrue(god.boss().maxHealth() > 0, godId + " has non-positive boss HP");
             }
         }
+    }
+
+    @Test
+    void appliesNewBossKeyDefaults() {
+        JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+
+        assertEquals(new ResourceLocation("runic_gods", "melee"), god.boss().combatArchetype());
+        assertEquals(new ResourceLocation("runic_gods", "creation"), god.boss().abilityProfile());
+        assertEquals(new ResourceLocation("runic_gods", "entities/god_boss_aurex"), god.boss().lootTable());
+        assertEquals(0.25, god.boss().signatureWeaponRepeatChance());
+        assertEquals(3, god.boss().signatureWeaponPity());
+        assertNull(god.boss().enragedSkinTexture());
+    }
+
+    @Test
+    void parsesExplicitNewBossKeys() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "viren",
+                  "divine_domain": "life",
+                  "boss": {
+                    "combat_archetype": "runic_gods:ranged_bow",
+                    "ability_profile": "runic_gods:custom_life",
+                    "loot_table": "runic_gods:entities/custom",
+                    "weapon_id": "runic_gods:lifewood_bow",
+                    "enraged_skin_texture": "runic_gods:textures/entity/boss_viren_enraged.png"
+                  }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "viren"), json).orElseThrow();
+
+        assertEquals(new ResourceLocation("runic_gods", "ranged_bow"), god.boss().combatArchetype());
+        assertEquals(new ResourceLocation("runic_gods", "custom_life"), god.boss().abilityProfile());
+        assertEquals(new ResourceLocation("runic_gods", "entities/custom"), god.boss().lootTable());
+        assertEquals(new ResourceLocation("runic_gods", "textures/entity/boss_viren_enraged.png"),
+                god.boss().enragedSkinTexture());
+    }
+
+    @Test
+    void appliesSpellEntryTimingDefaults() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "khelr",
+                  "divine_domain": "war",
+                  "boss": { "spell_pool": [ { "spell_id": "irons_spellbooks:fireball" } ] }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+        GodDefinition.SpellEntry entry = god.boss().spellPool().get(0);
+
+        assertEquals(15, entry.telegraphTicks());
+        assertFalse(entry.requiresLosAtRelease());
+        assertEquals("target", entry.tracking());
+        assertFalse(entry.interruptible());
+        assertEquals(0, entry.recoveryTicks());
+        assertNull(entry.fallbackAbility());
+    }
+
+    @Test
+    void parsesExplicitSpellEntryTiming() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "khelr",
+                  "divine_domain": "war",
+                  "boss": {
+                    "spell_pool": [
+                      {
+                        "spell_id": "irons_spellbooks:fireball",
+                        "telegraph_ticks": 28,
+                        "requires_los_at_release": true,
+                        "tracking": "locked_position",
+                        "interruptible": true,
+                        "recovery_ticks": 12,
+                        "fallback_ability": "runic_gods:default/nova"
+                      }
+                    ]
+                  }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+        GodDefinition.SpellEntry entry = god.boss().spellPool().get(0);
+
+        assertEquals(28, entry.telegraphTicks());
+        assertTrue(entry.requiresLosAtRelease());
+        assertEquals("locked_position", entry.tracking());
+        assertTrue(entry.interruptible());
+        assertEquals(12, entry.recoveryTicks());
+        assertEquals(new ResourceLocation("runic_gods", "default/nova"), entry.fallbackAbility());
+    }
+
+    @Test
+    void oldShapeJsonStillLoads() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "schema": 1,
+                  "id": "legacy",
+                  "display_name": "Legacy",
+                  "divine_domain": "order",
+                  "boss": {
+                    "max_health": 200.0,
+                    "weapon_id": "minecraft:iron_sword",
+                    "spell_pool": [ { "spell_id": "irons_spellbooks:heal", "weight": 3, "range": 20.0 } ]
+                  }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "legacy"), json).orElseThrow();
+
+        assertEquals(200.0, god.boss().maxHealth());
+        assertEquals(new ResourceLocation("runic_gods", "melee"), god.boss().combatArchetype());
+        assertEquals(new ResourceLocation("runic_gods", "order"), god.boss().abilityProfile());
+        assertEquals(3, god.boss().spellPool().get(0).weight());
+        assertEquals(15, god.boss().spellPool().get(0).telegraphTicks());
+    }
+
+    @Test
+    void enrageMultipliersDefaultToOneWhenOmitted() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "plain",
+                  "divine_domain": "order",
+                  "boss": {
+                    "max_health": 200.0,
+                    "phases": { "enrage_health_percent": 0.25 }
+                  }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "plain"), json).orElseThrow();
+
+        // No second pressure axis unless a datapack asks for one.
+        assertEquals(1.0, god.boss().enrageDamageMultiplier());
+        assertEquals(1.0, god.boss().enrageSpeedMultiplier());
+    }
+
+    @Test
+    void malformedWeaponIdThrows() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "broken",
+                  "divine_domain": "chaos",
+                  "boss": { "weapon_id": "NOT A VALID ID" }
+                }
+                """).getAsJsonObject();
+
+        assertThrows(JsonParseException.class,
+                () -> GodDefinition.fromJson(new ResourceLocation("runic_gods", "broken"), json));
     }
 }

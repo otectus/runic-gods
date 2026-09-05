@@ -200,11 +200,22 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "tower:end=3",
+      "biome:jungle",
+      "biome:forest",
+      "biome:swamp=2",
+      "biome:mushroom=2"
+    ],
     "max_health": 280.0,
     "armor": 6.0,
     "attack_damage": 14.0,
     "movement_speed": 0.3,
     "knockback_resistance": 0.4,
+    "combat_archetype": "runic_gods:caster",
     "weapon_id": "runic_gods:staff_of_the_veil",
     "fallback_weapon_id": "minecraft:diamond_sword",
     "boss_bar_color": "purple",
@@ -216,70 +227,84 @@
         "min_level": 10,
         "max_level": 10,
         "weight": 20,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:arcana/magic_bolt"
       },
       {
         "spell_id": "irons_spellbooks:teleport",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 32.0
+        "range": 32.0,
+        "fallback_ability": "runic_gods:arcana/displace"
       },
       {
         "spell_id": "irons_spellbooks:counterspell",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:arcana/displace"
       },
       {
         "spell_id": "irons_spellbooks:arcane_blast",
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:arcana/magic_bolt"
       },
       {
         "spell_id": "irons_spellbooks:chain_lightning",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:arcana/magic_bolt"
       },
       {
         "spell_id": "irons_spellbooks:frost_storm",
         "min_level": 10,
         "max_level": 10,
         "weight": 12,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:arcana/displace",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:black_hole",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:arcana/displace",
+        "telegraph_ticks": 25
       },
       {
         "spell_id": "irons_spellbooks:shield",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:arcana/displace",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:evasion",
         "min_level": 3,
         "max_level": 3,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:arcana/displace",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:firebolt",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 28.0
+        "range": 28.0,
+        "fallback_ability": "runic_gods:arcana/magic_bolt"
       }
     ],
     "spell_cooldown_ticks": 50,
@@ -287,8 +312,20 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.6,
-      "enrage_speed_multiplier": 1.4
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "sequence_interval_ticks": 200,
+      "sequence_table": "bolt,orb,rift;orb,bolt,bolt;rift,bolt,orb;bolt,bolt,rift",
+      "bolt_damage_mult": 1.0,
+      "orb_damage_mult": 0.8,
+      "orb_speed": 0.22,
+      "orb_lifetime_ticks": 120,
+      "orb_hit_radius": 1.2,
+      "rift_telegraph_ticks": 20,
+      "rift_slash_mult": 0.9,
+      "phase2_double_cast": true
     }
   },
   "localization": {

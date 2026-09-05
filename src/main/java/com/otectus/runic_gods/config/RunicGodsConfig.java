@@ -1,13 +1,16 @@
 package com.otectus.runic_gods.config;
 
+import com.otectus.runic_gods.client.ParticleBudget;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class RunicGodsConfig {
     public static final ForgeConfigSpec COMMON_SPEC;
     public static final ForgeConfigSpec SERVER_SPEC;
+    public static final ForgeConfigSpec CLIENT_SPEC;
 
     public static final Common COMMON;
     public static final Server SERVER;
+    public static final Client CLIENT;
 
     static {
         var commonBuilder = new ForgeConfigSpec.Builder();
@@ -17,6 +20,10 @@ public final class RunicGodsConfig {
         var serverBuilder = new ForgeConfigSpec.Builder();
         SERVER = new Server(serverBuilder);
         SERVER_SPEC = serverBuilder.build();
+
+        var clientBuilder = new ForgeConfigSpec.Builder();
+        CLIENT = new Client(clientBuilder);
+        CLIENT_SPEC = clientBuilder.build();
     }
 
     private RunicGodsConfig() {
@@ -26,22 +33,10 @@ public final class RunicGodsConfig {
         // --- Divinity ---
         public final ForgeConfigSpec.BooleanValue allowApostasy;
         public final ForgeConfigSpec.IntValue apostasyCooldownDays;
-        public final ForgeConfigSpec.IntValue unboundDurationHours;
-        public final ForgeConfigSpec.BooleanValue bindingRequiresMonument;
-        public final ForgeConfigSpec.BooleanValue oneGodPerPlayer;
 
         // --- Worship ---
-        public final ForgeConfigSpec.IntValue offeringGraceHours;
-        public final ForgeConfigSpec.IntValue prayerMinSeconds;
-        public final ForgeConfigSpec.IntValue prayerCooldownSeconds;
-        public final ForgeConfigSpec.DoubleValue favorDecayPerDay;
         public final ForgeConfigSpec.BooleanValue favorDecayPausedWhilePraying;
-
-        // --- Favor Thresholds ---
-        public final ForgeConfigSpec.IntValue thresholdInitiate;
-        public final ForgeConfigSpec.IntValue thresholdDevout;
-        public final ForgeConfigSpec.IntValue thresholdExalted;
-        public final ForgeConfigSpec.IntValue thresholdAscendant;
+        public final ForgeConfigSpec.IntValue prayerReconcileIntervalTicks;
 
         // --- Rivalry ---
         public final ForgeConfigSpec.DoubleValue primaryRivalPressureMultiplier;
@@ -49,11 +44,7 @@ public final class RunicGodsConfig {
         public final ForgeConfigSpec.BooleanValue rivalPressureEnabled;
 
         // --- Monument ---
-        public final ForgeConfigSpec.BooleanValue usePlayerSkin;
-        public final ForgeConfigSpec.ConfigValue<String> offlineSkinFallback;
-        public final ForgeConfigSpec.IntValue chunkAnchorRadius;
         public final ForgeConfigSpec.BooleanValue allowMonumentBreaking;
-        public final ForgeConfigSpec.BooleanValue allowMonumentMoving;
 
         // --- Difficulty ---
         public final ForgeConfigSpec.DoubleValue bossDifficultyMultiplier;
@@ -69,72 +60,58 @@ public final class RunicGodsConfig {
 
         // --- Boss ---
         public final ForgeConfigSpec.BooleanValue bossesEnabled;
-        public final ForgeConfigSpec.IntValue bossRespawnDelayTicks;
-        public final ForgeConfigSpec.DoubleValue bossLeashRadius;
-        public final ForgeConfigSpec.DoubleValue bossEnrageHealthPercent;
-        public final ForgeConfigSpec.DoubleValue bossEnrageDamageMultiplier;
-        public final ForgeConfigSpec.DoubleValue bossEnrageSpeedMultiplier;
-        public final ForgeConfigSpec.DoubleValue bossBaseHealth;
-        public final ForgeConfigSpec.DoubleValue bossBaseArmor;
-        public final ForgeConfigSpec.DoubleValue bossBaseAttackDamage;
-        public final ForgeConfigSpec.DoubleValue bossBaseMovementSpeed;
-        public final ForgeConfigSpec.IntValue bossSpellCooldownTicks;
+        public final ForgeConfigSpec.DoubleValue bossRespawnDelayMultiplier;
+        public final ForgeConfigSpec.BooleanValue sigilSummonEnabled;
 
         // --- BABT Integration ---
         public final ForgeConfigSpec.BooleanValue babtIntegrationEnabled;
         public final ForgeConfigSpec.DoubleValue babtWildcardChance;
 
         // --- Loot ---
-        public final ForgeConfigSpec.DoubleValue dropSimplySwordsChance;
         public final ForgeConfigSpec.DoubleValue dropIronsScrollChance;
-        public final ForgeConfigSpec.DoubleValue dropFragmentChance;
-        public final ForgeConfigSpec.IntValue dropFragmentMin;
-        public final ForgeConfigSpec.IntValue dropFragmentMax;
 
         // --- Locator ---
         public final ForgeConfigSpec.IntValue locatorCooldownTicks;
         public final ForgeConfigSpec.BooleanValue locatorCraftingEnabled;
 
+        // --- Scaling ---
+        public final ForgeConfigSpec.BooleanValue multiplayerScalingEnabled;
+        public final ForgeConfigSpec.DoubleValue scalingHealthCoefficient;
+        public final ForgeConfigSpec.DoubleValue scalingHealthExponent;
+        public final ForgeConfigSpec.DoubleValue scalingDamageCoefficient;
+
         // --- Debug ---
         public final ForgeConfigSpec.BooleanValue debugBossSpawning;
+        public final ForgeConfigSpec.BooleanValue telemetryCsvEnabled;
         public final ForgeConfigSpec.BooleanValue debugModCompat;
+
+        // --- Data ---
+        public final ForgeConfigSpec.BooleanValue strictDataValidation;
 
         private Common(ForgeConfigSpec.Builder builder) {
             builder.push("divinity");
             allowApostasy = builder.define("allowApostasy", true);
             apostasyCooldownDays = builder.defineInRange("apostasyCooldownDays", 21, 0, 3650);
-            unboundDurationHours = builder.defineInRange("unboundDurationHours", 72, 0, 7200);
-            bindingRequiresMonument = builder.define("bindingRequiresMonument", true);
-            oneGodPerPlayer = builder.define("oneGodPerPlayer", true);
             builder.pop();
 
             builder.push("worship");
-            offeringGraceHours = builder.defineInRange("offeringGraceHours", 72, 1, 7200);
-            prayerMinSeconds = builder.defineInRange("prayerMinSeconds", 10, 1, 3600);
-            prayerCooldownSeconds = builder.defineInRange("prayerCooldownSeconds", 300, 0, 86400);
-            favorDecayPerDay = builder.defineInRange("favorDecayPerDay", 2.0, 0.0, 100.0);
             favorDecayPausedWhilePraying = builder.define("favorDecayPausedWhilePraying", true);
-            builder.pop();
-
-            builder.push("favorThresholds");
-            thresholdInitiate = builder.defineInRange("initiate", 10, 0, 100000);
-            thresholdDevout = builder.defineInRange("devout", 35, 0, 100000);
-            thresholdExalted = builder.defineInRange("exalted", 70, 0, 100000);
-            thresholdAscendant = builder.defineInRange("ascendant", 95, 0, 100000);
+            builder.comment("How often the server sends a prayer progress reconcile packet.",
+                            "The client interpolates the bar between reconciles, so 20 (one per second) is plenty.");
+            prayerReconcileIntervalTicks = builder.defineInRange("prayerReconcileIntervalTicks", 20, 1, 200);
             builder.pop();
 
             builder.push("rivalry");
+            builder.comment("Master toggle for rival pressure. When false all gods report zero pressure.");
+            rivalPressureEnabled = builder.define("rivalPressureEnabled", true);
+            builder.comment("Multipliers applied to the primary and secondary rival pressure derived from god JSON.");
             primaryRivalPressureMultiplier = builder.defineInRange("primaryRivalPressureMultiplier", 1.0, 0.0, 100.0);
             secondaryRivalPressureMultiplier = builder.defineInRange("secondaryRivalPressureMultiplier", 0.5, 0.0, 100.0);
-            rivalPressureEnabled = builder.define("rivalPressureEnabled", true);
             builder.pop();
 
             builder.push("monument");
-            usePlayerSkin = builder.define("usePlayerSkin", true);
-            offlineSkinFallback = builder.define("offlineSkinFallback", "MHF_Steve");
-            chunkAnchorRadius = builder.defineInRange("chunkAnchorRadius", 1, 0, 8);
+            builder.comment("When false, monument blocks cannot be broken except by creative or operator players.");
             allowMonumentBreaking = builder.define("allowMonumentBreaking", false);
-            allowMonumentMoving = builder.define("allowMonumentMoving", false);
             builder.pop();
 
             builder.push("difficulty");
@@ -169,20 +146,10 @@ public final class RunicGodsConfig {
             builder.push("boss");
             builder.comment("Master toggle for the boss encounter system.");
             bossesEnabled = builder.define("enabled", true);
-            builder.comment("Default respawn delay in ticks (72000 = 1 hour). Per-god JSON values override.");
-            bossRespawnDelayTicks = builder.defineInRange("respawnDelayTicks", 72000, 0, Integer.MAX_VALUE);
-            builder.comment("Default leash radius in blocks. Boss returns to arena if it strays beyond this.");
-            bossLeashRadius = builder.defineInRange("leashRadius", 32.0, 8.0, 256.0);
-            builder.comment("Health percentage at which boss enters enraged phase.");
-            bossEnrageHealthPercent = builder.defineInRange("enrageHealthPercent", 0.25, 0.0, 1.0);
-            bossEnrageDamageMultiplier = builder.defineInRange("enrageDamageMultiplier", 1.5, 1.0, 10.0);
-            bossEnrageSpeedMultiplier = builder.defineInRange("enrageSpeedMultiplier", 1.3, 1.0, 5.0);
-            builder.comment("Default base stats (per-god JSON values override).");
-            bossBaseHealth = builder.defineInRange("baseHealth", 300.0, 1.0, 10000.0);
-            bossBaseArmor = builder.defineInRange("baseArmor", 8.0, 0.0, 100.0);
-            bossBaseAttackDamage = builder.defineInRange("baseAttackDamage", 10.0, 0.0, 1000.0);
-            bossBaseMovementSpeed = builder.defineInRange("baseMovementSpeed", 0.3, 0.01, 5.0);
-            bossSpellCooldownTicks = builder.defineInRange("spellCooldownTicks", 60, 1, 72000);
+            builder.comment("Multiplies each god's JSON respawn_delay_ticks. 0.5 = twice as fast, 2.0 = twice as slow.");
+            bossRespawnDelayMultiplier = builder.defineInRange("respawnDelayMultiplier", 1.0, 0.0, 100.0);
+            builder.comment("Allow a deity sigil to call a rematch at that god's tower once the boss is dead.");
+            sigilSummonEnabled = builder.define("sigilSummonEnabled", true);
             builder.pop();
 
             builder.push("babtIntegration");
@@ -194,22 +161,51 @@ public final class RunicGodsConfig {
 
             builder.push("loot");
             builder.comment("Drop chances for compat mod items. Only used if the respective mod is loaded.");
-            dropSimplySwordsChance = builder.defineInRange("simplySwordsWeaponDropChance", 0.10, 0.0, 1.0);
             dropIronsScrollChance = builder.defineInRange("ironsSpellsScrollDropChance", 0.15, 0.0, 1.0);
-            builder.comment("Runic Fragment drop settings (fallback loot item).");
-            dropFragmentChance = builder.defineInRange("runicFragmentDropChance", 0.50, 0.0, 1.0);
-            dropFragmentMin = builder.defineInRange("runicFragmentMinCount", 1, 0, 64);
-            dropFragmentMax = builder.defineInRange("runicFragmentMaxCount", 3, 1, 64);
             builder.pop();
 
             builder.push("locator");
             locatorCooldownTicks = builder.defineInRange("cooldownTicks", 100, 0, 72000);
+            builder.comment("When false, the eight locator recipes are removed from the recipe book.");
             locatorCraftingEnabled = builder.define("craftingEnabled", true);
+            builder.pop();
+
+            builder.push("scaling");
+            builder.comment("Party scaling for boss encounters: H_n = H_1 * (1 + coefficient * (n-1)^exponent).",
+                            "Health grows faster than damage on purpose, so a party lengthens the fight",
+                            "far more than it sharpens it.");
+            multiplayerScalingEnabled = builder.define("multiplayerScalingEnabled", true);
+            scalingHealthCoefficient = builder.defineInRange("healthCoefficient", 0.55, 0.0, 5.0);
+            scalingHealthExponent = builder.defineInRange("exponent", 0.75, 0.1, 2.0);
+            scalingDamageCoefficient = builder.defineInRange("damageCoefficient", 0.15, 0.0, 5.0);
             builder.pop();
 
             builder.push("debug");
             debugBossSpawning = builder.define("debugBossSpawning", false);
+            builder.comment("Append one CSV row per boss encounter to runic_gods/telemetry/encounters.csv.",
+                            "Rows are anonymous - no player names or UUIDs are recorded.");
+            telemetryCsvEnabled = builder.define("telemetryCsvEnabled", false);
+            builder.comment("Log mod compatibility detection results at INFO instead of DEBUG.");
             debugModCompat = builder.define("debugModCompat", false);
+            builder.pop();
+
+            builder.push("data");
+            builder.comment("When true, god definitions that fail load-time validation are rejected "
+                    + "rather than loaded in a degraded state.");
+            strictDataValidation = builder.define("strictDataValidation", true);
+            builder.pop();
+        }
+    }
+
+    public static final class Client {
+        public final ForgeConfigSpec.EnumValue<ParticleBudget.Tier> particleTier;
+
+        private Client(ForgeConfigSpec.Builder builder) {
+            builder.push("vfx");
+            builder.comment("Budget for client-side cosmetic particles.",
+                            "FULL = every particle, REDUCED = about 45%, MINIMAL = none.",
+                            "Server-sent attack telegraphs are never scaled by this.");
+            particleTier = builder.defineEnum("particleTier", ParticleBudget.Tier.FULL);
             builder.pop();
         }
     }

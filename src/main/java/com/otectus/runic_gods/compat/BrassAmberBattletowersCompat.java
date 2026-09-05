@@ -2,6 +2,9 @@ package com.otectus.runic_gods.compat;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
+import com.otectus.runic_gods.data.GodDefinition;
+import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.worldstate.GodWorldState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -16,18 +19,19 @@ import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
  * Replaces BrassAmber Battletower golems with Runic Gods god bosses.
  *
  * Listens on {@link EntityJoinLevelEvent}, identifies BABT golem entities by
- * their registry ResourceLocation (no compile dep on BABT), rolls a god based
- * on the tower type + biome, cancels the golem's spawn, and kicks off our own
- * spawn sequence in the same position.
+ * their registry ResourceLocation (no compile dep on BABT), rolls a god from
+ * the still-unassigned gods, and spawns our boss in the golem's place.
  *
- * If BABT isn't loaded, the mod is disabled via config, or no mapping exists,
- * the event passes through unchanged.
+ * The golem is only cancelled once the boss has actually joined the level, so
+ * a failed replacement leaves the tower with its original guardian.
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class BrassAmberBattletowersCompat {
@@ -41,29 +45,54 @@ public final class BrassAmberBattletowersCompat {
 
         Entity entity = event.getEntity();
         ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        Optional<TowerType> towerOpt = TowerType.fromGolemEntityId(typeId);
-        if (towerOpt.isEmpty()) return;
+        if (TowerType.fromGolemEntityId(typeId).isEmpty()) return;
 
         ServerLevel level = (ServerLevel) event.getLevel();
         BlockPos spawnPos = entity.blockPosition();
-        Holder<Biome> biome = level.getBiome(spawnPos);
-        RandomSource random = level.getRandom();
-        double wildcardChance = RunicGodsConfig.COMMON.babtWildcardChance.get();
+        BossSpawnResult result = handleGolemJoin(level, spawnPos, typeId, level.getBiome(spawnPos));
 
-        Optional<ResourceLocation> godIdOpt = BiomeGodMapper.assign(towerOpt.get(), biome, random, wildcardChance);
-        if (godIdOpt.isEmpty()) {
-            RunicGodsMod.LOGGER.debug("[RunicGods] BABT: no god mapped for {} at {} — leaving golem intact", typeId, spawnPos);
+        if (result == BossSpawnResult.SPAWNED) {
+            // The boss is in the world; the golem must never join.
+            event.setCanceled(true);
             return;
         }
 
-        // Prevent the golem from ever joining the world.
-        event.setCanceled(true);
+        log("BABT: golem {} at {} left intact ({})", typeId, spawnPos, result);
+    }
 
-        // Replace with our god boss at the same position.
-        boolean spawned = GodBossSpawner.spawnForGod(level, spawnPos, godIdOpt.get());
-        if (!spawned) {
-            RunicGodsMod.LOGGER.debug("[RunicGods] BABT: spawn of {} at {} aborted (already assigned or missing god data)",
-                    godIdOpt.get(), spawnPos);
+    /**
+     * Pure entry point for the replacement decision: resolves the tower type,
+     * rolls a god from the gods that don't own a tower yet, and spawns it.
+     * Never touches the golem entity, so it can be driven directly by tests.
+     */
+    public static BossSpawnResult handleGolemJoin(ServerLevel level, BlockPos pos,
+                                                  ResourceLocation golemTypeId, Holder<Biome> biome) {
+        Optional<TowerType> towerOpt = TowerType.fromGolemEntityId(golemTypeId);
+        if (towerOpt.isEmpty()) return BossSpawnResult.NO_ELIGIBLE_GOD;
+        TowerType tower = towerOpt.get();
+
+        GodWorldState state = GodWorldState.get(level.getServer());
+        List<GodDefinition> candidates = new ArrayList<>();
+        for (GodDefinition god : RunicGodsDataManager.getGods().values()) {
+            if (!state.isGodAssigned(god.id().toString())) candidates.add(god);
+        }
+        if (candidates.isEmpty()) return BossSpawnResult.NO_ELIGIBLE_GOD;
+
+        RandomSource random = level.getRandom();
+        double wildcardChance = RunicGodsConfig.COMMON.babtWildcardChance.get();
+        Optional<ResourceLocation> godIdOpt =
+                BiomeGodMapper.assign(tower, biome, random, wildcardChance, candidates);
+        if (godIdOpt.isEmpty()) return BossSpawnResult.NO_ELIGIBLE_GOD;
+
+        return GodBossSpawner.trySpawnForGod(level, pos, godIdOpt.get(), tower);
+    }
+
+    /** Debug-level unless the boss-spawning debug flag is on, in which case info. */
+    private static void log(String message, Object... args) {
+        if (RunicGodsConfig.COMMON.debugBossSpawning.get()) {
+            RunicGodsMod.LOGGER.info("[RunicGods] " + message, args);
+        } else {
+            RunicGodsMod.LOGGER.debug("[RunicGods] " + message, args);
         }
     }
 }

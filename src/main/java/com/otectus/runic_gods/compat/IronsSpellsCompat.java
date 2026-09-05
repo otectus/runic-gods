@@ -138,6 +138,28 @@ public class IronsSpellsCompat {
     }
 
     /**
+     * Reports whether Iron's Spells knows the given spell id. Unknown ids come back
+     * as the none() sentinel rather than null, so both count as absent — as does any
+     * reflection failure, which keeps validation from inventing errors of its own.
+     */
+    public static boolean spellExists(ResourceLocation spellId) {
+        initReflection();
+
+        if (reflectionFailed || getSpellMethod == null || spellId == null) {
+            return false;
+        }
+
+        try {
+            Object spell = getSpellMethod.invoke(null, spellId);
+            return spell != null && spell != noneSentinel;
+        } catch (Exception e) {
+            RunicGodsMod.LOGGER.debug("[RunicGods] Could not look up Iron's Spells spell '{}': {}",
+                    spellId, e.getMessage());
+            return false;
+        }
+    }
+
+    /**
      * Attempt to cast a spell from Iron's Spellbooks programmatically using reflection.
      *
      * @return true if the spell was successfully cast

@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
@@ -26,6 +27,7 @@ public class ReturnToArenaGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!boss.getEncounterController().permits(GoalKind.RETURN)) return false;
         if (boss.getTarget() != null) return false;
         if (boss.getServer() == null) return false;
         if (boss.getGodId().isEmpty()) return false;
@@ -44,6 +46,7 @@ public class ReturnToArenaGoal extends Goal {
 
     @Override
     public void start() {
+        boss.setReturningToArena(true);
         boss.getNavigation().moveTo(
                 arenaCenter.getX() + 0.5,
                 arenaCenter.getY() + GodBossEntity.ALTAR_STANDING_Y_OFFSET,
@@ -61,6 +64,7 @@ public class ReturnToArenaGoal extends Goal {
 
     @Override
     public void stop() {
+        boss.setReturningToArena(false);
         boss.getNavigation().stop();
     }
 }

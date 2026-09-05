@@ -16,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
  * Handles:
  * - Stormstrike arrow impacts (DivineBowItem): spawns lightning on hit
  * - Ensnaring bolt impacts (DivineCrossbowItem): roots + poisons target
- * - Kill passives (DivineWeaponItem): Celia heal-on-kill, Magnus XP-on-kill
+ * - Kill passives (DivineWeaponItem): Mortyss heal-on-kill, Nyxara XP-on-kill
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class DivineWeaponEventHandler {
@@ -27,12 +27,12 @@ public class DivineWeaponEventHandler {
         if (!(event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult entityHit)) return;
         if (!(entityHit.getEntity() instanceof LivingEntity hitEntity)) return;
 
-        // Stormstrike arrow (Velox's Bow of Agility)
+        // Stormstrike arrow (DivineBowItem)
         if (arrow.getTags().contains("stormstrike_arrow")) {
             DivineBowItem.onStormstrikeArrowHit(arrow, hitEntity);
         }
 
-        // Ensnaring bolt (Venatas's Crossbow of the Wild)
+        // Ensnaring bolt (DivineCrossbowItem)
         if (arrow.getTags().contains("ensnaring_bolt")) {
             DivineCrossbowItem.onEnsnaringBoltHit(arrow, hitEntity);
         }
@@ -45,7 +45,7 @@ public class DivineWeaponEventHandler {
 
         LivingEntity killed = event.getEntity();
 
-        // Divine melee weapon kill passives (Celia heal, Magnus XP)
+        // Divine melee weapon kill passives (Mortyss heal, Nyxara XP)
         DivineWeaponItem.onKillWithDivineWeapon(player, killed);
     }
 }

@@ -3,12 +3,17 @@ package com.otectus.runic_gods.data;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.otectus.runic_gods.item.ability.DivineAbilityDefinition;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 public record GodDefinition(
@@ -61,7 +66,9 @@ public record GodDefinition(
         ApostasyDefinition apostasy = ApostasyDefinition.fromJson(apostasyObj);
 
         JsonObject bossObj = RunicGodsJsonUtil.getObject(json, "boss");
-        BossDefinition boss = bossObj != null ? BossDefinition.fromJson(bossObj) : BossDefinition.defaultBoss();
+        BossDefinition boss = bossObj != null
+                ? BossDefinition.fromJson(bossObj, id, divineDomain)
+                : BossDefinition.defaultBoss();
 
         JsonObject structureObj = RunicGodsJsonUtil.getObject(json, "structure");
         StructureDefinition structure = structureObj != null
@@ -202,32 +209,61 @@ public record GodDefinition(
             double attackDamage,
             double movementSpeed,
             double knockbackResistance,
-            String weaponId,
-            String fallbackWeaponId,
+            ResourceLocation weaponId,
+            ResourceLocation fallbackWeaponId,
             String bossBarColor,
             String bossBarOverlay,
-            String skinTexture,
-            String enragedSkinTexture,
+            ResourceLocation skinTexture,
+            @Nullable ResourceLocation enragedSkinTexture,
+            ResourceLocation combatArchetype,
+            ResourceLocation abilityProfile,
+            ResourceLocation lootTable,
+            double signatureWeaponRepeatChance,
+            int signatureWeaponPity,
             List<SpellEntry> spellPool,
             int spellCooldownTicks,
             double leashRadius,
             int respawnDelayTicks,
             List<String> accessories,
-            JsonObject phaseConfig
+            JsonObject phaseConfig,
+            JsonObject encounterConfig,
+            List<String> spawnTags
     ) {
+        /** Applied when a boss definition omits {@code spawn_tags} entirely. */
+        public static final List<String> DEFAULT_SPAWN_TAGS = List.of("tower:any");
+
+        /** Archetype applied when {@code combat_archetype} is absent. */
+        public static final ResourceLocation DEFAULT_ARCHETYPE = new ResourceLocation("runic_gods", "melee");
+        /** Ability profile applied when {@code ability_profile} is absent and the god has no domain. */
+        public static final ResourceLocation DEFAULT_ABILITY_PROFILE = new ResourceLocation("runic_gods", "default");
+
+        /** Odds the signature weapon drops on a kill after the first. */
+        public static final double DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE = 0.25;
+        /** Missed rolls after which the signature weapon is handed over regardless. */
+        public static final int DEFAULT_SIGNATURE_WEAPON_PITY = 3;
+
         public static BossDefinition defaultBoss() {
             return new BossDefinition(
                     300.0, 8.0, 10.0, 0.3, 0.5,
-                    "minecraft:iron_sword", "minecraft:iron_sword",
+                    new ResourceLocation("minecraft", "iron_sword"),
+                    new ResourceLocation("minecraft", "iron_sword"),
                     "purple", "progress",
-                    "runic_gods:textures/entity/boss_default.png",
-                    "",
+                    new ResourceLocation("runic_gods", "textures/entity/boss_default.png"),
+                    null,
+                    DEFAULT_ARCHETYPE, DEFAULT_ABILITY_PROFILE,
+                    new ResourceLocation("runic_gods", "entities/god_boss_default"),
+                    DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE, DEFAULT_SIGNATURE_WEAPON_PITY,
                     List.of(), 35, 32.0, 72000,
-                    List.of(), new JsonObject()
+                    List.of(), new JsonObject(), new JsonObject(), DEFAULT_SPAWN_TAGS
             );
         }
 
-        public static BossDefinition fromJson(JsonObject json) {
+        /**
+         * @param godId        the parent god's id, used to derive the default loot table
+         * @param divineDomain the parent god's {@code divine_domain}, used to derive the
+         *                     default ability profile
+         */
+        public static BossDefinition fromJson(JsonObject json, ResourceLocation godId, String divineDomain) {
             if (json == null) return defaultBoss();
 
             double maxHealth = RunicGodsJsonUtil.getDouble(json, "max_health", 300.0);
@@ -235,13 +271,26 @@ public record GodDefinition(
             double attackDamage = RunicGodsJsonUtil.getDouble(json, "attack_damage", 10.0);
             double movementSpeed = RunicGodsJsonUtil.getDouble(json, "movement_speed", 0.3);
             double knockbackResistance = RunicGodsJsonUtil.getDouble(json, "knockback_resistance", 0.5);
-            String weaponId = RunicGodsJsonUtil.getString(json, "weapon_id", "minecraft:iron_sword");
-            String fallbackWeaponId = RunicGodsJsonUtil.getString(json, "fallback_weapon_id", "minecraft:iron_sword");
+            ResourceLocation weaponId = requiredId(json, "weapon_id", "minecraft:iron_sword");
+            ResourceLocation fallbackWeaponId = requiredId(json, "fallback_weapon_id", "minecraft:iron_sword");
             String bossBarColor = RunicGodsJsonUtil.getString(json, "boss_bar_color", "purple");
             String bossBarOverlay = RunicGodsJsonUtil.getString(json, "boss_bar_overlay", "progress");
-            String skinTexture = RunicGodsJsonUtil.getString(json, "skin_texture",
+            ResourceLocation skinTexture = requiredId(json, "skin_texture",
                     "runic_gods:textures/entity/boss_default.png");
-            String enragedSkinTexture = RunicGodsJsonUtil.getString(json, "enraged_skin_texture", "");
+            ResourceLocation enragedSkinTexture = optionalId(json, "enraged_skin_texture");
+
+            String domainKey = divineDomain == null ? "" : divineDomain.trim().toLowerCase(Locale.ROOT);
+            ResourceLocation combatArchetype = requiredId(json, "combat_archetype",
+                    DEFAULT_ARCHETYPE.toString());
+            ResourceLocation abilityProfile = requiredId(json, "ability_profile",
+                    domainKey.isEmpty() ? DEFAULT_ABILITY_PROFILE.toString() : "runic_gods:" + domainKey);
+            String godPath = godId != null ? godId.getPath() : "default";
+            ResourceLocation lootTable = requiredId(json, "loot_table",
+                    "runic_gods:entities/god_boss_" + godPath);
+            double signatureWeaponRepeatChance = RunicGodsJsonUtil.getDouble(json,
+                    "signature_weapon_repeat_chance", DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE);
+            int signatureWeaponPity = RunicGodsJsonUtil.getInt(json,
+                    "signature_weapon_pity", DEFAULT_SIGNATURE_WEAPON_PITY);
 
             List<SpellEntry> spells = new ArrayList<>();
             if (json.has("spell_pool") && json.get("spell_pool").isJsonArray()) {
@@ -258,16 +307,74 @@ public record GodDefinition(
             int respawnDelayTicks = RunicGodsJsonUtil.getInt(json, "respawn_delay_ticks", 72000);
             List<String> accessories = RunicGodsJsonUtil.getStringList(json, "accessories");
             JsonObject phaseConfig = RunicGodsJsonUtil.getObject(json, "phases");
+            JsonObject encounterConfig = RunicGodsJsonUtil.getObject(json, "encounter");
+            List<String> spawnTags = json.has("spawn_tags")
+                    ? RunicGodsJsonUtil.getStringList(json, "spawn_tags")
+                    : DEFAULT_SPAWN_TAGS;
 
             return new BossDefinition(
                     maxHealth, armor, attackDamage, movementSpeed, knockbackResistance,
                     weaponId, fallbackWeaponId, bossBarColor, bossBarOverlay, skinTexture,
-                    enragedSkinTexture,
+                    enragedSkinTexture, combatArchetype, abilityProfile, lootTable,
+                    signatureWeaponRepeatChance, signatureWeaponPity,
                     Collections.unmodifiableList(spells), spellCooldownTicks, leashRadius,
                     respawnDelayTicks,
                     Collections.unmodifiableList(accessories),
-                    phaseConfig != null ? phaseConfig.deepCopy() : new JsonObject()
+                    phaseConfig != null ? phaseConfig.deepCopy() : new JsonObject(),
+                    encounterConfig != null ? encounterConfig.deepCopy() : new JsonObject(),
+                    Collections.unmodifiableList(spawnTags)
             );
+        }
+
+        /** Reads a resource location key, falling back to {@code fallback} when absent. */
+        private static ResourceLocation requiredId(JsonObject json, String key, String fallback) {
+            String raw = RunicGodsJsonUtil.getString(json, key, fallback);
+            ResourceLocation parsed = ResourceLocation.tryParse(raw);
+            if (parsed == null) {
+                throw new JsonParseException("Invalid resource location for boss key '" + key + "': " + raw);
+            }
+            return parsed;
+        }
+
+        /** Reads an optional resource location key; absent or blank yields {@code null}. */
+        @Nullable
+        private static ResourceLocation optionalId(JsonObject json, String key) {
+            String raw = RunicGodsJsonUtil.getString(json, key, "");
+            if (raw.isBlank()) return null;
+            ResourceLocation parsed = ResourceLocation.tryParse(raw);
+            if (parsed == null) {
+                throw new JsonParseException("Invalid resource location for boss key '" + key + "': " + raw);
+            }
+            return parsed;
+        }
+
+        /**
+         * Parses {@code spawn_tags} entries of the form {@code "<key>"} or
+         * {@code "<key>=<weight>"} into a key to weight map. Malformed or
+         * non-positive weights fall back to 1; duplicate keys sum.
+         */
+        public Map<String, Integer> spawnTagWeights() {
+            Map<String, Integer> weights = new HashMap<>();
+            for (String raw : spawnTags) {
+                if (raw == null) continue;
+                String entry = raw.trim();
+                if (entry.isEmpty()) continue;
+                String key = entry;
+                int weight = 1;
+                int eq = entry.indexOf('=');
+                if (eq >= 0) {
+                    key = entry.substring(0, eq).trim();
+                    try {
+                        weight = Integer.parseInt(entry.substring(eq + 1).trim());
+                    } catch (NumberFormatException ex) {
+                        weight = 1;
+                    }
+                    if (weight <= 0) weight = 1;
+                }
+                if (key.isEmpty()) continue;
+                weights.merge(key.toLowerCase(Locale.ROOT), weight, Integer::sum);
+            }
+            return weights;
         }
 
         public double enrageHealthPercent() {
@@ -281,14 +388,16 @@ public record GodDefinition(
             if (phaseConfig.has("enrage_damage_multiplier")) {
                 return phaseConfig.get("enrage_damage_multiplier").getAsDouble();
             }
-            return 1.5;
+            // 1.0 means the final phase adds no second axis; only a datapack that
+            // asks for more than 1.0 gets the old stat boost.
+            return 1.0;
         }
 
         public double enrageSpeedMultiplier() {
             if (phaseConfig.has("enrage_speed_multiplier")) {
                 return phaseConfig.get("enrage_speed_multiplier").getAsDouble();
             }
-            return 1.3;
+            return 1.0;
         }
 
         // --- Phase config helpers for per-god combat tuning ---
@@ -346,17 +455,98 @@ public record GodDefinition(
         public int rangedAttackCooldown() { return getPhaseInt("ranged_attack_cooldown", 40); }
         public int rangedEnragedCooldown() { return getPhaseInt("ranged_enraged_cooldown", 25); }
         public double rangedBonusDamage() { return getPhaseDouble("ranged_bonus_damage", 4.0); }
+
+        // Final phase pacing
+        public int phaseTransitionTicks() { return getPhaseInt("phase_transition_ticks", 30); }
+        public double finalPhaseActionRateMultiplier() {
+            return getPhaseDouble("final_phase_action_rate_multiplier", 1.2);
+        }
+
+        // --- Encounter config helpers for the controller's own pacing ---
+
+        /** An integer from the boss's {@code encounter} block, or the rule's own default. */
+        public int getEncounterInt(String key, int defaultValue) {
+            if (encounterConfig != null && encounterConfig.has(key)) {
+                try { return encounterConfig.get(key).getAsInt(); }
+                catch (Exception e) { return defaultValue; }
+            }
+            return defaultValue;
+        }
+
+        /** A double from the boss's {@code encounter} block, or the rule's own default. */
+        public double getEncounterDouble(String key, double defaultValue) {
+            if (encounterConfig != null && encounterConfig.has(key)) {
+                try { return encounterConfig.get(key).getAsDouble(); }
+                catch (Exception e) { return defaultValue; }
+            }
+            return defaultValue;
+        }
+
+        /** A string from the boss's {@code encounter} block, or the rule's own default. */
+        public String getEncounterString(String key, String defaultValue) {
+            if (encounterConfig != null && encounterConfig.has(key)) {
+                try { return encounterConfig.get(key).getAsString(); }
+                catch (Exception e) { return defaultValue; }
+            }
+            return defaultValue;
+        }
+
+        /** How long the goal layer gets when the profile declines to pick an action. */
+        public int goalWindowTicks() { return getEncounterInt("goal_window_ticks", 40); }
+        /** Ticks without a target before the boss goes dormant again. */
+        public int disengageTicks() { return getEncounterInt("disengage_ticks", 100); }
     }
 
-    public record SpellEntry(String spellId, int minLevel, int maxLevel, int weight, double range) {
+    /**
+     * One entry of a boss spell pool. The timing fields drive the
+     * telegraph/execute/recovery pipeline in {@code SpellcastingGoal}.
+     */
+    public record SpellEntry(
+            String spellId,
+            int minLevel,
+            int maxLevel,
+            int weight,
+            double range,
+            int telegraphTicks,
+            boolean requiresLosAtRelease,
+            String tracking,
+            boolean interruptible,
+            int recoveryTicks,
+            @Nullable ResourceLocation fallbackAbility
+    ) {
+        /** Aim mode: follow the live target position. */
+        public static final String TRACKING_TARGET = "target";
+        /** Aim mode: fire at the position the target held when the cast started. */
+        public static final String TRACKING_LOCKED_POSITION = "locked_position";
+        /** Aim mode: fire at the boss itself (self-centred actions). */
+        public static final String TRACKING_NONE = "none";
+
         public static SpellEntry fromJson(JsonObject json) {
-            if (json == null) return new SpellEntry("", 1, 1, 1, 16.0);
+            if (json == null) {
+                return new SpellEntry("", 1, 1, 1, 16.0, 15, false, TRACKING_TARGET, false, 0, null);
+            }
+            String fallbackRaw = RunicGodsJsonUtil.getString(json, "fallback_ability", "");
+            ResourceLocation fallbackAbility = null;
+            if (!fallbackRaw.isBlank()) {
+                fallbackAbility = ResourceLocation.tryParse(fallbackRaw);
+                if (fallbackAbility == null) {
+                    throw new JsonParseException(
+                            "Invalid resource location for spell key 'fallback_ability': " + fallbackRaw);
+                }
+            }
             return new SpellEntry(
                     RunicGodsJsonUtil.getString(json, "spell_id", ""),
                     RunicGodsJsonUtil.getInt(json, "min_level", 1),
                     RunicGodsJsonUtil.getInt(json, "max_level", 1),
                     RunicGodsJsonUtil.getInt(json, "weight", 1),
-                    RunicGodsJsonUtil.getDouble(json, "range", 16.0)
+                    RunicGodsJsonUtil.getDouble(json, "range", 16.0),
+                    RunicGodsJsonUtil.getInt(json, "telegraph_ticks", 15),
+                    json.has("requires_los_at_release")
+                            && json.get("requires_los_at_release").getAsBoolean(),
+                    RunicGodsJsonUtil.getString(json, "tracking", TRACKING_TARGET),
+                    json.has("interruptible") && json.get("interruptible").getAsBoolean(),
+                    RunicGodsJsonUtil.getInt(json, "recovery_ticks", 0),
+                    fallbackAbility
             );
         }
     }

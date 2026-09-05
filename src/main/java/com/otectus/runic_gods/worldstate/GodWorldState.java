@@ -1,10 +1,13 @@
 package com.otectus.runic_gods.worldstate;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.DimensionDataStorage;
 
@@ -16,17 +19,27 @@ import java.util.*;
  */
 public class GodWorldState extends SavedData {
     private static final String DATA_NAME = "runic_gods_world_state";
+    /** Current on-disk layout. Absent in files written before towers were transactional. */
+    private static final int SCHEMA_VERSION = 3;
+    /** NBT key holding the per-player boss progress list. Absent before schema 3. */
+    public static final String PLAYER_PROGRESS_KEY = "PlayerProgress";
+    private static final String PROGRESS_PLAYER = "Player";
+    private static final String PROGRESS_GODS = "Gods";
     private final Map<String, TowerAssignment> towers = new HashMap<>();
+    private final Map<UUID, Map<String, BossProgress>> playerProgress = new HashMap<>();
+    private int schemaVersion = SCHEMA_VERSION;
 
     public GodWorldState() {
     }
 
     private GodWorldState(CompoundTag tag) {
+        schemaVersion = tag.contains("SchemaVersion") ? tag.getInt("SchemaVersion") : 1;
         CompoundTag towersTag = tag.getCompound("Towers");
         for (String key : towersTag.getAllKeys()) {
             CompoundTag recordTag = towersTag.getCompound(key);
             towers.put(key, TowerAssignment.fromTag(key, recordTag));
         }
+        playerProgress.putAll(loadPlayerProgress(tag));
     }
 
     public static GodWorldState get(MinecraftServer server) {
@@ -84,18 +97,38 @@ public class GodWorldState extends SavedData {
         setDirty();
     }
 
-    public void registerTower(String godId, BlockPos center, BoundingBox bounds, String dimension) {
-        if (towers.containsKey(godId)) {
-            RunicGodsMod.LOGGER.warn("Attempted to register duplicate tower assignment for god {}", godId);
-            return;
-        }
-        TowerAssignment record = new TowerAssignment(
-                godId, center, bounds, dimension,
-                0L, 0L, false, null, false
-        );
-        towers.put(godId, record);
+    /** Drops every tower assignment and all player progress. Only GameTests need this. */
+    public void clearAllForTests() {
+        towers.clear();
+        playerProgress.clear();
         setDirty();
-        RunicGodsMod.LOGGER.info("Registered tower assignment for god {} at {} in {}", godId, center, dimension);
+    }
+
+    // --- Per-Player Boss Progress ---
+
+    /** A player's standing against one god; {@link BossProgress#NONE} when untouched. */
+    public BossProgress getProgress(UUID player, ResourceLocation godId) {
+        Map<String, BossProgress> perGod = playerProgress.get(player);
+        if (perGod == null) return BossProgress.NONE;
+        return perGod.getOrDefault(godId.toString(), BossProgress.NONE);
+    }
+
+    public void setProgress(UUID player, ResourceLocation godId, BossProgress progress) {
+        playerProgress.computeIfAbsent(player, k -> new HashMap<>())
+                .put(godId.toString(), progress);
+        setDirty();
+    }
+
+    /** Every god this player has a record for, keyed by god id string. */
+    public Map<String, BossProgress> getAllProgress(UUID player) {
+        Map<String, BossProgress> perGod = playerProgress.get(player);
+        return perGod == null ? Map.of() : Collections.unmodifiableMap(perGod);
+    }
+
+    /** Forgets everything one player has done to every god. */
+    public void clearProgress(UUID player) {
+        playerProgress.remove(player);
+        setDirty();
     }
 
     public void markBossKilled(String godId, long gameTime, int respawnDelayTicks) {
@@ -104,7 +137,9 @@ public class GodWorldState extends SavedData {
             RunicGodsMod.LOGGER.warn("Cannot mark boss killed for unknown god {}", godId);
             return;
         }
-        towers.put(godId, old.withBossKilled(gameTime, respawnDelayTicks));
+        int scaledDelay = Math.max(1, (int) Math.round(
+                respawnDelayTicks * RunicGodsConfig.COMMON.bossRespawnDelayMultiplier.get()));
+        towers.put(godId, old.withBossKilled(gameTime, scaledDelay));
         setDirty();
     }
 
@@ -134,6 +169,48 @@ public class GodWorldState extends SavedData {
             towersTag.put(entry.getKey(), entry.getValue().toTag());
         }
         root.put("Towers", towersTag);
+        root.put(PLAYER_PROGRESS_KEY, savePlayerProgress(playerProgress));
+        root.putInt("SchemaVersion", SCHEMA_VERSION);
         return root;
+    }
+
+    /**
+     * Encodes the progress map as a list of {@code {Player: UUID, Gods: {...}}}
+     * compounds. Static so the encoding can be tested without a level.
+     */
+    public static ListTag savePlayerProgress(Map<UUID, Map<String, BossProgress>> progress) {
+        ListTag list = new ListTag();
+        for (var playerEntry : progress.entrySet()) {
+            if (playerEntry.getValue().isEmpty()) continue;
+            CompoundTag entryTag = new CompoundTag();
+            entryTag.putUUID(PROGRESS_PLAYER, playerEntry.getKey());
+            CompoundTag godsTag = new CompoundTag();
+            for (var godEntry : playerEntry.getValue().entrySet()) {
+                godsTag.put(godEntry.getKey(), godEntry.getValue().toTag());
+            }
+            entryTag.put(PROGRESS_GODS, godsTag);
+            list.add(entryTag);
+        }
+        return list;
+    }
+
+    /** Reads the progress map back; an absent key yields an empty map. */
+    public static Map<UUID, Map<String, BossProgress>> loadPlayerProgress(CompoundTag root) {
+        Map<UUID, Map<String, BossProgress>> progress = new HashMap<>();
+        if (root == null || !root.contains(PLAYER_PROGRESS_KEY, Tag.TAG_LIST)) {
+            return progress;
+        }
+        ListTag list = root.getList(PLAYER_PROGRESS_KEY, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entryTag = list.getCompound(i);
+            if (!entryTag.hasUUID(PROGRESS_PLAYER)) continue;
+            CompoundTag godsTag = entryTag.getCompound(PROGRESS_GODS);
+            Map<String, BossProgress> perGod = new HashMap<>();
+            for (String godId : godsTag.getAllKeys()) {
+                perGod.put(godId, BossProgress.fromTag(godsTag.getCompound(godId)));
+            }
+            progress.put(entryTag.getUUID(PROGRESS_PLAYER), perGod);
+        }
+        return progress;
     }
 }

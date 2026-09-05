@@ -18,6 +18,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.Optional;
+import java.util.UUID;
+
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class RespawnTickHandler {
     private static int tickCounter = 0;
@@ -88,7 +91,14 @@ public class RespawnTickHandler {
             return;
         }
 
-        // Begin the dramatic spawn sequence
-        BossSpawnAnimationHandler.beginSpawnSequence(level, state, record);
+        // Begin the dramatic spawn sequence; only commit if the boss really joined.
+        Optional<UUID> bossUUID = BossSpawnAnimationHandler.beginSpawnSequence(level, record);
+        if (bossUUID.isEmpty()) {
+            // Leave awaitingPlayerSpawn set so the next interval retries.
+            RunicGodsMod.LOGGER.warn("Boss spawn for {} failed to join the level; will retry",
+                    record.godId());
+            return;
+        }
+        state.setTower(record.godId(), record.withBossSpawned(bossUUID.get()));
     }
 }

@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.network.BossVisualEffectPacket;
 import com.otectus.runic_gods.network.ModNetwork;
@@ -54,6 +55,7 @@ public class BossLeapGoal extends Goal {
             cooldown--;
             return false;
         }
+        if (!boss.getEncounterController().permits(GoalKind.LEAP)) return false;
 
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;

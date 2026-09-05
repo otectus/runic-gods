@@ -1,0 +1,16 @@
+{
+  "parent": "runic_gods:defeat_aurex",
+  "criteria": {
+    "god": {
+      "trigger": "runic_gods:god_defeated",
+      "conditions": {
+        "god": "runic_gods:aurex"
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "runic_gods:deity_sigil_aurex"
+    ]
+  }
+}

@@ -23,6 +23,8 @@ minecraft {
         client {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
+            property 'forge.enabledGameTestNamespaces', mod_id
+            property 'forge.enableGameTest', 'true'
             mods {
                 runic_gods {
                     source sourceSets.main
@@ -32,6 +34,19 @@ minecraft {
         server {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
+            property 'forge.enabledGameTestNamespaces', mod_id
+            property 'forge.enableGameTest', 'true'
+            mods {
+                runic_gods {
+                    source sourceSets.main
+                }
+            }
+        }
+        gameTestServer {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'debug'
+            property 'forge.enabledGameTestNamespaces', mod_id
+            property 'forge.enableGameTest', 'true'
             mods {
                 runic_gods {
                     source sourceSets.main
@@ -75,7 +90,7 @@ dependencies {
 
     // GeckoLib - Entity animation framework (required at runtime for boss models)
     // Must match the version in the modpack (4.8.3) to avoid runtime rendering issues
-    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:4.8.3")
+    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
 
     // playerAnimator - Player body animations (optional at runtime)
     implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
@@ -99,7 +114,8 @@ tasks.named('processResources', ProcessResources).configure {
         mod_version: mod_version,
         mod_group: mod_group,
         minecraft_version: minecraft_version,
-        forge_version: forge_version
+        forge_version: forge_version,
+        geckolib_version: geckolib_version
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {

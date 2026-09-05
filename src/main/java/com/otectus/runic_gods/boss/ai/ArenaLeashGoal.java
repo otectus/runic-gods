@@ -39,6 +39,7 @@ public class ArenaLeashGoal extends Goal {
 
     @Override
     public void start() {
+        boss.setReturningToArena(true);
         double distSq = boss.blockPosition().distSqr(arenaCenter);
         // If extremely far (2x radius), teleport directly
         if (distSq > (leashRadius * 2) * (leashRadius * 2)) {
@@ -65,6 +66,7 @@ public class ArenaLeashGoal extends Goal {
 
     @Override
     public void stop() {
+        boss.setReturningToArena(false);
         boss.getNavigation().stop();
     }
 }

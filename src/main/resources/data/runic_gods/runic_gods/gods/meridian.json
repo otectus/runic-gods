@@ -212,6 +212,12 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "biome:plains=3"
+    ],
     "max_health": 320.0,
     "armor": 14.0,
     "attack_damage": 10.0,
@@ -228,70 +234,87 @@
         "min_level": 8,
         "max_level": 8,
         "weight": 18,
-        "range": 6.0
+        "range": 6.0,
+        "fallback_ability": "runic_gods:order/decree_bolt"
       },
       {
         "spell_id": "irons_spellbooks:fortify",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:shield",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:sunbeam",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 28.0
+        "range": 28.0,
+        "fallback_ability": "runic_gods:order/decree_bolt"
       },
       {
         "spell_id": "irons_spellbooks:guiding_bolt",
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:order/decree_bolt"
       },
       {
         "spell_id": "irons_spellbooks:blessing_of_life",
         "min_level": 8,
         "max_level": 8,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:summon_vex",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:slow",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:healing_circle",
         "min_level": 8,
         "max_level": 8,
         "weight": 8,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:haste",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:order/suppression_zone",
+        "telegraph_ticks": 20
       }
     ],
     "spell_cooldown_ticks": 60,
@@ -299,8 +322,18 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.3,
-      "enrage_speed_multiplier": 1.1
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "quadrant_interval_ticks": 400,
+      "quadrant_grace_ticks": 40,
+      "quadrant_damage_per_second": 2.0,
+      "quadrant_boundary_particle_interval": 10,
+      "suppression_streak": 3,
+      "suppression_resist": 0.5,
+      "suppression_duration_ticks": 100,
+      "phase2_quadrant_count": 2
     }
   },
   "localization": {

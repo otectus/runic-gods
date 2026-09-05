@@ -205,11 +205,22 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "biome:jungle=3",
+      "biome:forest=3",
+      "biome:taiga",
+      "biome:snowy",
+      "biome:cold"
+    ],
     "max_health": 300.0,
     "armor": 8.0,
     "attack_damage": 10.0,
     "movement_speed": 0.28,
     "knockback_resistance": 0.5,
+    "combat_archetype": "runic_gods:ranged_bow",
     "weapon_id": "runic_gods:lifewood_bow",
     "fallback_weapon_id": "minecraft:bow",
     "boss_bar_color": "green",
@@ -221,70 +232,85 @@
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:life/roots",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:poison_arrow",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 28.0
+        "range": 28.0,
+        "fallback_ability": "runic_gods:life/roots"
       },
       {
         "spell_id": "irons_spellbooks:root",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:life/roots"
       },
       {
         "spell_id": "irons_spellbooks:heal",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:life/heal"
       },
       {
         "spell_id": "irons_spellbooks:healing_circle",
         "min_level": 10,
         "max_level": 10,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:life/heal",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:earthquake",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
-        "range": 12.0
+        "range": 12.0,
+        "fallback_ability": "runic_gods:life/roots",
+        "telegraph_ticks": 25
       },
       {
         "spell_id": "irons_spellbooks:oakskin",
         "min_level": 10,
         "max_level": 10,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:life/heal"
       },
       {
         "spell_id": "irons_spellbooks:firefly_swarm",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:life/summon",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:spider_aspect",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:life/heal"
       },
       {
         "spell_id": "irons_spellbooks:summon_polar_bear",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:life/summon",
+        "telegraph_ticks": 20
       }
     ],
     "spell_cooldown_ticks": 65,
@@ -292,8 +318,18 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.4,
-      "enrage_speed_multiplier": 1.2
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "roots_ttl_ticks": 200,
+      "roots_radius": 1.5,
+      "bloom_interval_ticks": 400,
+      "bloom_count": 2,
+      "bloom_max": 3,
+      "bloom_heal_per_second": 2.0,
+      "phase2_bloom_count": 3,
+      "phase2_strafe_distance": 9.0
     }
   },
   "localization": {

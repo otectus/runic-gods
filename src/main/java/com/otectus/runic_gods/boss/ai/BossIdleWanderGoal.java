@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
@@ -38,6 +39,7 @@ public class BossIdleWanderGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!boss.getEncounterController().permits(GoalKind.WANDER)) return false;
         if (boss.getTarget() != null) return false;
         if (boss.isEmerging()) return false;
         if (boss.getServer() == null || boss.getGodId().isEmpty()) return false;

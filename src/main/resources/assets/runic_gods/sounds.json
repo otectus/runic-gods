@@ -34,5 +34,69 @@
   "prayer_complete": {
     "subtitle": "subtitles.runic_gods.prayer_complete",
     "sounds": ["minecraft:block/amethyst/chime"]
+  },
+  "boss.aurex.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.aurex.telegraph",
+    "sounds": [{ "name": "minecraft:block.anvil.use", "type": "event" }]
+  },
+  "boss.aurex.phase": {
+    "subtitle": "subtitles.runic_gods.boss.aurex.phase",
+    "sounds": [{ "name": "minecraft:block.beacon.activate", "type": "event" }]
+  },
+  "boss.chronyx.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.chronyx.telegraph",
+    "sounds": [{ "name": "minecraft:block.note_block.chime", "type": "event" }]
+  },
+  "boss.chronyx.phase": {
+    "subtitle": "subtitles.runic_gods.boss.chronyx.phase",
+    "sounds": [{ "name": "minecraft:entity.ender_eye.launch", "type": "event" }]
+  },
+  "boss.khelr.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.khelr.telegraph",
+    "sounds": [{ "name": "minecraft:entity.ravager.roar", "type": "event" }]
+  },
+  "boss.khelr.phase": {
+    "subtitle": "subtitles.runic_gods.boss.khelr.phase",
+    "sounds": [{ "name": "minecraft:entity.ravager.stunned", "type": "event" }]
+  },
+  "boss.meridian.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.meridian.telegraph",
+    "sounds": [{ "name": "minecraft:block.bell.use", "type": "event" }]
+  },
+  "boss.meridian.phase": {
+    "subtitle": "subtitles.runic_gods.boss.meridian.phase",
+    "sounds": [{ "name": "minecraft:block.bell.resonate", "type": "event" }]
+  },
+  "boss.mortyss.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.mortyss.telegraph",
+    "sounds": [{ "name": "minecraft:entity.wither.ambient", "type": "event" }]
+  },
+  "boss.mortyss.phase": {
+    "subtitle": "subtitles.runic_gods.boss.mortyss.phase",
+    "sounds": [{ "name": "minecraft:entity.wither.spawn", "type": "event" }]
+  },
+  "boss.nyxara.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.nyxara.telegraph",
+    "sounds": [{ "name": "minecraft:entity.illusioner.cast_spell", "type": "event" }]
+  },
+  "boss.nyxara.phase": {
+    "subtitle": "subtitles.runic_gods.boss.nyxara.phase",
+    "sounds": [{ "name": "minecraft:entity.evoker.prepare_attack", "type": "event" }]
+  },
+  "boss.umbriel.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.umbriel.telegraph",
+    "sounds": [{ "name": "minecraft:entity.enderman.teleport", "type": "event" }]
+  },
+  "boss.umbriel.phase": {
+    "subtitle": "subtitles.runic_gods.boss.umbriel.phase",
+    "sounds": [{ "name": "minecraft:entity.enderman.stare", "type": "event" }]
+  },
+  "boss.viren.telegraph": {
+    "subtitle": "subtitles.runic_gods.boss.viren.telegraph",
+    "sounds": [{ "name": "minecraft:block.grass.place", "type": "event" }]
+  },
+  "boss.viren.phase": {
+    "subtitle": "subtitles.runic_gods.boss.viren.phase",
+    "sounds": [{ "name": "minecraft:block.beehive.work", "type": "event" }]
   }
 }

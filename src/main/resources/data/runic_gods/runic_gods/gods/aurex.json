@@ -194,12 +194,24 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "biome:savanna",
+      "biome:badlands",
+      "biome:sandy",
+      "biome:hot",
+      "biome:mountain=2",
+      "biome:hill=2",
+      "biome:plains=2"
+    ],
     "max_health": 350.0,
     "armor": 12.0,
     "attack_damage": 12.0,
     "movement_speed": 0.26,
     "knockback_resistance": 0.7,
-    "weapon_id": "runic_gods:warhammer_of_creation",
+    "weapon_id": "runic_gods:worldshaper_hammer",
     "fallback_weapon_id": "minecraft:golden_sword",
     "boss_bar_color": "yellow",
     "boss_bar_overlay": "progress",
@@ -210,70 +222,83 @@
         "min_level": 5,
         "max_level": 5,
         "weight": 20,
-        "range": 6.0
+        "range": 6.0,
+        "fallback_ability": "runic_gods:creation/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:fortify",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:blessing_of_life",
         "min_level": 10,
         "max_level": 10,
         "weight": 12,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:heal",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:healing_circle",
         "min_level": 10,
         "max_level": 10,
         "weight": 12,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:guiding_bolt",
         "min_level": 10,
         "max_level": 10,
         "weight": 20,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:haste",
         "min_level": 4,
         "max_level": 4,
         "weight": 8,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:sunbeam",
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
-        "range": 28.0
+        "range": 28.0,
+        "fallback_ability": "runic_gods:creation/shockwave",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:shield",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       },
       {
         "spell_id": "irons_spellbooks:wisp",
         "min_level": 10,
         "max_level": 10,
         "weight": 8,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:creation/knockup"
       }
     ],
     "spell_cooldown_ticks": 60,
@@ -281,8 +306,18 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.5,
-      "enrage_speed_multiplier": 1.2
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "wall_interval_ticks": 240,
+      "wall_anchor_count": 3,
+      "anchor_ttl_ticks": 400,
+      "pulse_interval_ticks": 80,
+      "pulse_lift": 2.5,
+      "beam_link_range": 6.0,
+      "beam_interval_ticks": 10,
+      "beam_damage_mult": 0.5
     }
   },
   "localization": {

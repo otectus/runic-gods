@@ -212,6 +212,17 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "biome:savanna=2",
+      "biome:badlands=2",
+      "biome:sandy=2",
+      "biome:hot=2",
+      "biome:mountain",
+      "biome:hill"
+    ],
     "max_health": 300.0,
     "armor": 8.0,
     "attack_damage": 12.0,
@@ -228,70 +239,86 @@
         "min_level": 10,
         "max_level": 10,
         "weight": 20,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:lightning_bolt",
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
-        "range": 25.0
+        "range": 25.0,
+        "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
         "spell_id": "irons_spellbooks:electrocute",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 12.0
+        "range": 12.0,
+        "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
         "spell_id": "irons_spellbooks:haste",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
         "spell_id": "irons_spellbooks:evasion",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:teleport",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 32.0
+        "range": 32.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:lightning_lance",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
         "spell_id": "irons_spellbooks:frost_storm",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:shockwave",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 10.0
+        "range": 10.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:ascension",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:time/slow_zone",
+        "telegraph_ticks": 20
       }
     ],
     "spell_cooldown_ticks": 45,
@@ -299,8 +326,19 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.5,
-      "enrage_speed_multiplier": 1.5
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "echo_delay_ticks": 60,
+      "echo_radius": 3.0,
+      "echo_damage_mult": 0.6,
+      "echo_tell_ticks": 15,
+      "phase2_echo_delays": "40,60,80",
+      "slow_zone_interval_ticks": 300,
+      "slow_zone_radius": 4.0,
+      "slow_zone_duration_ticks": 140,
+      "projectile_slow_factor": 0.5
     }
   },
   "localization": {

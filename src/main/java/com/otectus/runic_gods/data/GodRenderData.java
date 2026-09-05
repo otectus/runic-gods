@@ -1,5 +1,8 @@
 package com.otectus.runic_gods.data;
 
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.List;
 
 /**
@@ -7,8 +10,8 @@ import java.util.List;
  * for client-side rendering. Synced to clients via SyncGodRenderDataPacket.
  */
 public record GodRenderData(
-        String skinTexture,
-        String enragedSkinTexture,
+        ResourceLocation skinTexture,
+        @Nullable ResourceLocation enragedSkinTexture,
         List<String> accessories,
         String divineDomain,
         String displayName,

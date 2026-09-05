@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Velox's Bow of Agility — Lightning-themed divine bow.
+ * Viren's Lifewood Bow — divine bow of the life domain.
  * - 30% faster draw speed
  * - Arrows have no gravity (fly straight)
  * - Base arrow damage: 9

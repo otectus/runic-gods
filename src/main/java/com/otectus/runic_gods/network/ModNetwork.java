@@ -14,9 +14,10 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "1";
+    private static final String PROTOCOL_VERSION = "2";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RunicGodsMod.MODID, "main"),
@@ -26,6 +27,12 @@ public class ModNetwork {
     );
 
     private static int packetId = 0;
+
+    /**
+     * Counts per-player packet sends. Test hook only - GameTests use it to prove
+     * that a path (e.g. boss reload) emits no client packets.
+     */
+    public static final AtomicInteger TRACKING_SENDS = new AtomicInteger();
 
     public static void register() {
         CHANNEL.registerMessage(
@@ -43,6 +50,24 @@ public class ModNetwork {
                 PrayerProgressPacket::encode,
                 PrayerProgressPacket::decode,
                 PrayerProgressPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
+
+        CHANNEL.registerMessage(
+                packetId++,
+                PrayerStartPacket.class,
+                PrayerStartPacket::encode,
+                PrayerStartPacket::decode,
+                PrayerStartPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
+
+        CHANNEL.registerMessage(
+                packetId++,
+                PrayerEndPacket.class,
+                PrayerEndPacket::encode,
+                PrayerEndPacket::decode,
+                PrayerEndPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT)
         );
 
@@ -108,6 +133,7 @@ public class ModNetwork {
     }
 
     public static void sendToPlayer(ServerPlayer player, Object packet) {
+        TRACKING_SENDS.incrementAndGet();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }
 
@@ -120,6 +146,7 @@ public class ModNetwork {
     }
 
     public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {
+        TRACKING_SENDS.incrementAndGet();
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
     }
 }

@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -21,9 +22,13 @@ public class BossStrafeGoal extends Goal {
     private boolean strafingBackwards;
 
     private static final double STRAFE_SPEED = 1.0;
-    private static final double PREFERRED_DISTANCE_SQ = 25.0; // 5 blocks — closer preferred range
-    private static final double TOO_CLOSE_SQ = 4.0; // 2 blocks
-    private static final double TOO_FAR_SQ = 100.0; // 10 blocks
+    private static final double DEFAULT_PREFERRED_DISTANCE = 5.0;
+    private static final double DEFAULT_TOO_CLOSE_DISTANCE = 2.0;
+    private static final double DEFAULT_TOO_FAR_DISTANCE = 10.0;
+
+    private double preferredDistanceSq;
+    private final double tooCloseSq;
+    private final double tooFarSq;
 
     // Sprint burst
     private int sprintBurstCooldown = 0;
@@ -36,8 +41,26 @@ public class BossStrafeGoal extends Goal {
     private boolean dodgeRequested = false;
 
     public BossStrafeGoal(GodBossEntity boss) {
+        this(boss, DEFAULT_PREFERRED_DISTANCE, DEFAULT_TOO_CLOSE_DISTANCE, DEFAULT_TOO_FAR_DISTANCE);
+    }
+
+    /**
+     * @param preferredDistance the range the boss tries to hold, in blocks
+     * @param tooCloseDistance  below this the boss backs off
+     * @param tooFarDistance    beyond this the goal stops applying
+     */
+    public BossStrafeGoal(GodBossEntity boss, double preferredDistance,
+                          double tooCloseDistance, double tooFarDistance) {
         this.boss = boss;
+        this.preferredDistanceSq = preferredDistance * preferredDistance;
+        this.tooCloseSq = tooCloseDistance * tooCloseDistance;
+        this.tooFarSq = tooFarDistance * tooFarDistance;
         this.setFlags(EnumSet.of(Goal.Flag.MOVE));
+    }
+
+    /** Retunes the range the boss holds, used when the final phase changes its spacing. */
+    public void setPreferredDistance(double preferredDistance) {
+        this.preferredDistanceSq = preferredDistance * preferredDistance;
     }
 
     /** Called from GodBossEntity.hurt() when hit by a player. */
@@ -47,11 +70,12 @@ public class BossStrafeGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!boss.getEncounterController().permits(GoalKind.STRAFE)) return false;
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;
 
         double distSq = boss.distanceToSqr(target);
-        return distSq < TOO_FAR_SQ && boss.getCurrentPhase().isInCombat();
+        return distSq < tooFarSq && boss.getCurrentPhase().isInCombat();
     }
 
     @Override
@@ -63,7 +87,8 @@ public class BossStrafeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat();
+        return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat()
+                && boss.getEncounterController().permits(GoalKind.STRAFE);
     }
 
     @Override
@@ -103,9 +128,9 @@ public class BossStrafeGoal extends Goal {
         // --- Normal strafe behavior ---
         double distSq = boss.distanceToSqr(target);
 
-        if (distSq > PREFERRED_DISTANCE_SQ) {
+        if (distSq > preferredDistanceSq) {
             strafingBackwards = false;
-        } else if (distSq < TOO_CLOSE_SQ) {
+        } else if (distSq < tooCloseSq) {
             strafingBackwards = true;
         }
 

@@ -212,6 +212,15 @@
     }
   },
   "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "tower:ocean",
+      "tower:sky",
+      "tower:nether=1",
+      "tower:end=2",
+      "biome:swamp=3",
+      "biome:mushroom=3"
+    ],
     "max_health": 300.0,
     "armor": 6.0,
     "attack_damage": 12.0,
@@ -228,84 +237,102 @@
         "min_level": 10,
         "max_level": 10,
         "weight": 12,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt"
       },
       {
         "spell_id": "irons_spellbooks:chain_lightning",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt"
       },
       {
         "spell_id": "irons_spellbooks:black_hole",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:chaos/blink",
+        "telegraph_ticks": 25
       },
       {
         "spell_id": "irons_spellbooks:teleport",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
-        "range": 32.0
+        "range": 32.0,
+        "fallback_ability": "runic_gods:chaos/blink"
       },
       {
         "spell_id": "irons_spellbooks:frost_storm",
         "min_level": 8,
         "max_level": 8,
         "weight": 10,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt",
+        "telegraph_ticks": 22
       },
       {
         "spell_id": "irons_spellbooks:magic_missile",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt"
       },
       {
         "spell_id": "irons_spellbooks:blight",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:counterspell",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
-        "range": 20.0
+        "range": 20.0,
+        "fallback_ability": "runic_gods:chaos/blink"
       },
       {
         "spell_id": "irons_spellbooks:evasion",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
-        "range": 999.0
+        "range": 999.0,
+        "fallback_ability": "runic_gods:chaos/blink"
       },
       {
         "spell_id": "irons_spellbooks:shockwave",
         "min_level": 8,
         "max_level": 8,
         "weight": 12,
-        "range": 10.0
+        "range": 10.0,
+        "fallback_ability": "runic_gods:chaos/blink",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:summon_vex",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt",
+        "telegraph_ticks": 20
       },
       {
         "spell_id": "irons_spellbooks:poison_splash",
         "min_level": 8,
         "max_level": 8,
         "weight": 8,
-        "range": 15.0
+        "range": 15.0,
+        "fallback_ability": "runic_gods:chaos/random_bolt",
+        "telegraph_ticks": 20
       }
     ],
     "spell_cooldown_ticks": 50,
@@ -313,8 +340,18 @@
     "respawn_delay_ticks": 72000,
     "phases": {
       "enrage_health_percent": 0.25,
-      "enrage_damage_multiplier": 1.5,
-      "enrage_speed_multiplier": 1.4
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    },
+    "encounter": {
+      "sequence_interval_ticks": 160,
+      "slash_damage_mult": 1.0,
+      "bolt_damage_mult": 0.8,
+      "blink_range": 5.0,
+      "upheaval_lift": 1.0,
+      "upheaval_damage_mult": 0.4,
+      "burst_damage_mult": 0.7,
+      "burst_radius": 4.0
     }
   },
   "localization": {

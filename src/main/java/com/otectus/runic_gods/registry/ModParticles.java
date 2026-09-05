@@ -1,6 +1,8 @@
 package com.otectus.runic_gods.registry;
 
+import com.mojang.serialization.Codec;
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.particle.DivineGlyphOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -20,4 +22,14 @@ public class ModParticles {
 
     public static final RegistryObject<SimpleParticleType> DIVINE_BURST =
             PARTICLE_TYPES.register("divine_burst", () -> new SimpleParticleType(false));
+
+    /** Per-god glyph symbol; carries the sprite index and domain tint in its options. */
+    public static final RegistryObject<ParticleType<DivineGlyphOptions>> DIVINE_GLYPH =
+            PARTICLE_TYPES.register("divine_glyph", () ->
+                    new ParticleType<DivineGlyphOptions>(false, DivineGlyphOptions.DESERIALIZER) {
+                        @Override
+                        public Codec<DivineGlyphOptions> codec() {
+                            return DivineGlyphOptions.CODEC;
+                        }
+                    });
 }

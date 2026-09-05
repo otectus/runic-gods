@@ -3,9 +3,13 @@ package com.otectus.runic_gods.registry;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.content.MonumentBlock;
 import com.otectus.runic_gods.content.RuinedIdolBlock;
+import com.otectus.runic_gods.content.SoulCandleBlock;
+import com.otectus.runic_gods.content.TemporaryBossBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -20,6 +24,31 @@ public final class ModBlocks {
             () -> new RuinedIdolBlock(BlockBehaviour.Properties.copy(Blocks.STONE)
                     .strength(2.0f, 4.0f)
                     .noOcclusion()));
+
+    // --- Temporary arena blocks ---
+    // Raised by a boss for the length of one fight: free to break, drop nothing,
+    // and swept up by the encounter controller when the fight ends.
+
+    public static final RegistryObject<Block> CONSTRUCT_ANCHOR = BLOCKS.register("construct_anchor",
+            () -> new TemporaryBossBlock(temporary().sound(SoundType.STONE), 400));
+
+    public static final RegistryObject<Block> SOUL_CANDLE = BLOCKS.register("soul_candle",
+            () -> new SoulCandleBlock(temporary().noCollission().sound(SoundType.CANDLE), 2400));
+
+    public static final RegistryObject<Block> LIFEWOOD_ROOTS = BLOCKS.register("lifewood_roots",
+            () -> new TemporaryBossBlock(temporary().noCollission().sound(SoundType.VINE), 200));
+
+    public static final RegistryObject<Block> HEALING_BLOOM = BLOCKS.register("healing_bloom",
+            () -> new TemporaryBossBlock(temporary().noCollission().sound(SoundType.GRASS), 400));
+
+    /** Shared shape of every temporary arena block: breakable, dropless, unpushable. */
+    private static BlockBehaviour.Properties temporary() {
+        return BlockBehaviour.Properties.of()
+                .instabreak()
+                .noLootTable()
+                .noOcclusion()
+                .pushReaction(PushReaction.DESTROY);
+    }
 
     private ModBlocks() {
     }

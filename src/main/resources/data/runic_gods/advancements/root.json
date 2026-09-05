@@ -1,0 +1,23 @@
+{
+  "display": {
+    "icon": {
+      "item": "runic_gods:rune"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.root.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.root.description"
+    },
+    "background": "minecraft:textures/block/deepslate_tiles.png",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "tick": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

@@ -87,22 +87,10 @@ public class RuneItem extends Item {
         tooltip.add(Component.translatable("item.runic_gods.rune.tooltip")
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        // Show scar history if player has scars
+        // Show scar history if player has scars (client-only lookup of the local player)
         if (level != null && level.isClientSide()) {
-            Player holder = net.minecraft.client.Minecraft.getInstance().player;
-            if (holder != null) {
-                int scarCount = holder.getPersistentData().getInt("runic_gods:scar_count");
-                if (scarCount > 0) {
-                    tooltip.add(Component.empty());
-                    tooltip.add(Component.translatable("item.runic_gods.rune.scarred", scarCount)
-                            .withStyle(ChatFormatting.DARK_RED));
-                    float healthReduction = holder.getPersistentData().getFloat("runic_gods:scar_health_reduction");
-                    if (healthReduction > 0) {
-                        tooltip.add(Component.literal("  -" + (int)(healthReduction * 100) + "% max health")
-                                .withStyle(ChatFormatting.RED));
-                    }
-                }
-            }
+            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.otectus.runic_gods.client.RuneTooltipClient.appendScarHistory(tooltip));
         }
     }
 

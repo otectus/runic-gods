@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.compat;
 
 import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraftforge.fml.ModList;
 
 /**
@@ -63,10 +64,19 @@ public class ModCompatHandler {
         if (FTB_QUESTS_LOADED) { detected++; log("FTB Quests", "quest hooks"); }
         if (PATCHOULI_LOADED) { detected++; log("Patchouli", "divine codex guidebook"); }
 
-        RunicGodsMod.LOGGER.info("[RunicGods] Mod compatibility scan complete: {} integrations detected", detected);
+        logLine("[RunicGods] Mod compatibility scan complete: {} integrations detected", detected);
     }
 
     private static void log(String modName, String integration) {
-        RunicGodsMod.LOGGER.info("[RunicGods] {} detected - {}", modName, integration);
+        logLine("[RunicGods] {} detected - {}", modName, integration);
+    }
+
+    /** Detection chatter is DEBUG noise unless the pack author asked for it. */
+    private static void logLine(String format, Object... args) {
+        if (RunicGodsConfig.COMMON.debugModCompat.get()) {
+            RunicGodsMod.LOGGER.info(format, args);
+        } else {
+            RunicGodsMod.LOGGER.debug(format, args);
+        }
     }
 }

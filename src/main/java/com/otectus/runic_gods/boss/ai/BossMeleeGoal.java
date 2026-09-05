@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.compat.ModCompatHandler;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.world.entity.LivingEntity;
@@ -58,6 +59,7 @@ public class BossMeleeGoal extends Goal {
 
     @Override
     public boolean canUse() {
+        if (!boss.getEncounterController().permits(GoalKind.MELEE)) return false;
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;
         return boss.getCurrentPhase().isInCombat();
@@ -77,7 +79,8 @@ public class BossMeleeGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat();
+        return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat()
+                && boss.getEncounterController().permits(GoalKind.MELEE);
     }
 
     @Override
@@ -174,9 +177,8 @@ public class BossMeleeGoal extends Goal {
             int maxInterval = bossDef().meleeAttackIntervalMax();
             attackCooldown = minInterval
                     + ThreadLocalRandom.current().nextInt(Math.max(1, maxInterval - minInterval));
-            if (boss.isEnraged()) {
-                attackCooldown = (int) (attackCooldown * 0.5);
-            }
+            // The final phase's single pressure axis: everything paces faster
+            attackCooldown = boss.getEncounterController().scaleTicks(attackCooldown);
             // Better Combat pacing: tighter gaps between combo strikes
             if (ModCompatHandler.BETTER_COMBAT_LOADED) {
                 attackCooldown = (int) (attackCooldown * 0.85);

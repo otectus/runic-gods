@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -14,7 +15,7 @@ import java.util.EnumSet;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Ranged attack goal for bow-wielding bosses (Velox).
+ * Ranged attack goal for the ranged_bow archetype.
  * Boss draws the bow visually, then fires a high-damage arrow at the target.
  * Fires faster when enraged. Falls back to melee when target is too close.
  */
@@ -46,6 +47,7 @@ public class BossBowAttackGoal extends Goal {
             cooldown--;
             return false;
         }
+        if (!boss.getEncounterController().permits(GoalKind.RANGED)) return false;
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;
         if (!boss.getCurrentPhase().isInCombat()) return false;
@@ -66,7 +68,8 @@ public class BossBowAttackGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return drawing && target != null && target.isAlive()
-                && boss.getCurrentPhase().isInCombat();
+                && boss.getCurrentPhase().isInCombat()
+                && boss.getEncounterController().permits(GoalKind.RANGED);
     }
 
     @Override
@@ -84,14 +87,14 @@ public class BossBowAttackGoal extends Goal {
             return;
         }
 
-        // Electric particles while drawing (Velox theme)
+        // Charged particles while drawing
         if (boss.level() instanceof ServerLevel sl && drawTicks % 3 == 0) {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                     boss.getX(), boss.getY() + 1.5, boss.getZ(),
                     3, 0.2, 0.3, 0.2, 0.05);
         }
 
-        if (drawTicks >= DRAW_DURATION) {
+        if (drawTicks >= boss.getEncounterController().scaleTicks(DRAW_DURATION)) {
             fireArrow();
             drawing = false;
         }

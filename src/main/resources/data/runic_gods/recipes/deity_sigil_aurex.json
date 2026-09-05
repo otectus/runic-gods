@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "FLF",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "runic_gods:runic_fragment"
+    },
+    "L": {
+      "item": "runic_gods:forge_compass"
+    }
+  },
+  "result": {
+    "item": "runic_gods:deity_sigil",
+    "count": 1,
+    "nbt": "{GodId:\"runic_gods:aurex\"}"
+  }
+}

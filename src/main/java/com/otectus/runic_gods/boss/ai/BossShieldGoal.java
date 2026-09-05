@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.util.DomainColors;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -46,15 +47,24 @@ public class BossShieldGoal extends Goal {
             cooldown--;
             return false;
         }
+        if (!boss.getEncounterController().permits(GoalKind.SHIELD)) return false;
+        if (!isReady()) return false;
 
+        return ThreadLocalRandom.current().nextFloat() < 0.30f;
+    }
+
+    /**
+     * Whether a barrier is worth raising right now, with no side effects. The
+     * controller asks this before it opens a DEFENSIVE window.
+     */
+    public boolean isReady() {
+        if (cooldown > 0) return false;
         if (!boss.getCurrentPhase().isInCombat()) return false;
         if (boss.getTarget() == null) return false;
 
         // Activate when health is under the configured threshold
         float healthPct = boss.getHealth() / boss.getMaxHealth();
-        if (healthPct > (float) bossDef().shieldActivationHealthPercent()) return false;
-
-        return ThreadLocalRandom.current().nextFloat() < 0.30f;
+        return healthPct <= (float) bossDef().shieldActivationHealthPercent();
     }
 
     @Override

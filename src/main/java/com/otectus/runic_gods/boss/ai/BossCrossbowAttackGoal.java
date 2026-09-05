@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +16,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import java.util.EnumSet;
 
 /**
- * Ranged attack goal for crossbow-wielding bosses (Venatas).
+ * Ranged attack goal for the ranged_crossbow archetype.
  * Boss charges the crossbow, then fires a bolt with a nature-snare effect.
  * Fires faster when enraged.
  */
@@ -47,6 +48,7 @@ public class BossCrossbowAttackGoal extends Goal {
             cooldown--;
             return false;
         }
+        if (!boss.getEncounterController().permits(GoalKind.RANGED)) return false;
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;
         if (!boss.getCurrentPhase().isInCombat()) return false;
@@ -66,7 +68,8 @@ public class BossCrossbowAttackGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return charging && target != null && target.isAlive()
-                && boss.getCurrentPhase().isInCombat();
+                && boss.getCurrentPhase().isInCombat()
+                && boss.getEncounterController().permits(GoalKind.RANGED);
     }
 
     @Override
@@ -82,14 +85,14 @@ public class BossCrossbowAttackGoal extends Goal {
             return;
         }
 
-        // Nature particles while charging (Venatas theme)
+        // Nature particles while charging
         if (boss.level() instanceof ServerLevel sl && chargeTicks % 4 == 0) {
             sl.sendParticles(ParticleTypes.COMPOSTER,
                     boss.getX(), boss.getY() + 1.2, boss.getZ(),
                     2, 0.2, 0.2, 0.2, 0.01);
         }
 
-        if (chargeTicks >= CHARGE_DURATION) {
+        if (chargeTicks >= boss.getEncounterController().scaleTicks(CHARGE_DURATION)) {
             fireBolt();
             charging = false;
         }

@@ -2,6 +2,7 @@ package com.otectus.runic_gods.client.particle;
 
 import com.otectus.runic_gods.boss.BossPhase;
 import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.client.ParticleBudget;
 import com.otectus.runic_gods.registry.ModParticles;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -20,6 +21,8 @@ public final class DomainParticleEmitter {
     private DomainParticleEmitter() {}
 
     public static void emit(ClientLevel level, GodBossEntity boss, String domain, BossPhase phase) {
+        if (!ParticleBudget.allowCosmetic()) return;
+
         int tick = boss.tickCount;
         double x = boss.getX();
         double y = boss.getY();
@@ -115,7 +118,7 @@ public final class DomainParticleEmitter {
         // Frost mist puff at feet
         if (tick % 40 == 0) {
             var dustColor = new DustParticleOptions(new Vector3f(0.8f, 0.9f, 1.0f), 1.0f);
-            for (int i = 0; i < 3; i++) {
+            for (int i = 0, n = ParticleBudget.scale(3); i < n; i++) {
                 level.addParticle(dustColor,
                         x + rng.nextDouble(-0.5, 0.5), y + 0.1, z + rng.nextDouble(-0.5, 0.5),
                         rng.nextDouble(-0.02, 0.02), 0.01, rng.nextDouble(-0.02, 0.02));
@@ -145,7 +148,7 @@ public final class DomainParticleEmitter {
             double bx = x + rng.nextDouble(-0.8, 0.8);
             double by = y + rng.nextDouble(0.5, 2.0);
             double bz = z + rng.nextDouble(-0.8, 0.8);
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0, n = ParticleBudget.scale(4); i < n; i++) {
                 double t = i / 3.0;
                 level.addParticle(ParticleTypes.ELECTRIC_SPARK,
                         ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t,

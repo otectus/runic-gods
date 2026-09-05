@@ -8,9 +8,11 @@ import com.otectus.runic_gods.data.loader.EventsReloadListener;
 import com.otectus.runic_gods.data.loader.GodsReloadListener;
 import com.otectus.runic_gods.data.loader.MonumentsReloadListener;
 import com.otectus.runic_gods.data.loader.OfferingValidatorsReloadListener;
+import com.otectus.runic_gods.data.validation.Diagnostic;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.AddReloadListenerEvent;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -22,6 +24,9 @@ public final class RunicGodsDataManager {
     private static final AtomicReference<Map<ResourceLocation, OfferingValidatorDefinition>> OFFERING_VALIDATORS = new AtomicReference<>(Map.of());
     private static final AtomicReference<Map<ResourceLocation, MonumentDefinition>> MONUMENTS = new AtomicReference<>(Map.of());
     private static final AtomicReference<Map<ResourceLocation, EffectDefinition>> EFFECTS = new AtomicReference<>(Map.of());
+
+    /** Findings from the most recent god reload, replayed by {@code /runic_gods validate}. */
+    private static final AtomicReference<List<Diagnostic>> LAST_DIAGNOSTICS = new AtomicReference<>(List.of());
 
     private RunicGodsDataManager() {
     }
@@ -52,6 +57,14 @@ public final class RunicGodsDataManager {
 
     public static Map<ResourceLocation, EffectDefinition> getEffects() {
         return EFFECTS.get();
+    }
+
+    public static List<Diagnostic> getLastDiagnostics() {
+        return LAST_DIAGNOSTICS.get();
+    }
+
+    public static void setLastDiagnostics(List<Diagnostic> diagnostics) {
+        LAST_DIAGNOSTICS.set(List.copyOf(diagnostics));
     }
 
     public static void setGods(Map<ResourceLocation, GodDefinition> data) {
