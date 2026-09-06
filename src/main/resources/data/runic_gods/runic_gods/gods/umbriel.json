@@ -212,6 +212,8 @@
     }
   },
   "boss": {
+    "rig": "umbriel",
+    "accessories": ["horns", "tail"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

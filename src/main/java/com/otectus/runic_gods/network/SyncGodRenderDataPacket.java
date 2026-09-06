@@ -43,6 +43,8 @@ public class SyncGodRenderDataPacket {
             buf.writeUtf(rd.divineDomain());
             buf.writeUtf(rd.displayName());
             buf.writeUtf(rd.gender());
+            buf.writeResourceLocation(rd.modelResource());
+            buf.writeResourceLocation(rd.animationResource());
         }
     }
 
@@ -63,8 +65,11 @@ public class SyncGodRenderDataPacket {
             String divineDomain = buf.readUtf();
             String displayName = buf.readUtf();
             String gender = buf.readUtf();
+            ResourceLocation modelResource = buf.readResourceLocation();
+            ResourceLocation animationResource = buf.readResourceLocation();
             data.put(id, new GodRenderData(skinTexture, enragedSkinTexture,
-                    List.copyOf(accessories), divineDomain, displayName, gender));
+                    List.copyOf(accessories), divineDomain, displayName, gender,
+                    modelResource, animationResource));
         }
         return new SyncGodRenderDataPacket(data);
     }

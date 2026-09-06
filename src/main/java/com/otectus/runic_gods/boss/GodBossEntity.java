@@ -59,7 +59,6 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -102,9 +101,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
             "nyxara_glyph_rift",
             "umbriel_sequence_reveal",
             "viren_plant_bloom");
-
-    /** Gods that ship a looping {@code idle_<path>} clip; everyone else uses the shared idle. */
-    private static final Set<String> IDLE_VARIANTS = Set.of("chronyx", "khelr", "nyxara", "viren");
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     @Nullable
@@ -1199,18 +1195,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
         return id.isEmpty() ? null : new ResourceLocation(id);
     }
 
-    /**
-     * Returns the looping idle clip for this god, falling back to the shared idle when the
-     * god has no dedicated variant.
-     */
+    /** The looping idle clip, which every rig defines under the shared clip namespace. */
     private String idleClip() {
-        String id = getGodId();
-        if (!id.isEmpty()) {
-            String path = new ResourceLocation(id).getPath();
-            if (IDLE_VARIANTS.contains(path)) {
-                return "animation.god_boss.idle_" + path;
-            }
-        }
         return "animation.god_boss.idle";
     }
 

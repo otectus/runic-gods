@@ -34,6 +34,8 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
         this.shadowRadius = 0.7F;
 
         // Emissive eye glow — domain-colored, phase-reactive (first layer = closest to model)
+        // boss_<god>_glowing.png: emissive eyes, runes and trim painted by tools/god_skins.py
+        addRenderLayer(new GodBossEmissiveLayer(this));
         addRenderLayer(new GodBossEyeGlowLayer(this));
 
         // Domain-colored aura during combat/enrage

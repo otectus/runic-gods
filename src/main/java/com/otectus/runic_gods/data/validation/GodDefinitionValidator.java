@@ -41,6 +41,7 @@ public final class GodDefinitionValidator {
     private final Set<ResourceLocation> archetypes;
     private final Set<ResourceLocation> profiles;
     private final Function<ResourceLocation, Boolean> actionExists;
+    private final Predicate<ResourceLocation> assetExists;
 
     /**
      * @param spellExists {@code null} when no spell provider is installed, in which
@@ -52,6 +53,22 @@ public final class GodDefinitionValidator {
                                   Set<ResourceLocation> archetypes,
                                   Set<ResourceLocation> profiles,
                                   Function<ResourceLocation, Boolean> actionExists) {
+        this(itemExists, modLoaded, spellExists, archetypes, profiles, actionExists,
+                GodDefinitionValidator::assetOnClasspath);
+    }
+
+    /**
+     * @param assetExists resolves an {@code assets/} side file such as a rig geo, which the
+     *                    server has no {@code ResourceManager} for and reads off the classpath
+     */
+    public GodDefinitionValidator(Predicate<ResourceLocation> itemExists,
+                                  Predicate<String> modLoaded,
+                                  @Nullable Predicate<ResourceLocation> spellExists,
+                                  Set<ResourceLocation> archetypes,
+                                  Set<ResourceLocation> profiles,
+                                  Function<ResourceLocation, Boolean> actionExists,
+                                  Predicate<ResourceLocation> assetExists) {
+        this.assetExists = assetExists;
         this.itemExists = itemExists;
         this.modLoaded = modLoaded;
         this.spellExists = spellExists;
@@ -107,6 +124,8 @@ public final class GodDefinitionValidator {
         if (boss.enragedSkinTexture() != null) {
             validateTexture(out, godId, "boss.enraged_skin_texture", boss.enragedSkinTexture());
         }
+
+        validateRig(out, def, boss);
 
         validateSpellPool(out, godId, boss);
         validateSpawnTags(out, godId, boss);
@@ -192,6 +211,30 @@ public final class GodDefinitionValidator {
                         "entry '" + entry + "' has no tower: or biome: prefix and will never match"));
             }
         }
+    }
+
+    /**
+     * A god that names its own rig must ship both halves of it; a half-present rig
+     * silently falls back to the shared rig at render time, so it only warns.
+     */
+    private void validateRig(List<Diagnostic> out, GodDefinition def, GodDefinition.BossDefinition boss) {
+        String rig = boss.rig();
+        if (rig == null || rig.equals(GodDefinition.BossDefinition.DEFAULT_RIG)) {
+            return;
+        }
+        ResourceLocation geo = def.modelResource();
+        ResourceLocation animation = def.animationResource();
+        if (!assetExists.test(geo) || !assetExists.test(animation)) {
+            out.add(Diagnostic.warn(def.id(), "boss.rig",
+                    "rig '" + rig + "' is missing " + geo + " or " + animation
+                            + ", the shared rig will be used"));
+        }
+    }
+
+    /** Looks an {@code assets/} file up in the mod jar, which is on the server classpath too. */
+    private static boolean assetOnClasspath(ResourceLocation location) {
+        return GodDefinitionValidator.class.getResource(
+                "/assets/" + location.getNamespace() + "/" + location.getPath()) != null;
     }
 
     private void validateTexture(List<Diagnostic> out, ResourceLocation godId, String field, ResourceLocation texture) {

@@ -204,6 +204,8 @@
     }
   },
   "boss": {
+    "rig": "mortyss",
+    "accessories": ["horns", "cloak"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

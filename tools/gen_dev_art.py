@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Deterministic development art generator for Runic Gods.
 
-Every texture written here is placeholder DEV art: flat palettes derived from the
-domain colours in util/DomainColors.java, simple silhouettes, and a machine
-detectable DEV mark. Real art will replace it later; until then this keeps every
-god visually distinct and keeps no two textures byte-identical.
+Item, block, effect and particle textures written here are placeholder DEV art:
+flat palettes derived from the domain colours in util/DomainColors.java, simple
+silhouettes, and a machine detectable DEV mark. Boss skins and their emissive
+masks are the authored procedural art in tools/god_skins.py; this script only
+calls it and records the hashes so `--check` covers every texture.
 
 Usage:
     python tools/gen_dev_art.py            write every texture + manifest
@@ -25,6 +26,9 @@ import sys
 from pathlib import Path
 
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import god_skins  # noqa: E402  (boss skin painter, same directory)
 
 # --------------------------------- data tables ------------------------------
 
@@ -609,7 +613,8 @@ DEV_LABEL_COLOR = (255, 0, 255, 255)  # magenta: obvious on the sheet, never on 
 
 REPO = Path(__file__).resolve().parent.parent
 TEX = REPO / "src" / "main" / "resources" / "assets" / "runic_gods" / "textures"
-GEO = REPO / "src" / "main" / "resources" / "assets" / "runic_gods" / "geo" / "god_boss.geo.json"
+GEO_DIR = REPO / "src" / "main" / "resources" / "assets" / "runic_gods" / "geo"
+GEO = GEO_DIR / "god_boss.geo.json"
 MANIFEST = TEX / "dev_art_manifest.json"
 
 BONE_ACCENT_BLOCK = {"head", "hat", "crown", "horns"}
@@ -666,8 +671,14 @@ def validate_art():
 
 # ------------------------------- boss skins ---------------------------------
 
-def load_cubes():
-    data = json.loads(GEO.read_text(encoding="utf-8"))
+def geo_for(god):
+    """Per-god rig if the god has one, else the shared god_boss rig."""
+    path = GEO_DIR / f"{god}.geo.json"
+    return path if path.exists() else GEO
+
+
+def load_cubes(geo_path=GEO):
+    data = json.loads(geo_path.read_text(encoding="utf-8"))
     geo = data["minecraft:geometry"][0]
     desc = geo["description"]
     size = (int(desc["texture_width"]), int(desc["texture_height"]))
@@ -717,97 +728,36 @@ def largest_free_rect(mask, w, h):
     return best[1:]
 
 
-def gen_skin(god, size, cubes):
-    w, h = size
-    base, shade, accent = palette(god)
-    img = Image.new("RGBA", size, (0, 0, 0, 0))
-    px = img.load()
-    mask = [[False] * w for _ in range(h)]
-    rng = random.Random(f"skin:{god}")
+def validate_geo_uvs():
+    """Every cube of every rig must keep its whole box UV net inside the atlas."""
+    for path in sorted(GEO_DIR.glob("*.geo.json")):
+        size, cubes = load_cubes(path)
+        w, h = size
+        for bone, uv, csize in cubes:
+            sx, sy, sz = csize
+            assert uv[0] + 2 * (sx + sz) <= w and uv[1] + sy + sz <= h, (
+                f"{path.name}: bone {bone} uv {uv} size {csize} leaves the {w}x{h} atlas")
 
-    for bone, uv, csize in cubes:
-        bands = []
-        if bone in BONE_BANDED:
-            span = max(2, csize[1] - 1)
-            bands = sorted(rng.sample(range(1, span), min(2, span - 1)))
-        elif bone not in BONE_ACCENT_BLOCK:
-            bands = [1 + rng.randrange(2)]
-        for fname, fx, fy, fw, fh in cube_faces(uv, csize):
-            fill = shade if fname in ("bottom", "south") else base
-            for j in range(fh):
-                for i in range(fw):
-                    put(px, w, h, fx + i, fy + j, fill)
-                    if 0 <= fy + j < h and 0 <= fx + i < w:
-                        mask[fy + j][fx + i] = True
-            if fname in ("top", "bottom"):
-                continue
-            if bone in BONE_ACCENT_BLOCK:
-                # a solid accent block on the upper part of the head-group cubes
-                if bone in ("crown", "horns"):
-                    rows = range(fh)
-                elif fname == "north":
-                    rows = range(min(3, fh))
-                else:
-                    rows = range(min(1, fh))
-                for j in rows:
-                    for i in range(fw):
-                        put(px, w, h, fx + i, fy + j, accent)
-            else:
-                for j in bands:
-                    if j < fh:
-                        for i in range(fw):
-                            put(px, w, h, fx + i, fy + j, accent)
 
-    # "DEV" in the largest region no cube UV claims. The free space on this rig
-    # is a tall 8px-wide column, so the label wraps to as many lines as fit.
-    lx, ly, lw, lh = largest_free_rect(mask, w, h)
-    per_line = max(1, (lw + 1) // 4)
-    lines = [DEV_LABEL[i:i + per_line] for i in range(0, len(DEV_LABEL), per_line)]
-    th = len(lines) * 6 - 1
-    if th <= lh and lw >= 3:
-        oy = ly + (lh - th) // 2
-        for line_no, line in enumerate(lines):
-            tw = len(line) * 4 - 1
-            ox = lx + (lw - tw) // 2
-            for k, ch in enumerate(line):
-                for j, row in enumerate(FONT_3X5[ch]):
-                    for i, bit in enumerate(row):
-                        if bit == "1":
-                            put(px, w, h, ox + k * 4 + i, oy + line_no * 6 + j, DEV_LABEL_COLOR)
-    else:
-        print(f"warning: no room for DEV label on boss_{god}.png", file=sys.stderr)
-    return img
+def gen_skin(god):
+    """Boss skin: authored procedural art from god_skins.py (no DEV stamp)."""
+    return god_skins.paint_skin(god)
 
 
 def face_rect(cubes, bone_name, face_name):
+    """Face rectangle for a bone's first cube, or None when the rig omits that bone."""
     for bone, uv, csize in cubes:
         if bone == bone_name:
             for fname, fx, fy, fw, fh in cube_faces(uv, csize):
                 if fname == face_name:
                     return fx, fy, fw, fh
-    raise SystemExit(f"no {bone_name} bone in geo")
+    return None
 
 
-def gen_glow(god, size, cubes):
-    w, h = size
-    _, _, accent = palette(god)
-    img = Image.new("RGBA", size, (0, 0, 0, 0))
-    px = img.load()
+def gen_glow(god):
+    """Emissive mask rendered by GeckoLib's AutoGlowingGeoLayer (eyes, runes, trim)."""
+    return god_skins.paint_glow(god)
 
-    hx, hy, hw, hh = face_rect(cubes, "head", "north")
-    ox = hx + (hw - 8) // 2
-    oy = hy + (hh - 8) // 2
-    draw_ascii(px, w, h, GLYPHS[god], ox, oy, {"A": accent})
-
-    # thin emissive line down the torso front
-    bx, by, bw, bh = face_rect(cubes, "body", "north")
-    cx = bx + bw // 2
-    for j in range(1, bh - 1):
-        put(px, w, h, cx, by + j, accent)
-    return img
-
-
-# ---------------------------- items / blocks / fx ---------------------------
 
 def outline(img, color):
     """Add a 1px outline of `color` around every opaque pixel."""
@@ -948,13 +898,13 @@ def write_png(img, path, written):
 
 def generate():
     validate_art()
-    size, cubes = load_cubes()
+    validate_geo_uvs()
     written = []
 
     for god in GOD_DOMAIN:
-        write_png(gen_skin(god, size, cubes), TEX / "entity" / f"boss_{god}.png", written)
+        write_png(gen_skin(god), TEX / "entity" / f"boss_{god}.png", written)
     for god in GOD_DOMAIN:
-        write_png(gen_glow(god, size, cubes), TEX / "entity" / f"boss_{god}_glowing.png", written)
+        write_png(gen_glow(god), TEX / "entity" / f"boss_{god}_glowing.png", written)
     for item in ITEM_OWNER:
         write_png(gen_item(item), TEX / "item" / f"{item}.png", written)
     for block in ("construct_anchor", "soul_candle", "lifewood_roots", "healing_bloom"):
@@ -984,6 +934,7 @@ def generate():
 
 
 def check():
+    validate_geo_uvs()
     if not MANIFEST.exists():
         print(f"missing manifest: {MANIFEST}", file=sys.stderr)
         return 1

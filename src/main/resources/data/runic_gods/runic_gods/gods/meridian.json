@@ -212,6 +212,8 @@
     }
   },
   "boss": {
+    "rig": "meridian",
+    "accessories": ["crown"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

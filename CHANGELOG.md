@@ -6,6 +6,31 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-09-05
+
+Per-god rigs, client-side fallback, and animator/validator improvements.
+
+### Added
+
+- **Per-god rigs**: Each of the 8 built-in gods now has a dedicated geometry and animation pair (geo and animation files) named after the god. Every rig preserves the shared bone contract (19 required bones), 64×128 texture atlas (standard 64×64 player-skin net on top, accessory nets in lower half: crown [0,64], horns [32,64], wings [44,64], cloak [0,80], tail [56,80]), and animation.god_boss.* clip namespace with 31 clips. Non-default rigs are declared via the new `boss.rig` JSON field (string, default `"god_boss"`).
+- **Rig fallback and validation**: `GodBossModel` resolves the rig per entity and automatically falls back to the shared geo+animation pair when either is missing from the GeckoLib cache, logging once per god. `GodDefinitionValidator` warns (never errors) when a declared rig's assets cannot be found on load.
+- **Tests**: 142 JUnit tests (was 131). New `GeoRigContractTest` enforces the bone contract, texture size (64×128), and UV bounds across all rigs; `AnimationClipsTest` iterates all rigs. GameTests unchanged at 51.
+- **Development art**: `gen_dev_art.py` now picks the per-god geo for skin and glow-map generation, and validates that all cube UVs fit in the 64×128 atlas during both `--generate` and `--check` passes.
+- **Authored boss skins**: `tools/god_skins.py` procedurally paints `boss_<god>.png` and `boss_<god>_glowing.png` (64×128) for all 8 gods (and `default`) from per-god costume specs. The style renders classical-deity figures: a real face with eyes/brows/mouth, hair or hoods on the hat layer, draped robes with folds and patterned trim, and per-domain accessories (crowns, horns, wings, cloaks, tails, orbs). Boss skins no longer bake directional shading; the game applies its own per-face shading.
+- **Emissive boss layers**: `GodBossEmissiveLayer` draws the `_glowing.png` sheet (eyes, runes, trim, orbs) additively at full brightness via `RenderType.eyes`. GeckoLib's `AutoGlowingGeoLayer` expects a `_glowmask` file and rewrites the base texture, which rendered the bosses black; the custom layer avoids this.
+- **Accessory bone declarations**: All 8 god JSONs now declare `boss.accessories` (e.g., aurex has `["crown"]`, khelr has `["cloak", "horns"]`), allowing selective bone rendering based on the god's domain and costume.
+
+### Changed
+
+- **Idle animation variants removed**: `GodBossEntity` no longer plays per-god idle variants (`idle_aurex`, `idle_chronyx`, etc.); idle is always `animation.god_boss.idle`. Non-default idle flourish/look-around clips remain in the shared animation file.
+- **Network protocol**: 2 → 3. `SyncGodRenderDataPacket` now carries the two resolved resource locations (modelResource and animationResource) so clients can resolve the rig in advance of entity spawn.
+- **Boss skin generation**: `gen_dev_art.py` now imports and delegates to `god_skins.py` for `paint_skin()` and `paint_glow()`, so boss skins no longer carry the DEV stamp (they are authored art, not placeholders). Items, blocks, and effects remain stamped placeholders; particles are placeholder art without stamps.
+
+### Fixed
+
+- **Accessory UV overlap**: Moved crown, horns, wings, cloak, and tail UV nets from the jacket/pants/sleeve/hat regions (where they corrupted overlays) to the lower half of the 64×128 atlas.
+- **Geometry corrections**: Khelr and Aurex arms/legs returned to 4-wide cubes with `inflate` on sleeves/pants for bulk (Khelr's 6-wide legs now separate); Umbriel's left arm is standard 4×12 at −3 offset, right arm raised +1; Nyxara's body is 6×12 (closed 1px waist gap); Chronyx retains standard 12-tall body and legs; Viren's tail starts at ground level. Every sleeve/pants/jacket/hat overlay again matches its base cube's size and origin.
+
 ## [0.1.0] — 2026-09-03
 
 First correctness pre-release. Version reset from 1.0.1 to 0.1.0 to signal breaking changes and data-driven schema maturity. This release makes the mod's architecture explicit: gods define their own stats, spells, loot, and encounter behavior; config contains only global policy. World saves from 1.0.1 are **not** compatible.
@@ -21,7 +46,7 @@ First correctness pre-release. Version reset from 1.0.1 to 0.1.0 to signal break
 - **Per-god encounter rules**: Each god defines `boss.encounter.*` keys with domain-specific mechanics (Creation: walls/beams; Time: time-scaling; War: charges; Order: geometry; Death: summons; Arcana: spells; Chaos: random; Life: healing). Temporary grief-safe blocks (construct_anchor, soul_candle, lifewood_roots, healing_bloom) in encounters. Effect `death_mark`.
 - **Client/network protocol 2**: 8 packets (SyncDivinity, PrayerProgress, PrayerStart, PrayerEnd, BossVisualEffect, DivineVfx, PlayerAnimation, SyncGodRenderData). Prayer progress sent ~1×/s with start/end packets. Client `particleTier` FULL/REDUCED/MINIMAL.
 - **Config rule**: God JSON defines per-god numbers; TOML defines global policy, multipliers, toggles. Every config field now has a documented consumer (JUnit `ConfigConsumerAuditTest` enforces this).
-- **Tests and CI**: 124 JUnit tests, 40 Forge GameTests (`src/main/java/com/otectus/runic_gods/gametest/`). CI matrix ubuntu/windows/macos + gametest lane (`.github/workflows/build.yml`). `gradlew.bat` now propagates Gradle exit code.
+- **Tests and CI**: 131 JUnit tests, 40 Forge GameTests (`src/main/java/com/otectus/runic_gods/gametest/`). CI matrix ubuntu/windows/macos + gametest lane (`.github/workflows/build.yml`). `gradlew.bat` now propagates Gradle exit code.
 - **Assets**: 35 animation clips on the shared rig, per-god telegraph/phase sounds with subtitles, glyph particle `divine_glyph`. Boss titles translatable.
 - **New packages**: `boss/encounter`, `boss/ability`, `boss/ability/profile`, `boss/archetype`, `client/render/boss`, `data/validation`, `boss/telemetry`, `gametest`.
 
@@ -43,6 +68,7 @@ First correctness pre-release. Version reset from 1.0.1 to 0.1.0 to signal break
 ### Fixed
 
 - Brassamy Battletowers integration now transactional (golem cancel is deferred until boss spawn succeeds).
+- God-id command arguments (`setrune`, `boss spawn`, `boss kill`, `boss locate`, `boss info`, `boss state`) now use Brigadier's `ResourceLocationArgument`, parsing both bare ids (e.g., `aurex`) and namespaced ids (e.g., `runic_gods:aurex`, or custom-namespace datapack gods). The resolver falls back from `minecraft` to `runic_gods` namespace for bare arguments.
 
 ## [1.0.1] — 2026-04-17
 

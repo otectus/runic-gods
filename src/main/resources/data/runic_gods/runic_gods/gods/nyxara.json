@@ -200,6 +200,8 @@
     }
   },
   "boss": {
+    "rig": "nyxara",
+    "accessories": ["cloak"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

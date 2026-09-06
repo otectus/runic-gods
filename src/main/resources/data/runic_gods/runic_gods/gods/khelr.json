@@ -207,6 +207,8 @@
     }
   },
   "boss": {
+    "rig": "khelr",
+    "accessories": ["cloak", "horns"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

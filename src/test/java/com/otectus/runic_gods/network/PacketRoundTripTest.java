@@ -102,7 +102,9 @@ class PacketRoundTripTest {
                     List.copyOf(accessories),
                     domains[i % domains.length],
                     "God " + i,
-                    i % 2 == 0 ? "male" : "female"));
+                    i % 2 == 0 ? "male" : "female",
+                    new ResourceLocation("runic_gods", "geo/" + (i % 4 == 0 ? "god_boss" : path) + ".geo.json"),
+                    new ResourceLocation("runic_gods", "animations/" + (i % 4 == 0 ? "god_boss" : path) + ".animation.json")));
         }
         return gods;
     }

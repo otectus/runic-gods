@@ -15,7 +15,9 @@ public record GodRenderData(
         List<String> accessories,
         String divineDomain,
         String displayName,
-        String gender
+        String gender,
+        ResourceLocation modelResource,
+        ResourceLocation animationResource
 ) {
     public static GodRenderData from(GodDefinition god) {
         return new GodRenderData(
@@ -24,7 +26,9 @@ public record GodRenderData(
                 god.boss().accessories(),
                 god.divineDomain(),
                 god.displayName(),
-                god.gender()
+                god.gender(),
+                god.modelResource(),
+                god.animationResource()
         );
     }
 }

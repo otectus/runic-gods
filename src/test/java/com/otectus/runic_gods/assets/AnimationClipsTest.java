@@ -12,26 +12,31 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Guards the shared god boss rig: every clip the entity can play must exist, must only
- * move bones the geo actually has, and must loop (or not) as the combat code expects.
+ * Guards every god boss rig: each one carries the same clip namespace, so every clip the
+ * entity can play must exist in all of them, must only move bones that rig's geo actually
+ * has, and must loop (or not) identically wherever it appears.
  */
 class AnimationClipsTest {
 
-    private static final Path ANIMATIONS =
-            Path.of("src/main/resources/assets/runic_gods/animations/god_boss.animation.json");
-    private static final Path GEO =
-            Path.of("src/main/resources/assets/runic_gods/geo/god_boss.geo.json");
+    private static final Path ANIMATION_DIR =
+            Path.of("src/main/resources/assets/runic_gods/animations");
+    private static final Path GEO_DIR =
+            Path.of("src/main/resources/assets/runic_gods/geo");
 
     private static final String PREFIX = "animation.god_boss.";
 
-    /** The clips that shipped before the per-god animation pass. */
+    /** The clips every rig must carry; the movement and combat controllers name them directly. */
     private static final List<String> BASE_CLIPS = List.of(
             "attack_cast", "attack_melee", "combo_chop_left", "combo_chop_right", "combo_overhead",
             "combo_punch_cross", "combo_punch_jab", "combo_punch_uppercut", "combo_slash_left",
@@ -44,33 +49,33 @@ class AnimationClipsTest {
             "meridian_decree", "mortyss_mark_cast", "nyxara_glyph_bolt", "nyxara_glyph_orb",
             "nyxara_glyph_rift", "umbriel_sequence_reveal", "viren_plant_bloom");
 
-    /** Per-god idle replacements; the movement controller loops these. */
-    private static final List<String> IDLE_VARIANTS = List.of(
-            "idle_chronyx", "idle_khelr", "idle_nyxara", "idle_viren");
-
     @Test
-    void everyExpectedClipExists() throws IOException {
-        JsonObject clips = animations();
+    void everyRigCarriesEveryExpectedClip() throws IOException {
         List<String> missing = new ArrayList<>();
-        for (String name : allClips()) {
-            if (!clips.has(PREFIX + name)) {
-                missing.add(PREFIX + name);
+        for (String rig : rigNames()) {
+            JsonObject clips = animations(rig);
+            for (String name : allClips()) {
+                if (!clips.has(PREFIX + name)) {
+                    missing.add(rig + " -> " + PREFIX + name);
+                }
             }
         }
         assertTrue(missing.isEmpty(), "missing animation clips: " + missing);
     }
 
     @Test
-    void everyClipOnlyMovesBonesTheGeoHas() throws IOException {
-        JsonObject clips = animations();
-        Set<String> bones = geoBones();
+    void everyClipOnlyMovesBonesItsOwnGeoHas() throws IOException {
         List<String> problems = new ArrayList<>();
-        for (String clip : clips.keySet()) {
-            JsonElement bonesElement = clips.getAsJsonObject(clip).get("bones");
-            if (bonesElement == null) continue;
-            for (String bone : bonesElement.getAsJsonObject().keySet()) {
-                if (!bones.contains(bone)) {
-                    problems.add(clip + " -> " + bone);
+        for (String rig : rigNames()) {
+            JsonObject clips = animations(rig);
+            Set<String> bones = geoBones(rig);
+            for (String clip : clips.keySet()) {
+                JsonElement bonesElement = clips.getAsJsonObject(clip).get("bones");
+                if (bonesElement == null) continue;
+                for (String bone : bonesElement.getAsJsonObject().keySet()) {
+                    if (!bones.contains(bone)) {
+                        problems.add(rig + ": " + clip + " -> " + bone);
+                    }
                 }
             }
         }
@@ -78,44 +83,89 @@ class AnimationClipsTest {
     }
 
     @Test
-    void actionClipsPlayOnceAndIdleVariantsLoop() throws IOException {
-        JsonObject clips = animations();
+    void actionClipsPlayOnceAndTheIdleLoops() throws IOException {
         List<String> problems = new ArrayList<>();
-        for (String name : ACTION_CLIPS) {
-            if (loops(clips, name)) {
-                problems.add(name + " must not loop");
+        for (String rig : rigNames()) {
+            JsonObject clips = animations(rig);
+            for (String name : ACTION_CLIPS) {
+                if (loops(clips, name)) {
+                    problems.add(rig + ": " + name + " must not loop");
+                }
             }
-        }
-        for (String name : IDLE_VARIANTS) {
-            if (!loops(clips, name)) {
-                problems.add(name + " must loop");
+            if (!loops(clips, "idle")) {
+                problems.add(rig + ": idle must loop");
+            }
+            if (!loops(clips, "walk")) {
+                problems.add(rig + ": walk must loop");
             }
         }
         assertTrue(problems.isEmpty(), String.join(", ", problems));
     }
 
+    @Test
+    void loopFlagsAgreeAcrossRigs() throws IOException {
+        // Clip name -> the rigs that loop it and the rigs that do not. A clip that loops on one
+        // rig and plays once on another would change behaviour purely by which god is fighting.
+        Map<String, Map<Boolean, List<String>>> byClip = new TreeMap<>();
+        for (String rig : rigNames()) {
+            JsonObject clips = animations(rig);
+            for (String clip : clips.keySet()) {
+                byClip.computeIfAbsent(clip, k -> new HashMap<>())
+                        .computeIfAbsent(loopFlag(clips.getAsJsonObject(clip)), k -> new ArrayList<>())
+                        .add(rig);
+            }
+        }
+
+        List<String> problems = new ArrayList<>();
+        byClip.forEach((clip, split) -> {
+            if (split.size() > 1) {
+                problems.add(clip + " loops on " + split.get(true) + " but not on " + split.get(false));
+            }
+        });
+        assertTrue(problems.isEmpty(), "loop flags disagree across rigs: " + problems);
+    }
+
     private static boolean loops(JsonObject clips, String name) {
-        JsonObject clip = clips.getAsJsonObject(PREFIX + name);
+        return loopFlag(clips.getAsJsonObject(PREFIX + name));
+    }
+
+    private static boolean loopFlag(JsonObject clip) {
         JsonElement loop = clip.get("loop");
-        return loop != null && loop.getAsBoolean();
+        return loop != null && loop.isJsonPrimitive() && loop.getAsJsonPrimitive().isBoolean()
+                && loop.getAsBoolean();
     }
 
     private static List<String> allClips() {
         List<String> all = new ArrayList<>(BASE_CLIPS);
         all.addAll(ACTION_CLIPS);
-        all.addAll(IDLE_VARIANTS);
         return all;
     }
 
-    private JsonObject animations() throws IOException {
-        Assumptions.assumeTrue(Files.isRegularFile(ANIMATIONS), "animation file not on the working dir");
-        return JsonParser.parseString(Files.readString(ANIMATIONS, StandardCharsets.UTF_8))
+    /** Every rig name that ships an animation file, e.g. {@code god_boss}, {@code aurex}. */
+    static List<String> rigNames() throws IOException {
+        Assumptions.assumeTrue(Files.isDirectory(ANIMATION_DIR), "animation dir not on the working dir");
+        try (Stream<Path> files = Files.list(ANIMATION_DIR)) {
+            List<String> names = files
+                    .map(p -> p.getFileName().toString())
+                    .filter(n -> n.endsWith(".animation.json"))
+                    .map(n -> n.substring(0, n.length() - ".animation.json".length()))
+                    .sorted()
+                    .toList();
+            Assumptions.assumeFalse(names.isEmpty(), "no animation files on the working dir");
+            return names;
+        }
+    }
+
+    private JsonObject animations(String rig) throws IOException {
+        Path path = ANIMATION_DIR.resolve(rig + ".animation.json");
+        return JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8))
                 .getAsJsonObject().getAsJsonObject("animations");
     }
 
-    private Set<String> geoBones() throws IOException {
-        Assumptions.assumeTrue(Files.isRegularFile(GEO), "geo file not on the working dir");
-        JsonArray geometry = JsonParser.parseString(Files.readString(GEO, StandardCharsets.UTF_8))
+    private Set<String> geoBones(String rig) throws IOException {
+        Path path = GEO_DIR.resolve(rig + ".geo.json");
+        assertTrue(Files.isRegularFile(path), "animation file " + rig + " has no paired geo " + path);
+        JsonArray geometry = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8))
                 .getAsJsonObject().getAsJsonArray("minecraft:geometry");
         Set<String> bones = new HashSet<>();
         for (JsonElement model : geometry) {

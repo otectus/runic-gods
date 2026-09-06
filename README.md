@@ -80,7 +80,7 @@ Output JAR: `build/libs/runic_gods-<version>.jar`
 Tests and validation:
 
 ```
-./gradlew test                    # Run 124 JUnit tests
+./gradlew test                    # Run 142 JUnit tests
 ./gradlew runGameTestServer       # Run 40 Forge GameTests
 python tools/gen_dev_art.py --check   # Verify development art
 python C:\Projects\.mcmod-tools\check_mod.py runic-gods  # Consistency check
@@ -198,6 +198,7 @@ All new keys with types and defaults; validation behaviour is strict by default 
 | `boss_bar_overlay` | string | `progress` | Boss bar overlay (progress, notched_6, notched_10, notched_12, notched_20) |
 | `skin_texture` | string | `runic_gods:textures/entity/boss_default.png` | Boss texture resource location |
 | `enraged_skin_texture` | string | null | Optional enraged phase texture |
+| `rig` | string | `god_boss` | GeckoLib geometry/animation pair name; resolves to `<godNamespace>:geo/<rig>.geo.json` and `animations/<rig>.animation.json`. If either is missing, client falls back to shared `god_boss` rig and logs once. |
 | `combat_archetype` | string | `runic_gods:melee` | Combat behavior type (melee, ranged_bow, ranged_crossbow, caster) |
 | `ability_profile` | string | domain-derived or `runic_gods:default` | Spell/ability pool identifier |
 | `loot_table` | string | `runic_gods:entities/god_boss_<god_id>` | Loot table ID |
@@ -305,7 +306,7 @@ New advancements under `data/runic_gods/advancements/` with trigger `runic_gods:
 
 ## Commands
 
-All commands require permission level 2 (`/runic_gods`):
+All commands require permission level 2 (`/runic_gods`). God-id arguments (`setrune`, `boss spawn`, `boss kill`, `boss locate`, `boss info`, `boss state`) accept either the bare god id (e.g., `aurex`) or the fully namespaced id (e.g., `runic_gods:aurex`, or custom-namespace datapack gods):
 
 | Command | Description |
 |---------|-------------|

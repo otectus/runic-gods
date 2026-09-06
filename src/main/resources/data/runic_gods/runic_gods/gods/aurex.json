@@ -194,6 +194,8 @@
     }
   },
   "boss": {
+    "rig": "aurex",
+    "accessories": ["crown"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

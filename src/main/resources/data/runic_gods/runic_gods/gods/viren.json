@@ -205,6 +205,8 @@
     }
   },
   "boss": {
+    "rig": "viren",
+    "accessories": ["wings", "tail"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

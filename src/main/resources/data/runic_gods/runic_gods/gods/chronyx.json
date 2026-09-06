@@ -212,6 +212,8 @@
     }
   },
   "boss": {
+    "rig": "chronyx",
+    "accessories": ["cloak"],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

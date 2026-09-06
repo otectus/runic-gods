@@ -300,4 +300,50 @@ class GodDefinitionTest {
         assertThrows(JsonParseException.class,
                 () -> GodDefinition.fromJson(new ResourceLocation("runic_gods", "broken"), json));
     }
+
+    @Test
+    void rigDefaultsToTheSharedRigWhenAbsent() {
+        JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+
+        assertEquals("god_boss", god.boss().rig());
+        assertEquals(new ResourceLocation("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
+        assertEquals(new ResourceLocation("runic_gods", "animations/god_boss.animation.json"),
+                god.animationResource());
+    }
+
+    @Test
+    void explicitRigResolvesToItsOwnGeoAndAnimation() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "khelr",
+                  "divine_domain": "war",
+                  "boss": { "rig": "khelr" }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+
+        assertEquals("khelr", god.boss().rig());
+        assertEquals(new ResourceLocation("runic_gods", "geo/khelr.geo.json"), god.modelResource());
+        assertEquals(new ResourceLocation("runic_gods", "animations/khelr.animation.json"),
+                god.animationResource());
+    }
+
+    @Test
+    void rigResourcesFollowTheGodsOwnNamespace() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "othermod:borrowed",
+                  "divine_domain": "order",
+                  "boss": { "rig": "borrowed" }
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("othermod", "borrowed"), json).orElseThrow();
+
+        assertEquals(new ResourceLocation("othermod", "geo/borrowed.geo.json"), god.modelResource());
+        assertEquals(new ResourceLocation("othermod", "animations/borrowed.animation.json"),
+                god.animationResource());
+    }
 }

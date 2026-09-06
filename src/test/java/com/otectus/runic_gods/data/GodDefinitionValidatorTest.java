@@ -172,6 +172,24 @@ class GodDefinitionValidatorTest {
                 + "| references missing item runic_gods:missing_test_weapon", diagnostic.format());
     }
 
+    @Test
+    void rigWithNoGeoOrAnimationWarns() {
+        List<Diagnostic> found = validate(withRig("nonexistent_rig"));
+        assertEquals(1, found.size(), found.toString());
+        assertEquals(Diagnostic.Level.WARN, found.get(0).level());
+        assertEquals("boss.rig", found.get(0).field());
+    }
+
+    @Test
+    void theSharedRigIsNeverChecked() {
+        assertTrue(validate(withRig("god_boss")).isEmpty(), "explicit shared rig must not diagnose");
+    }
+
+    @Test
+    void aRigThatShipsBothHalvesIsAccepted() {
+        assertTrue(validate(withRig("khelr")).isEmpty(), "khelr ships both rig files");
+    }
+
     // --- Fixtures ---
 
     /** Runs the rules with no spell provider, the common case on a vanilla-ish server. */
@@ -188,6 +206,11 @@ class GodDefinitionValidatorTest {
         Optional<GodDefinition> parsed = GodDefinition.fromJson(FILE_ID, object);
         assertTrue(parsed.isPresent(), "baseline failed to parse");
         return parsed.get();
+    }
+
+    /** The baseline with a {@code boss.rig} of the given name. */
+    private static String withRig(String rig) {
+        return replace(BASELINE, "\"weapon_id\"", "\"rig\": \"" + rig + "\", \"weapon_id\"");
     }
 
     private static String replace(String json, String from, String to) {

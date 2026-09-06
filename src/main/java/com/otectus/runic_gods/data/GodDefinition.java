@@ -101,6 +101,19 @@ public record GodDefinition(
         ));
     }
 
+    /**
+     * The GeckoLib geometry file for this god's boss rig, in the god's own namespace.
+     * Gods that name no {@code boss.rig} land on the shared {@code god_boss} rig.
+     */
+    public ResourceLocation modelResource() {
+        return new ResourceLocation(id.getNamespace(), "geo/" + boss.rig() + ".geo.json");
+    }
+
+    /** The GeckoLib animation file paired with {@link #modelResource()}. */
+    public ResourceLocation animationResource() {
+        return new ResourceLocation(id.getNamespace(), "animations/" + boss.rig() + ".animation.json");
+    }
+
     // --- Existing sub-records (unchanged) ---
 
     public record RivalDefinition(String primary, String secondary) {
@@ -215,6 +228,7 @@ public record GodDefinition(
             String bossBarOverlay,
             ResourceLocation skinTexture,
             @Nullable ResourceLocation enragedSkinTexture,
+            String rig,
             ResourceLocation combatArchetype,
             ResourceLocation abilityProfile,
             ResourceLocation lootTable,
@@ -231,6 +245,9 @@ public record GodDefinition(
     ) {
         /** Applied when a boss definition omits {@code spawn_tags} entirely. */
         public static final List<String> DEFAULT_SPAWN_TAGS = List.of("tower:any");
+
+        /** GeckoLib rig shared by every god that does not name one of its own. */
+        public static final String DEFAULT_RIG = "god_boss";
 
         /** Archetype applied when {@code combat_archetype} is absent. */
         public static final ResourceLocation DEFAULT_ARCHETYPE = new ResourceLocation("runic_gods", "melee");
@@ -249,7 +266,7 @@ public record GodDefinition(
                     new ResourceLocation("minecraft", "iron_sword"),
                     "purple", "progress",
                     new ResourceLocation("runic_gods", "textures/entity/boss_default.png"),
-                    null,
+                    null, DEFAULT_RIG,
                     DEFAULT_ARCHETYPE, DEFAULT_ABILITY_PROFILE,
                     new ResourceLocation("runic_gods", "entities/god_boss_default"),
                     DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE, DEFAULT_SIGNATURE_WEAPON_PITY,
@@ -278,6 +295,7 @@ public record GodDefinition(
             ResourceLocation skinTexture = requiredId(json, "skin_texture",
                     "runic_gods:textures/entity/boss_default.png");
             ResourceLocation enragedSkinTexture = optionalId(json, "enraged_skin_texture");
+            String rig = RunicGodsJsonUtil.getString(json, "rig", DEFAULT_RIG);
 
             String domainKey = divineDomain == null ? "" : divineDomain.trim().toLowerCase(Locale.ROOT);
             ResourceLocation combatArchetype = requiredId(json, "combat_archetype",
@@ -315,7 +333,7 @@ public record GodDefinition(
             return new BossDefinition(
                     maxHealth, armor, attackDamage, movementSpeed, knockbackResistance,
                     weaponId, fallbackWeaponId, bossBarColor, bossBarOverlay, skinTexture,
-                    enragedSkinTexture, combatArchetype, abilityProfile, lootTable,
+                    enragedSkinTexture, rig, combatArchetype, abilityProfile, lootTable,
                     signatureWeaponRepeatChance, signatureWeaponPity,
                     Collections.unmodifiableList(spells), spellCooldownTicks, leashRadius,
                     respawnDelayTicks,
