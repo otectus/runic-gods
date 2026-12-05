@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:avatars",
+  "sort": 10,
+  "icon": "runic_gods:challenge_token",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.arenas.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.arenas.2.title",
+      "text": "runic_gods.codex.entry.arenas.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:challenge_rite",
+    "runic_gods:locators",
+    "runic_gods:the_fight"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:root",
+  "display": {
+    "icon": {
+      "item": "runic_gods:rune"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.bound.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.bound.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "bound"
+      }
+    }
+  }
+}

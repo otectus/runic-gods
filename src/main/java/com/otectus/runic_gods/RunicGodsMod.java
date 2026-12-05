@@ -17,6 +17,7 @@ import com.otectus.runic_gods.registry.ModLootConditions;
 import com.otectus.runic_gods.registry.ModMenus;
 import com.otectus.runic_gods.registry.ModCreativeTabs;
 import com.otectus.runic_gods.registry.ModParticles;
+import com.otectus.runic_gods.registry.ModRecipeSerializers;
 import com.otectus.runic_gods.registry.ModSounds;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.MinecraftForge;
@@ -53,6 +54,7 @@ public class RunicGodsMod {
         ModParticles.PARTICLE_TYPES.register(modBus);
         ModSounds.SOUND_EVENTS.register(modBus);
         ModLootConditions.LOOT_CONDITIONS.register(modBus);
+        ModRecipeSerializers.RECIPE_SERIALIZERS.register(modBus);
 
         modBus.addListener(this::onCommonSetup);
         modBus.addListener(this::onEntityAttributeCreation);
@@ -72,8 +74,12 @@ public class RunicGodsMod {
         event.enqueueWork(() -> {
             ModNetwork.register();
             DivineAbilityRegistry.init();
+            com.otectus.runic_gods.compat.CorpseCompat.init();
+            com.otectus.runic_gods.compat.FtbTeamsCompat.init();
+            com.otectus.runic_gods.compat.ImmersiveCompat.init();
+            com.otectus.runic_gods.compat.ModEntityRelations.init();
             com.otectus.runic_gods.compat.ModCompatHandler.init();
-            com.otectus.runic_gods.compat.gods.GodCompatRegistry.registerAll();
+            com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.reportStatus();
             net.minecraftforge.common.crafting.CraftingHelper.register(
                     com.otectus.runic_gods.crafting.ConfigFlagCondition.Serializer.INSTANCE);
             LOGGER.info("Runic Gods network, ability registry, and compat handlers initialized");

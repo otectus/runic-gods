@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "god": "runic_gods:nyxara",
+  "comment": "Arcana: enchant widely, brew with purpose, cast varied afflictions on the hostile.",
+  "objectives": [
+    {
+      "id": "arcane_breadth",
+      "type": "enchant_category",
+      "category": "enchanting",
+      "favor": 1.5,
+      "goal": 2,
+      "cooldown": "15m",
+      "window": "3h",
+      "params": {
+        "categories": [
+          "#minecraft:swords",
+          "#minecraft:axes",
+          "#minecraft:pickaxes",
+          "#minecraft:shovels",
+          "#minecraft:hoes",
+          "#forge:armors/helmets",
+          "#forge:armors/chestplates",
+          "#forge:armors/leggings",
+          "#forge:armors/boots",
+          "#forge:tools/shields",
+          "#forge:tools/bows",
+          "#forge:tools/crossbows",
+          "#forge:tools/tridents",
+          "#forge:tools/fishing_rods",
+          "#minecraft:bookshelf_books",
+          "#runic_gods:jewelry",
+          "#simplyswords:swords"
+        ]
+      }
+    },
+    {
+      "id": "alchemist",
+      "type": "brew_distinct",
+      "category": "brewing",
+      "favor": 1.5,
+      "goal": 3,
+      "cooldown": "20m",
+      "window": "3h"
+    },
+    {
+      "id": "spell_variety",
+      "type": "afflict_distinct",
+      "category": "spellcraft",
+      "favor": 1.5,
+      "goal": 3,
+      "cooldown": "20m",
+      "window": "2h"
+    }
+  ],
+  "vow": {
+    "id": "clear_mind",
+    "type": "no_potions",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

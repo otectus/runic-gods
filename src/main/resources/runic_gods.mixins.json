@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.otectus.runic_gods.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "runic_gods.refmap.json",
+  "mixins": ["EntityPersistentDataAccessor", "ItemStackDurabilityMixin"],
+  "injectors": {"defaultRequire": 1}
+}

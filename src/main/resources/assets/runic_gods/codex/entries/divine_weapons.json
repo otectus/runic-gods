@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:weapons",
+  "sort": 10,
+  "icon": "runic_gods:worldshaper_hammer",
+  "pages": [
+    {
+      "type": "spotlight",
+      "items": [
+        "runic_gods:worldshaper_hammer",
+        "runic_gods:chrono_rapier",
+        "runic_gods:warblade_of_khelr",
+        "runic_gods:gavel_of_order",
+        "runic_gods:soul_scythe",
+        "runic_gods:staff_of_the_veil",
+        "runic_gods:entropy_blade",
+        "runic_gods:lifewood_bow",
+        "runic_gods:lifewood_crossbow"
+      ],
+      "text": "runic_gods.codex.entry.divine_weapons.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.divine_weapons.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.divine_weapons.3.title",
+      "text": "runic_gods.codex.entry.divine_weapons.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rewards",
+    "runic_gods:blessing_kinds"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:devotion",
+  "sort": 10,
+  "icon": "minecraft:writable_book",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.objectives.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.objectives.2.title",
+      "text": "runic_gods.codex.entry.objectives.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.objectives.3.title",
+      "text": "runic_gods.codex.entry.objectives.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:contracts",
+    "runic_gods:vows",
+    "runic_gods:feat_and_mastery",
+    "runic_gods:ts_objective"
+  ]
+}

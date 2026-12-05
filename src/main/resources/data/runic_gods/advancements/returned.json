@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:departed",
+  "display": {
+    "icon": {
+      "item": "runic_gods:ruined_idol"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.returned.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.returned.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "returned"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:worship",
+  "sort": 40,
+  "icon": "minecraft:gold_ingot",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.offerings.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.offerings.2.title",
+      "text": "runic_gods.codex.entry.offerings.2"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.offerings.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:offering_evidence",
+    "runic_gods:grace_and_decay",
+    "runic_gods:ts_offering"
+  ]
+}

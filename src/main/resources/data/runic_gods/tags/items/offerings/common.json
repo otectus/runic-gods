@@ -1,4 +1,13 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "minecraft:bread",
+    "minecraft:wheat",
+    "minecraft:coal",
+    "minecraft:iron_ingot",
+    "minecraft:leather",
+    "minecraft:string",
+    "minecraft:egg",
+    "minecraft:copper_ingot"
+  ]
 }

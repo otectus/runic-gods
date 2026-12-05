@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "#immersive_jewelry:jewelry", "required": false },
+    { "id": "#curios:ring", "required": false },
+    { "id": "#curios:necklace", "required": false },
+    { "id": "#curios:bracelet", "required": false },
+    { "id": "#curios:charm", "required": false }
+  ]
+}

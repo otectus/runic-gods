@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:pantheon",
+  "sort": 10,
+  "icon": "minecraft:beacon",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.choosing_a_patron.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.choosing_a_patron.2.title",
+      "text": "runic_gods.codex.entry.choosing_a_patron.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:the_path",
+    "runic_gods:binding_recipe"
+  ]
+}

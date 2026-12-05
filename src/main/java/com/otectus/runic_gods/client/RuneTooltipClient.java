@@ -1,6 +1,7 @@
 package com.otectus.runic_gods.client;
 
-import net.minecraft.ChatFormatting;
+import com.otectus.runic_gods.util.PersistentData;
+import com.otectus.runic_gods.util.TextPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -23,15 +24,15 @@ public final class RuneTooltipClient {
         if (holder == null) {
             return;
         }
-        int scarCount = holder.getPersistentData().getInt("runic_gods:scar_count");
+        int scarCount = PersistentData.getInt(holder, "runic_gods:scar_count");
         if (scarCount > 0) {
             tooltip.add(Component.empty());
-            tooltip.add(Component.translatable("item.runic_gods.rune.scarred", scarCount)
-                    .withStyle(ChatFormatting.DARK_RED));
-            float healthReduction = holder.getPersistentData().getFloat("runic_gods:scar_health_reduction");
+            tooltip.add(TextPalette.color(Component.translatable("item.runic_gods.rune.scarred", scarCount),
+                    TextPalette.SCAR));
+            float healthReduction = PersistentData.getFloat(holder, "runic_gods:scar_health_reduction");
             if (healthReduction > 0) {
-                tooltip.add(Component.literal("  -" + (int)(healthReduction * 100) + "% max health")
-                        .withStyle(ChatFormatting.RED));
+                tooltip.add(TextPalette.color(Component.translatable("item.runic_gods.rune.scar_health",
+                        (int) (healthReduction * 100)), TextPalette.WARNING));
             }
         }
     }

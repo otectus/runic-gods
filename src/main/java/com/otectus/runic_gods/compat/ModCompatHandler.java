@@ -39,44 +39,12 @@ public class ModCompatHandler {
     public static final boolean PLAYER_EX_LOADED = ModList.get().isLoaded("playerex");
     public static final boolean PATCHOULI_LOADED = ModList.get().isLoaded("patchouli");
 
+    /**
+     * Evaluates every integration into the {@link IntegrationRegistry}. The
+     * flags above are presence only; what an integration actually does is the
+     * registry's state, never this list.
+     */
     public static void init() {
-        int detected = 0;
-
-        if (IRONS_SPELLS_LOADED) { detected++; log("Iron's Spells n' Spellbooks", "boss spellcasting, Nyxara mana compat"); }
-        if (SIMPLY_SWORDS_LOADED) { detected++; log("SimplySwords", "boss weapon loot"); }
-        if (BETTER_COMBAT_LOADED) { detected++; log("Better Combat", "Khelr combo integration"); }
-        if (EPIC_FIGHT_LOADED) { detected++; log("Epic Fight", "Khelr stagger resistance"); }
-        if (ARS_NOUVEAU_LOADED) { detected++; log("Ars Nouveau", "Nyxara mana efficiency"); }
-        if (APOTHEOSIS_LOADED) { detected++; log("Apotheosis", "Aurex enchant modifier slots"); }
-        if (CREATE_LOADED) { detected++; log("Create", "Aurex crafting quality"); }
-        if (TINKERS_LOADED) { detected++; log("Tinker's Construct", "Aurex durability modifier"); }
-        if (FARMERS_DELIGHT_LOADED) { detected++; log("Farmer's Delight", "Viren crop yield bonus"); }
-        if (BOTANIA_LOADED) { detected++; log("Botania", "Viren mana flower growth"); }
-        if (GRAVESTONE_LOADED) { detected++; log("Gravestone", "Mortyss death recovery"); }
-        if (CORPSE_LOADED) { detected++; log("Corpse", "Mortyss death recovery"); }
-        if (MINECOLONIES_LOADED) { detected++; log("MineColonies", "Meridian colony efficiency"); }
-        if (GUARD_VILLAGERS_LOADED) { detected++; log("Guard Villagers", "Meridian guard effectiveness"); }
-        if (LOOTR_LOADED) { detected++; log("Lootr", "Umbriel loot chances"); }
-        if (JADE_LOADED) { detected++; log("Jade", "monument tooltips"); }
-        if (CURIOS_LOADED) { detected++; log("Curios", "divine trinket support"); }
-        if (JEI_LOADED) { detected++; log("JEI", "recipe integration"); }
-        if (KUBEJS_LOADED) { detected++; log("KubeJS", "scripting bindings"); }
-        if (FTB_QUESTS_LOADED) { detected++; log("FTB Quests", "quest hooks"); }
-        if (PATCHOULI_LOADED) { detected++; log("Patchouli", "divine codex guidebook"); }
-
-        logLine("[RunicGods] Mod compatibility scan complete: {} integrations detected", detected);
-    }
-
-    private static void log(String modName, String integration) {
-        logLine("[RunicGods] {} detected - {}", modName, integration);
-    }
-
-    /** Detection chatter is DEBUG noise unless the pack author asked for it. */
-    private static void logLine(String format, Object... args) {
-        if (RunicGodsConfig.COMMON.debugModCompat.get()) {
-            RunicGodsMod.LOGGER.info(format, args);
-        } else {
-            RunicGodsMod.LOGGER.debug(format, args);
-        }
+        IntegrationRegistry.init();
     }
 }

@@ -26,7 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
+
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -108,7 +108,7 @@ public class DeathProfile implements BossAbilityProfile {
             if (spot == null) continue;
             if (TemporaryBossBlock.place(level, spot, ModBlocks.SOUL_CANDLE.get(), 0, ctx.boss())) {
                 memory.candlePositions().add(spot);
-                ProfileSupport.burst(level, Vec3.atCenterOf(spot), ParticleTypes.SOUL_FIRE_FLAME, 10);
+                ProfileSupport.burst(ctx, Vec3.atCenterOf(spot), ParticleTypes.SOUL_FIRE_FLAME, 10);
             }
         }
     }
@@ -167,7 +167,7 @@ public class DeathProfile implements BossAbilityProfile {
             if (markStacks(player) < threshold) continue;
             player.hurt(ctx.boss().damageSources().magic(), drain);
             ctx.boss().heal(drain);
-            ProfileSupport.burst(level, player.position(), ParticleTypes.SCULK_SOUL, 6);
+            ProfileSupport.burst(ctx, player.position(), ParticleTypes.SCULK_SOUL, 6);
         }
     }
 
@@ -180,14 +180,15 @@ public class DeathProfile implements BossAbilityProfile {
             return;
         }
         if (now - last < SUMMON_INTERVAL_TICKS) return;
+        memory.putLong(EncounterMemory.LAST_SUMMON_TICK, now);
 
         GodBossEntity boss = ctx.boss();
         String tag = SummonExpiryHandler.SUMMON_TAG_PREFIX + boss.getUUID();
-        AABB search = boss.getBoundingBox().inflate(SUMMON_SEARCH_RADIUS);
-        int alive = level.getEntitiesOfClass(LivingEntity.class, search,
-                e -> e.isAlive() && e.getTags().contains(tag)).size();
-        if (alive >= ProfileSupport.encounterInt(ctx, "summon_cap", 4)) return;
-        memory.putLong(EncounterMemory.LAST_SUMMON_TICK, now);
+        int alive = 0;
+        for (java.util.UUID id : memory.summons()) {
+            if (level.getEntity(id) instanceof LivingEntity e && e.isAlive()) alive++;
+        }
+        if (alive >= Math.min(16, ProfileSupport.encounterInt(ctx, "summon_cap", 4))) return;
 
         RandomSource random = level.getRandom();
         EntityType<? extends Mob> type = random.nextBoolean() ? EntityType.ZOMBIE : EntityType.SKELETON;
@@ -198,13 +199,13 @@ public class DeathProfile implements BossAbilityProfile {
         double z = boss.getZ() + (random.nextDouble() - 0.5) * 4.0;
         undead.moveTo(x, boss.getY(), z, random.nextFloat() * 360.0F, 0.0F);
         undead.setPersistenceRequired();
-        SummonExpiryHandler.markSummon(undead, boss.getUUID(),
+        SummonExpiryHandler.markSummon(undead, boss,
                 ProfileSupport.encounterInt(ctx, "summon_lifetime_ticks", 600));
         if (ctx.target() != null) {
             undead.setTarget(ctx.target());
         }
         level.addFreshEntity(undead);
-        ProfileSupport.burst(level, undead.position(), ParticleTypes.SCULK_SOUL, 12);
+        ProfileSupport.burst(ctx, undead.position(), ParticleTypes.SCULK_SOUL, 12);
     }
 
     /**
@@ -258,11 +259,12 @@ public class DeathProfile implements BossAbilityProfile {
         LivingEntity hit = ProfileSupport.hitScan(ctx, 1.4f);
         if (hit != null) {
             float damage = ProfileSupport.damage(ctx, DRAIN_DAMAGE_FRACTION);
+            float before = hit.getHealth();
             hit.hurt(ctx.boss().damageSources().magic(), damage);
             hit.addEffect(new MobEffectInstance(MobEffects.WITHER, DRAIN_WITHER_TICKS, 0));
-            ctx.boss().heal(damage * DRAIN_LIFESTEAL);
-            ProfileSupport.burst(level, hit.position(), ParticleTypes.SCULK_SOUL, 16);
-            ProfileSupport.burst(level, ctx.boss().position(), ProfileSupport.dust(ctx.domain(), 1.4f), 14);
+            ctx.boss().heal(Math.max(0, before - hit.getHealth()) * DRAIN_LIFESTEAL);
+            ProfileSupport.burst(ctx, hit.position(), ParticleTypes.SCULK_SOUL, 16);
+            ProfileSupport.burst(ctx, ctx.boss().position(), ProfileSupport.dust(ctx.domain(), 1.4f), 14);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),
@@ -278,10 +280,10 @@ public class DeathProfile implements BossAbilityProfile {
         for (LivingEntity victim : ProfileSupport.livingAround(ctx, center, PULSE_RADIUS)) {
             victim.hurt(ctx.boss().damageSources().magic(), damage);
             victim.addEffect(new MobEffectInstance(MobEffects.WITHER, PULSE_WITHER_TICKS, 0));
-            ProfileSupport.burst(level, victim.position(), ParticleTypes.SCULK_SOUL, 10);
+            ProfileSupport.burst(ctx, victim.position(), ParticleTypes.SCULK_SOUL, 10);
         }
 
-        ProfileSupport.ring(level, center, PULSE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 40);
+        ProfileSupport.ring(ctx, center, PULSE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 40);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.WITHER_SHOOT, SoundSource.HOSTILE, 0.7F, 0.6F);
     }

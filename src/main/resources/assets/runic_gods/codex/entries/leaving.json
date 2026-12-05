@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 10,
+  "icon": "runic_gods:runic_fragment",
+  "pages": [
+    {
+      "type": "spotlight",
+      "item": "runic_gods:runic_fragment",
+      "text": "runic_gods.codex.entry.leaving.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.leaving.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.leaving.3.title",
+      "text": "runic_gods.codex.entry.leaving.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:the_trial",
+    "runic_gods:curse_and_scars",
+    "runic_gods:returning"
+  ]
+}

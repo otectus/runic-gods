@@ -6,14 +6,13 @@ import com.otectus.runic_gods.boss.ability.ActionContext;
 import com.otectus.runic_gods.boss.ability.BossAbilityProfile;
 import com.otectus.runic_gods.boss.ability.BossAbilityRegistry;
 import com.otectus.runic_gods.boss.ability.BossAction;
+import com.otectus.runic_gods.boss.ability.SpellBounds;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.concurrent.ThreadLocalRandom;
 
 public class ModIntegrationLayer {
 
@@ -72,9 +71,9 @@ public class ModIntegrationLayer {
      */
     public static void castSpell(ActionContext ctx, GodDefinition.SpellEntry entry,
                                  BossAbilityProfile profile) {
-        int level = entry.minLevel() >= entry.maxLevel()
-                ? entry.minLevel()
-                : ThreadLocalRandom.current().nextInt(entry.minLevel(), entry.maxLevel() + 1);
+        int minLevel = SpellBounds.level(entry.minLevel());
+        int maxLevel = Math.max(minLevel, SpellBounds.level(entry.maxLevel()));
+        int level = minLevel + ctx.boss().getRandom().nextInt(maxLevel - minLevel + 1);
 
         boolean ironsCast = false;
         if (ModCompatHandler.IRONS_SPELLS_LOADED && ctx.target() != null) {

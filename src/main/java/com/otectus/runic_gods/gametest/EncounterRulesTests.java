@@ -144,6 +144,7 @@ public class EncounterRulesTests {
 
             float before = boss.getHealth();
             for (int tick = 0; tick < 40; tick++) {
+                boss.tickCount++;
                 profile.tickArena(controller.context());
             }
             // 2 hp/s per bloom over two seconds
@@ -220,7 +221,7 @@ public class EncounterRulesTests {
     // --- helpers ---
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss, double distance) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockSurvivalPlayer();
         seat(player, boss, distance);
         return player;
     }

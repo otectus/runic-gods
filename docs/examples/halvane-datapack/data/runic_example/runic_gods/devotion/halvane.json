@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "god": "runic_example:halvane",
+  "comment": "Hearth: bring in the harvest, tend the hurt, keep the door open to trade.",
+  "objectives": [
+    {
+      "id": "bring_in_the_harvest",
+      "type": "harvest_replant",
+      "category": "harvest",
+      "name": "Bring in the harvest",
+      "description": "Harvest eight ripe crops and replant each plot within a minute. A plot counts once every half hour.",
+      "favor": 1.5,
+      "goal": 8,
+      "cooldown": "10m",
+      "window": "30m",
+      "params": {
+        "replant_ticks": 1200
+      }
+    },
+    {
+      "id": "tend_the_hurt",
+      "type": "heal_allies",
+      "category": "healing",
+      "name": "Tend the hurt",
+      "description": "Heal twenty points of missing health on allies with potions of healing or regeneration. Healing yourself does not count.",
+      "favor": 2.0,
+      "goal": 20,
+      "cooldown": "20m",
+      "window": "2h",
+      "params": {
+        "per_target_cap": 10
+      }
+    },
+    {
+      "id": "open_door",
+      "type": "varied_trades",
+      "category": "trade",
+      "name": "An open door",
+      "description": "Trade with villagers for four different goods. Buying back what you just sold does not count.",
+      "favor": 1.5,
+      "goal": 4,
+      "cooldown": "20m",
+      "window": "2h"
+    }
+  ],
+  "vow": {
+    "id": "guest_right",
+    "type": "harm_no_citizen",
+    "name": "Guest-right",
+    "description": "For an hour of play, harm no villager, wandering trader or iron golem.",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

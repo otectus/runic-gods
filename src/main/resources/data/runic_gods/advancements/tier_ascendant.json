@@ -1,0 +1,27 @@
+{
+  "parent": "runic_gods:tier_exalted",
+  "display": {
+    "icon": {
+      "item": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.tier_ascendant.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.tier_ascendant.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "tier",
+        "tier": "ascendant"
+      }
+    }
+  }
+}

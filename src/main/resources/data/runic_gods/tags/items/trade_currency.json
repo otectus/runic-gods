@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:emerald",
+    { "id": "#forge:gems/emerald", "required": false },
+    { "id": "numismaticoverhaul:bronze_coin", "required": false },
+    { "id": "numismaticoverhaul:silver_coin", "required": false },
+    { "id": "numismaticoverhaul:gold_coin", "required": false }
+  ]
+}

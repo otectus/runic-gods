@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 90,
+  "icon": "minecraft:chest",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_reward.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rewards"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 30,
+  "icon": "runic_gods:rune",
+  "pages": [
+    {
+      "type": "crafting",
+      "recipes": [
+        "runic_gods:bind_rune_aurex",
+        "runic_gods:bind_rune_chronyx",
+        "runic_gods:bind_rune_khelr",
+        "runic_gods:bind_rune_meridian",
+        "runic_gods:bind_rune_mortyss",
+        "runic_gods:bind_rune_nyxara",
+        "runic_gods:bind_rune_umbriel",
+        "runic_gods:bind_rune_viren"
+      ],
+      "text": "runic_gods.codex.entry.binding_recipe.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.binding_recipe.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:raising_a_monument",
+    "runic_gods:choosing_a_patron"
+  ]
+}

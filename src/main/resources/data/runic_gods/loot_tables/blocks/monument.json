@@ -8,7 +8,26 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "runic_gods:monument"
+          "name": "runic_gods:monument",
+          "functions": [
+            {
+              "function": "minecraft:copy_nbt",
+              "source": "block_entity",
+              "ops": [
+                { "source": "Owner", "target": "BlockEntityTag.Owner", "op": "replace" },
+                { "source": "OwnerName", "target": "BlockEntityTag.OwnerName", "op": "replace" },
+                { "source": "GodId", "target": "BlockEntityTag.GodId", "op": "replace" },
+                { "source": "MonumentId", "target": "BlockEntityTag.MonumentId", "op": "replace" },
+                { "source": "BindingId", "target": "BlockEntityTag.BindingId", "op": "replace" },
+                { "source": "CreatedAt", "target": "BlockEntityTag.CreatedAt", "op": "replace" },
+                { "source": "Access", "target": "BlockEntityTag.Access", "op": "replace" },
+                { "source": "Party", "target": "BlockEntityTag.Party", "op": "replace" },
+                { "source": "DisplayRitual", "target": "BlockEntityTag.DisplayRitual", "op": "replace" },
+                { "source": "Revision", "target": "BlockEntityTag.Revision", "op": "replace" },
+                { "source": "Desecrated", "target": "BlockEntityTag.Desecrated", "op": "replace" }
+              ]
+            }
+          ]
         }
       ]
     }

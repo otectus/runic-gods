@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "god": "runic_gods:viren",
+  "comment": "Life: harvest and replant, tend the wounded, restore the wild.",
+  "objectives": [
+    {
+      "id": "harvest_and_replant",
+      "type": "harvest_replant",
+      "category": "harvest",
+      "favor": 1.5,
+      "goal": 8,
+      "cooldown": "10m",
+      "window": "30m",
+      "params": {
+        "replant_ticks": 1200
+      }
+    },
+    {
+      "id": "tend_the_wounded",
+      "type": "heal_allies",
+      "category": "healing",
+      "favor": 2.0,
+      "goal": 20,
+      "cooldown": "20m",
+      "window": "2h",
+      "params": {
+        "per_target_cap": 10
+      }
+    },
+    {
+      "id": "restore_the_wild",
+      "type": "plant_habitat",
+      "category": "habitat",
+      "favor": 2.0,
+      "goal": 8,
+      "cooldown": "30m",
+      "window": "2h",
+      "params": {
+        "kinds": 3
+      }
+    }
+  ],
+  "vow": {
+    "id": "green_hand",
+    "type": "harm_no_wildlife",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

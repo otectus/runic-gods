@@ -87,6 +87,12 @@ public class DeitySigilItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
+        // Sneak-use in the air: a ritual's return or a pact's early end, when one is waiting.
+        if (player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+                && com.otectus.runic_gods.monument.ritual.RitualRecall.tryUse(serverPlayer)) {
+            return InteractionResultHolder.consume(stack);
+        }
+
         if (!RunicGodsConfig.COMMON.sigilSummonEnabled.get()) {
             return refuse(player, stack, "disabled");
         }
@@ -101,13 +107,15 @@ public class DeitySigilItem extends Item {
         String godIdKey = godId.toString();
         String dimension = serverLevel.dimension().location().toString();
 
-        Optional<TowerAssignment> recordOpt = state.getTower(godIdKey);
+        // The arena the player stands at: a rematch is called where it is fought.
+        Optional<TowerAssignment> recordOpt = state.nearestArena(godIdKey, dimension, player.blockPosition())
+                .filter(TowerAssignment::respawns);
         if (recordOpt.isEmpty()) {
-            return refuse(player, stack, "no_tower");
+            return refuse(player, stack, state.arenasFor(godIdKey).isEmpty() ? "no_tower" : "too_far");
         }
 
         TowerAssignment record = recordOpt.get();
-        if (!record.dimension().equals(dimension) || !isAtTower(player, record)) {
+        if (!isAtTower(player, record)) {
             return refuse(player, stack, "too_far");
         }
         if (record.bossAlive()) {
@@ -120,7 +128,10 @@ public class DeitySigilItem extends Item {
             return refuse(player, stack, "failed");
         }
 
-        state.setTower(godIdKey, record.withRematch(bossUUID.get()));
+        state.putArena(record.markAlive(bossUUID.get()));
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+                new com.otectus.runic_gods.compat.RunicGodsEvents.BossSpawnedEvent(
+                        godIdKey, record.center()));
 
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);

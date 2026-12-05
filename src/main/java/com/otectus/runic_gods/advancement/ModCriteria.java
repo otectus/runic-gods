@@ -10,9 +10,11 @@ import net.minecraft.advancements.CriteriaTriggers;
 public final class ModCriteria {
 
     public static final GodDefeatedTrigger GOD_DEFEATED = new GodDefeatedTrigger();
+    public static final DivineMilestoneTrigger MILESTONE = new DivineMilestoneTrigger();
 
     public static void register() {
         CriteriaTriggers.register(GOD_DEFEATED);
+        CriteriaTriggers.register(MILESTONE);
     }
 
     private ModCriteria() {

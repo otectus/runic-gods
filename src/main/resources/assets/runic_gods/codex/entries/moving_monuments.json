@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 60,
+  "icon": "minecraft:iron_pickaxe",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.moving_monuments.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.moving_monuments.2.title",
+      "text": "runic_gods.codex.entry.moving_monuments.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:raising_a_monument",
+    "runic_gods:world_rules"
+  ]
+}

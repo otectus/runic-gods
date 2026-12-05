@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 70,
+  "icon": "minecraft:cobweb",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.release_and_recovery.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:ts_trial",
+    "runic_gods:world_rules"
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "god": "runic_gods:chronyx",
+  "comment": "Time: arrive before the deadline, keep an even cadence, finish with time to spare.",
+  "objectives": [
+    {
+      "id": "route_runner",
+      "type": "timed_route",
+      "category": "timed",
+      "favor": 2.5,
+      "cooldown": "20m",
+      "repeat_limit": 5,
+      "params": {
+        "min_distance": 48,
+        "max_distance": 96,
+        "radius": 4,
+        "seconds_per_block": 1.0,
+        "bonus_seconds": 20
+      }
+    },
+    {
+      "id": "cadence",
+      "type": "rhythm",
+      "category": "precision",
+      "favor": 1.5,
+      "goal": 5,
+      "cooldown": "15m",
+      "window": "1h",
+      "params": {
+        "min_gap_ticks": 30,
+        "max_gap_ticks": 90
+      }
+    },
+    {
+      "id": "time_to_spare",
+      "type": "reserved_time",
+      "category": "foresight",
+      "favor": 1.5,
+      "goal": 2,
+      "cooldown": "30m",
+      "window": "3h",
+      "params": {
+        "min_remaining": 0.4
+      }
+    }
+  ],
+  "vow": {
+    "id": "straight_path",
+    "type": "no_teleport",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

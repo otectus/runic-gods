@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 50,
+  "icon": "minecraft:iron_door",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.monument_access.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.monument_access.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:raising_a_monument",
+    "runic_gods:ritual_rules"
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "god": "runic_gods:umbriel",
+  "comment": "Chaos: take the wager, court risk, hunt under a mark you did not choose.",
+  "objectives": [
+    {
+      "id": "umbriels_wager",
+      "type": "wager",
+      "category": "wager",
+      "favor": 3.0,
+      "duration": "4m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "stake": 1.0,
+        "kills": 3
+      }
+    },
+    {
+      "id": "risk_taker",
+      "type": "risk_kills",
+      "category": "risk",
+      "favor": 2.0,
+      "goal": 3,
+      "cooldown": "20m",
+      "window": "2h",
+      "params": {
+        "risks": [
+          "low_health",
+          "unarmored",
+          "darkness",
+          "burning",
+          "airborne"
+        ]
+      }
+    },
+    {
+      "id": "marked_hunt",
+      "type": "marked_hunt",
+      "category": "hunt",
+      "favor": 3.0,
+      "duration": "4m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "marks": [
+          "minecraft:slowness",
+          "minecraft:weakness",
+          "minecraft:mining_fatigue",
+          "minecraft:hunger",
+          "minecraft:glowing"
+        ],
+        "kills": 4,
+        "amplifier": 0
+      }
+    }
+  ],
+  "vow": {
+    "id": "gamblers_mark",
+    "type": "carry_mark",
+    "duration": "45m",
+    "reward": 5.0,
+    "stake": 1.5,
+    "cooldown": "30m",
+    "params": {
+      "marks": [
+        "minecraft:slowness",
+        "minecraft:weakness",
+        "minecraft:hunger",
+        "minecraft:glowing"
+      ]
+    }
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

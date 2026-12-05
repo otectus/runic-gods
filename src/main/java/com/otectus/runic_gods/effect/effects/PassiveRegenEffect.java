@@ -1,24 +1,25 @@
 package com.otectus.runic_gods.effect.effects;
 
 import com.otectus.runic_gods.effect.EffectType;
+import com.otectus.runic_gods.effect.EffectProfile;
 import com.otectus.runic_gods.effect.TierEffect;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 
 /**
  * VIREN - Sustainability
- * Ambient regeneration that scales with environmental harmony.
- * Stronger when in nature, weaker when in artificial structures.
+ * Fractional health-point healing at server tick cadence, independent of potion regeneration.
  */
 public class PassiveRegenEffect implements TierEffect {
+    public static final int INTERVAL_TICKS = 5;
+    public static final float MAX_HEAL_PER_SECOND = 20;
     private final float baseRegenRate;
     private final boolean scalesWithEnvironment;
     private final boolean requiresSatiation;
     private final String effectId;
 
     public PassiveRegenEffect(float baseRegenRate, boolean scalesWithEnvironment, boolean requiresSatiation) {
-        this.baseRegenRate = baseRegenRate;
+        // Direct API callers get the same bounded behavior as parsed definitions.
+        this.baseRegenRate = Float.isFinite(baseRegenRate) ? Math.max(0, Math.min(MAX_HEAL_PER_SECOND, baseRegenRate)) : 0;
         this.scalesWithEnvironment = scalesWithEnvironment;
         this.requiresSatiation = requiresSatiation;
         this.effectId = "passive_regen_" + baseRegenRate;
@@ -26,28 +27,18 @@ public class PassiveRegenEffect implements TierEffect {
 
     @Override
     public EffectType getType() {
+        // Keep the public classification compatible; no MobEffectInstance is granted anymore.
         return EffectType.POTION_EFFECT;
     }
 
     @Override
     public void apply(ServerPlayer player) {
-        // Apply regeneration effect
-        int amplifier = calculateAmplifier(player);
-        if (amplifier >= 0) {
-            player.addEffect(new MobEffectInstance(
-                    MobEffects.REGENERATION,
-                    MobEffectInstance.INFINITE_DURATION,
-                    amplifier,
-                    true,
-                    false,
-                    true
-            ));
-        }
+        // The active profile is the authority. Applying/recomputing it never grants an immediate heal.
     }
 
     @Override
     public void remove(ServerPlayer player) {
-        player.removeEffect(MobEffects.REGENERATION);
+        // No stored timer, potion claim, or accumulated catch-up healing to remove.
     }
 
     @Override
@@ -55,26 +46,27 @@ public class PassiveRegenEffect implements TierEffect {
         return effectId;
     }
 
-    private int calculateAmplifier(ServerPlayer player) {
-        if (requiresSatiation && player.getFoodData().getFoodLevel() < 18) {
-            return -1; // No regen if not well-fed
-        }
-
-        int baseAmplifier = (int) (baseRegenRate - 1);
-
-        if (scalesWithEnvironment) {
-            // Check if player is in natural environment
-            if (isInNature(player)) {
-                baseAmplifier += 1;
-            }
-        }
-
-        return Math.max(0, baseAmplifier);
+    /** Health points, not hearts or vanilla regeneration amplifier levels. */
+    public float healingForTicks(int elapsedTicks, int foodLevel, boolean openSky) {
+        if (requiresSatiation && foodLevel < 18) return 0;
+        float rate = baseRegenRate * (scalesWithEnvironment && openSky ? 2 : 1);
+        return Math.min(MAX_HEAL_PER_SECOND, rate) * Math.max(0, Math.min(20, elapsedTicks)) / 20f;
     }
 
-    private boolean isInNature(ServerPlayer player) {
-        // Check if player can see sky and is on natural blocks
-        return player.level().canSeeSky(player.blockPosition());
+    /** Called only from the authoritative five-tick player cadence; conditions are sampled once per pass. */
+    public static void healFromProfile(ServerPlayer player, EffectProfile profile) {
+        if (!player.isAlive() || player.isSpectator() || player.getHealth() >= player.getMaxHealth()) return;
+        int food = player.getFoodData().getFoodLevel();
+        Boolean openSky = null;
+        float amount = 0;
+        for (TierEffect effect : profile.getActiveEffects()) {
+            if (!(effect instanceof PassiveRegenEffect regen)) continue;
+            if (regen.scalesWithEnvironment && openSky == null) openSky = player.level().canSeeSky(player.blockPosition());
+            amount += regen.healingForTicks(INTERVAL_TICKS, food, Boolean.TRUE.equals(openSky));
+            if (amount >= MAX_HEAL_PER_SECOND * INTERVAL_TICKS / 20f) break;
+        }
+        // Explicit always_on entries may add rates, but never exceed the aggregate safety cap.
+        if (amount > 0) player.heal(Math.min(amount, MAX_HEAL_PER_SECOND * INTERVAL_TICKS / 20f));
     }
 
     public float getBaseRegenRate() {

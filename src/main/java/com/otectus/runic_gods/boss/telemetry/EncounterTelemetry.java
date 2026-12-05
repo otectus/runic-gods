@@ -113,6 +113,38 @@ public class EncounterTelemetry {
                 Integer.toString(leashResets),
                 outcome);
 
+        // Off the tick thread, and bounded: a slow disk can delay the file, never the server.
+        if (PENDING_WRITES.incrementAndGet() > MAX_PENDING_WRITES) {
+            PENDING_WRITES.decrementAndGet();
+            if (DROP_WARNED.compareAndSet(false, true)) {
+                RunicGodsMod.LOGGER.warn("Encounter telemetry is falling behind; dropping rows until it catches up");
+            }
+            return;
+        }
+        net.minecraft.Util.ioPool().execute(() -> {
+            try {
+                append(row);
+            } finally {
+                PENDING_WRITES.decrementAndGet();
+            }
+        });
+    }
+
+    private static final int MAX_PENDING_WRITES = 64;
+    private static final java.util.concurrent.atomic.AtomicInteger PENDING_WRITES = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.atomic.AtomicBoolean DROP_WARNED = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Test seam: waits until every queued row is on disk, at most {@code timeoutMs}. */
+    public static boolean awaitWrites(long timeoutMs) {
+        long deadline = System.currentTimeMillis() + timeoutMs;
+        while (PENDING_WRITES.get() > 0 && System.currentTimeMillis() < deadline) {
+            Thread.onSpinWait();
+        }
+        return PENDING_WRITES.get() == 0;
+    }
+
+    /** One file, appended by one writer at a time. */
+    private static synchronized void append(String row) {
         try {
             Path path = csvPath();
             Files.createDirectories(path.getParent());

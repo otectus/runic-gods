@@ -7,8 +7,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Handles server tick events for the rivalry system.
- * Runs pressure calculations and event scheduling periodically.
+ * Drives the LEGACY rivalry scheduler: every five minutes, the 0.2
+ * follower-count pressure census and its events. Runs only when
+ * {@link RivalryService#legacy()}; OFF and CONTESTS cost nothing here.
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class RivalryTickHandler {
@@ -19,7 +20,8 @@ public class RivalryTickHandler {
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
+        // Outside LEGACY nothing is scheduled at all: no counter, no pressure census, no events.
+        if (event.phase != TickEvent.Phase.END || !RivalryService.legacy()) {
             return;
         }
 

@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "date": "2026-09-06",
+  "prompt_set": "art/weapons/PROMPTS.md",
+  "conversion": "tools/import_weapon_art.ps1",
+  "assets": {
+    "item/chrono_rapier.png": {
+      "source": "art/weapons/chrono_rapier.png",
+      "source_sha256": "ea5e417587a33b0e4a5b83796da76f3f363fb4022838b09dab402b2f4b08a269",
+      "sha256": "de0158700e49513d152872dabd707eb6a634c308cc6bfb53e868c4806caf8e93",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/entropy_blade.png": {
+      "source": "art/weapons/entropy_blade.png",
+      "source_sha256": "1ee3b928ceaf27baf432a51781d87f8c7b1c2f7b194592811c6e39b84744929c",
+      "sha256": "0c63ebf21817d8da7ccc856fa6e53fbb788b9553547c0b01fc9991e6cae31d21",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
+    "item/gavel_of_order.png": {
+      "source": "art/weapons/gavel_of_order.png",
+      "source_sha256": "305f4fa4ea437e662258638de85299baa7d83ef6a07a7b4a260557eeb95e5c0b",
+      "sha256": "229cc90a7555154162dd35c5e3508fe089a926969f04ff3c6e6373e41711227c",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/lifewood_bow.png": {
+      "source": "art/weapons/lifewood_bow.png",
+      "source_sha256": "8aff43756f1ed7ff1da928839188babf9ddb3d0f877e1fb627111d534e5351b2",
+      "sha256": "07cd692453ba0a6f19465bcf362aa325cac5aed73be043a91a488b2515c02290",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
+    "item/lifewood_crossbow.png": {
+      "source": "art/weapons/lifewood_crossbow.png",
+      "source_sha256": "3e1486c5cd56351b2a60eb7dda9d2c1d4c8a55e6ad175e8165aac156f7a46083",
+      "sha256": "d59899c6f1415ab5480db572d33cd2ce797dd74ce8c9ac1d0a47b9c3622b554c",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/soul_scythe.png": {
+      "source": "art/weapons/soul_scythe.png",
+      "source_sha256": "9c47bcde238880368961d4740dcbe99ba9dd8a06b28604f74f5d7f77a4176cde",
+      "sha256": "3e140f61884f63353b2ffffeb4e1f68285dad36f3677f19f49bb510f9dda3c46",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
+    "item/staff_of_the_veil.png": {
+      "source": "art/weapons/staff_of_the_veil.png",
+      "source_sha256": "aa909f9f69f3925dc61ae628bcd3b82ed4bd2d49775aab0581b864a7726787f7",
+      "sha256": "1a76371b47a019fbdc8c789bd4da87503035828bf0aef522794b683e06635732",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
+    "item/warblade_of_khelr.png": {
+      "source": "art/weapons/warblade_of_khelr.png",
+      "source_sha256": "f61cbf616aba1a4eae680d3333a25992a586bcce9d8cb067f4aee4875ac02ffd",
+      "sha256": "d50749d8ec042ad43ab6a9732a1b09579ac263c7b608b703634a5c75aac28f8b",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/worldshaper_hammer.png": {
+      "source": "art/weapons/worldshaper_hammer.png",
+      "source_sha256": "825483a683b347f5f95c268497e5c11269c1994607a7f457eda8ffd60f43866a",
+      "sha256": "4a28d4e5b9bb01656f54385d8b8e2249dd4d14cd545b1474075befec924c538d",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/lifewood_crossbow_loaded.png": {
+      "source": "art/weapons/lifewood_crossbow_loaded.png",
+      "source_sha256": "7ffceb9ad9071a10d1dc29f99a694202a18249c115e7773a8c1d07c08e0c34dc",
+      "sha256": "2882e27696fb1b0655b89a7aaa2589c50e21193dbceb3dd9a7ecc6a47c311c7d",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/lifewood_bow_drawn.png": {
+      "source": "art/weapons/lifewood_bow_drawn.png",
+      "source_sha256": "c16974646a981e4c37b41447813f6c0542b23c3b978a6f1fa9a718e44622b2f3",
+      "sha256": "3b8641f007275d3ee7d7b6b6e4b353035384488ddead647d3a81b6c204832f81",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
+    "block/soul_candle.png": {
+      "source": "art/blocks/soul_candle.png",
+      "source_sha256": "754cece88653b127e502e80a2e9649642f721bd6fb041a2245731ffc0aac67e7",
+      "sha256": "d69c13d25e831c89d286421121dc366984836050819f4f5bf319efc6fa756c56",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/healing_bloom.png": {
+      "source": "art/blocks/healing_bloom.png",
+      "source_sha256": "e6a849648eedebf63e0368f2c9e34beb3ab89a441732dc583dede3b4593e12a4",
+      "sha256": "d66bbda78def8f9554264760e64feb239800b1d987b6292b3edf4d5a7a600779",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/construct_anchor.png": {
+      "source": "art/blocks/construct_anchor.png",
+      "source_sha256": "d4223a91bce56b372f0b15d24268ac588c0f0167fed4ca2134a2a3d4e61ce4b8",
+      "sha256": "10f34115533bf49488da7749e9aec244e1b15fe6ac4795fcb607e3828a72e908",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/ruined_idol.png": {
+      "source": "art/blocks/ruined_idol.png",
+      "source_sha256": "b12e3cc34abb841a356c1b382de2948b30249a90ffc8df42f623d73b75b2085c",
+      "sha256": "db862d126665641331425a303fb46d2bae5ca3872024f3425dbe0c76715cc74c",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/lifewood_roots.png": {
+      "source": "art/blocks/lifewood_roots.png",
+      "source_sha256": "008520397381e62376c7b578505222bf5ee8d99c3bc93327189316262eb64456",
+      "sha256": "c2e9eecd0a6a99578d3dd4effaad1af5faa56e48166be5e4155d99ff4637e8f9",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/monument.png": {
+      "source": "art/blocks/monument.png",
+      "source_sha256": "20b0053bd9239c4ba390f3b80ce4b83de53553035c2f3f7f1bf5a7a22a19b978",
+      "sha256": "2f74334259487236d15a65b7d1cffd22020c4af2d385d7ad2c244b393df2679f",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    }
+  },
+  "remaining_assets": {
+    "block/monument_front_aurex.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_chronyx.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_khelr.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_meridian.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_mortyss.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_none.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_nyxara.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_other.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_umbriel.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/monument_front_viren.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_aurex.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_aurex_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_chronyx.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_chronyx_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_default.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_default_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_khelr.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_khelr_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_meridian.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_meridian_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_mortyss.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_mortyss_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_nyxara.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_nyxara_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_umbriel.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_umbriel_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_viren.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/boss_viren_glowing.png": {
+      "status": "existing-procedural-boss-art",
+      "refined_in_this_pass": false
+    },
+    "entity/eye_glow.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "entity/shield_bubble.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "gui/codex.png": {
+      "status": "procedural-0.3.0",
+      "refined_in_this_pass": false
+    },
+    "item/arcane_prism.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/challenge_token.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/challenge_token_glyph.png": {
+      "status": "procedural-0.3.0",
+      "refined_in_this_pass": false
+    },
+    "item/chaos_die.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/civic_seal.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/constantan_heavy_crossbow_loaded.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/constantan_heavy_crossbow_pulling_0.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/constantan_heavy_crossbow_pulling_1.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/constantan_heavy_crossbow_pulling_2.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/constantan_heavy_crossbow_standby.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/death_bell.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/deity_sigil.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/deity_sigil_blank.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/divine_codex.png": {
+      "status": "procedural-0.3.0",
+      "refined_in_this_pass": false
+    },
+    "item/forge_compass.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_bow_pulling_0.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_bow_pulling_1.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_crossbow_firework.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_crossbow_pulling_0.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_crossbow_pulling_1.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/lifewood_crossbow_pulling_2.png": {
+      "status": "derived-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/aurex.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/chronyx.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/khelr.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/meridian.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/mortyss.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/nyxara.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/other.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/umbriel.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/patron/viren.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/rune.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/rune_blank.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/runic_fragment.png": {
+      "status": "legacy-unreviewed",
+      "refined_in_this_pass": false
+    },
+    "item/temporal_dial.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/verdant_seed.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "item/war_horn_shard.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "mob_effect/death_mark.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/divine_aura.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/divine_rune.png": {
+      "status": "development-placeholder",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_aurex.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_chronyx.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_khelr.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_meridian.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_mortyss.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_nyxara.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_umbriel.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "particle/glyph_viren.png": {
+      "status": "finished-procedural",
+      "refined_in_this_pass": false
+    }
+  }
+}

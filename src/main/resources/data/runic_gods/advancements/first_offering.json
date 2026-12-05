@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:bound",
+  "display": {
+    "icon": {
+      "item": "minecraft:gold_ingot"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.first_offering.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.first_offering.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "offering"
+      }
+    }
+  }
+}

@@ -1,9 +1,25 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "timed_objectives_only",
-  "type": "action_rule",
+  "type": "item_rule",
   "rules": {
-    "requires_timer": true,
-    "min_seconds": 30
+    "accept_tags": [
+      "runic_gods:offerings/common"
+    ],
+    "accept_items": [
+      "minecraft:clock",
+      "minecraft:amethyst_shard",
+      "minecraft:amethyst_block",
+      "minecraft:redstone",
+      "minecraft:copper_ingot"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.5,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

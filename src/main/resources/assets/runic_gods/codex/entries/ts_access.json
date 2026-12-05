@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 100,
+  "icon": "minecraft:iron_door",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_access.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:monument_access"
+  ]
+}

@@ -26,12 +26,12 @@ public class DurabilityMultiplierEffect implements TierEffect, EffectProfile.Mul
 
     @Override
     public void apply(ServerPlayer player) {
-        // Effect is applied via event hooks, not directly
+        // ItemStackDurabilityMixin reads the cached profile at the vanilla damage boundary.
     }
 
     @Override
     public void remove(ServerPlayer player) {
-        // Nothing to remove - event-based
+        // Removing the cached profile immediately removes protection.
     }
 
     @Override

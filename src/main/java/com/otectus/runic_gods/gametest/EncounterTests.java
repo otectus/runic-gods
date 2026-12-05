@@ -166,6 +166,7 @@ public class EncounterTests {
             boss.setLastHurtByPlayer(target);
             boss.hurt(boss.damageSources().playerAttack(target), 1.0E6F);
             RunicGodsConfig.COMMON.telemetryCsvEnabled.set(false);
+            helper.assertTrue(EncounterTelemetry.awaitWrites(5000), "the telemetry row was never written");
 
             helper.assertTrue(Files.isRegularFile(csv), "no telemetry file at " + csv);
             List<String> lines = readLines(helper, csv);
@@ -184,7 +185,7 @@ public class EncounterTests {
     // --- helpers ---
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockSurvivalPlayer();
         player.setPos(boss.getX() + 6.0, boss.getY(), boss.getZ());
         return player;
     }

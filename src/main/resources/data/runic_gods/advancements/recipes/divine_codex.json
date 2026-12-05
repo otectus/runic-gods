@@ -1,0 +1,22 @@
+{
+  "parent": "runic_gods:root",
+  "criteria": {
+    "book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:book"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "runic_gods:divine_codex"
+    ]
+  }
+}

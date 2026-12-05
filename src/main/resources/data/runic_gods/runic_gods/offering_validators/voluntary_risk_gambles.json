@@ -1,9 +1,24 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "voluntary_risk_gambles",
-  "type": "action_rule",
+  "type": "item_rule",
   "rules": {
-    "requires_risk": true,
-    "allow_items": ["#runic_gods:offerings/rare"]
+    "accept_tags": [
+      "runic_gods:offerings/rare"
+    ],
+    "accept_items": [
+      "minecraft:ender_pearl",
+      "minecraft:gunpowder",
+      "minecraft:tnt",
+      "minecraft:chorus_fruit"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.6,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

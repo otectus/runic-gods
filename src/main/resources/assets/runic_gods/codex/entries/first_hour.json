@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:start",
+  "sort": 40,
+  "icon": "runic_gods:rune",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.first_hour.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.first_hour.2.title",
+      "text": "runic_gods.codex.entry.first_hour.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:runes",
+    "runic_gods:raising_a_monument",
+    "runic_gods:prayer",
+    "runic_gods:offerings"
+  ]
+}

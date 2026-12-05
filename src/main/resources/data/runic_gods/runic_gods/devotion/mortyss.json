@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "god": "runic_gods:mortyss",
+  "comment": "Death: lay the restless undead to rest, remember where you fell, recover what you lost.",
+  "objectives": [
+    {
+      "id": "lay_to_rest",
+      "type": "distinct_kills",
+      "category": "rest",
+      "favor": 1.5,
+      "goal": 8,
+      "cooldown": "15m",
+      "window": "2h",
+      "params": {
+        "mob_type": "undead",
+        "per_type_cap": 3
+      }
+    },
+    {
+      "id": "remembrance",
+      "type": "memorial",
+      "category": "memory",
+      "favor": 2.0,
+      "goal": 1,
+      "cooldown": "1h",
+      "window": "30d",
+      "params": {
+        "radius": 4
+      }
+    },
+    {
+      "id": "reclaim",
+      "type": "recover_belongings",
+      "category": "recovery",
+      "favor": 2.0,
+      "goal": 1,
+      "cooldown": "30m",
+      "requires": "inventory_drops",
+      "params": {
+        "fraction": 0.5,
+        "within": "10m"
+      },
+      "fallback": {
+        "id": "night_vigil",
+        "type": "distinct_kills",
+        "category": "vigil",
+        "favor": 2.0,
+        "goal": 5,
+        "cooldown": "30m",
+        "window": "2h",
+        "params": {
+          "mob_type": "undead",
+          "condition": "night",
+          "per_type_cap": 2
+        }
+      }
+    }
+  ],
+  "vow": {
+    "id": "still_heart",
+    "type": "no_death",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

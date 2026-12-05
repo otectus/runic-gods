@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:bound",
+  "display": {
+    "icon": {
+      "item": "runic_gods:runic_fragment"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.departed.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.departed.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "departed"
+      }
+    }
+  }
+}

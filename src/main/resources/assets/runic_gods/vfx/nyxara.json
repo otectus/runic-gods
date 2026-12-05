@@ -1,0 +1,125 @@
+{
+  "pattern": "arcane",
+  "color": "#AA8ADC",
+  "accent": "#E5BDEE",
+  "particle_count": 16,
+  "lifetime_ticks": 24,
+  "scale": 0.12,
+  "opacity": 0.5,
+  "overrides": {
+    "event:idle": {
+      "particle_count": 3,
+      "opacity": 0.3,
+      "scale": 0.075,
+      "lifetime_ticks": 28
+    },
+    "event:monument": {
+      "particle_count": 3,
+      "opacity": 0.3,
+      "scale": 0.07,
+      "lifetime_ticks": 30
+    },
+    "event:telegraph": {
+      "particle_count": 8,
+      "opacity": 0.35,
+      "scale": 0.065,
+      "lifetime_ticks": 12
+    },
+    "event:hazard": {
+      "particle_count": 6,
+      "opacity": 0.3,
+      "scale": 0.065,
+      "lifetime_ticks": 16
+    },
+    "event:manifest": {
+      "particle_count": 12,
+      "scale": 0.14,
+      "lifetime_ticks": 30
+    },
+    "event:defeat": {
+      "particle_count": 30,
+      "scale": 0.16,
+      "lifetime_ticks": 32,
+      "opacity": 0.45
+    },
+    "event:prayer": {
+      "particle_count": 8,
+      "opacity": 0.35,
+      "lifetime_ticks": 28
+    },
+    "event:weapon": {
+      "particle_count": 18,
+      "scale": 0.11,
+      "lifetime_ticks": 16
+    },
+    "event:hurt": {
+      "particle_count": 5,
+      "scale": 0.06,
+      "lifetime_ticks": 10
+    },
+    "state:enraged": {
+      "particle_count": 20,
+      "scale": 0.13,
+      "lifetime_ticks": 20
+    },
+    "state:enraged/event:idle": {
+      "particle_count": 4,
+      "scale": 0.09,
+      "lifetime_ticks": 24
+    },
+    "ability:scar": {
+      "particle_count": 3,
+      "lifetime_ticks": 20,
+      "scale": 0.055,
+      "opacity": 0.2
+    },
+    "ability:latent_curse": {
+      "particle_count": 3,
+      "lifetime_ticks": 20,
+      "scale": 0.06,
+      "opacity": 0.25
+    },
+    "event:interrupt": {
+      "particle_count": 4,
+      "lifetime_ticks": 10,
+      "scale": 0.065,
+      "opacity": 0.35
+    },
+    "event:impact": {
+      "particle_count": 12,
+      "scale": 0.08,
+      "lifetime_ticks": 16,
+      "opacity": 0.55
+    },
+    "event:attack": {
+      "particle_count": 14,
+      "scale": 0.08,
+      "lifetime_ticks": 14,
+      "opacity": 0.5
+    },
+    "event:phase": {
+      "particle_count": 30,
+      "scale": 0.14,
+      "lifetime_ticks": 28,
+      "opacity": 0.5
+    },
+    "event:enrage": {
+      "particle_count": 30,
+      "scale": 0.15,
+      "lifetime_ticks": 28,
+      "opacity": 0.55
+    },
+    "ability:weapon/staff_of_the_veil": {
+      "particle_count": 10,
+      "scale": 0.08,
+      "lifetime_ticks": 12,
+      "opacity": 0.5
+    },
+    "ability:weapon/staff_of_the_veil/event:impact": {
+      "particle_count": 10,
+      "scale": 0.11,
+      "lifetime_ticks": 14,
+      "opacity": 0.6
+    }
+  }
+}

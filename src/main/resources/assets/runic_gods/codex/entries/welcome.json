@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:start",
+  "sort": 10,
+  "icon": "runic_gods:divine_codex",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.welcome.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.welcome.2.title",
+      "text": "runic_gods.codex.entry.welcome.2"
+    },
+    {
+      "type": "crafting",
+      "recipe": "runic_gods:divine_codex",
+      "text": "runic_gods.codex.entry.welcome.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:the_path",
+    "runic_gods:first_hour",
+    "runic_gods:world_rules"
+  ]
+}

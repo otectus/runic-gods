@@ -3,13 +3,16 @@ package com.otectus.runic_gods.apostasy;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
+import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.ApostasyDefinition;
 import com.otectus.runic_gods.data.GodDefinition;
-import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.effect.OwnedEffectLedger;
 import com.otectus.runic_gods.network.DivineVfxPacket;
 import com.otectus.runic_gods.network.ModNetwork;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.otectus.runic_gods.worship.FaithPolicy;
+import com.otectus.runic_gods.worship.WorshipCause;
+import com.otectus.runic_gods.worship.WorshipRequest;
+import com.otectus.runic_gods.worship.WorshipService;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -18,14 +21,41 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
-import org.joml.Vector3f;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manages the latent curse applied after apostasy.
- * Curses are temporary debuffs that last for a configurable duration.
+ *
+ * The curse a player suffers is {@link #effectiveCurse}: the god's authored
+ * curse under Classic, a softened copy under Adventurer that cannot kill - no
+ * Wither, Poison or Harm, no Nausea, Hunger at its lowest, nothing above level
+ * II, at most 15% extra damage taken. A respawn opens a short grace in either
+ * profile, so a curse can never take the same life twice in a row. Only
+ * effects the curse itself applied (its {@link OwnedEffectLedger} leases) are
+ * ever removed.
  */
+@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class LatentCurseManager {
+
+    static final float ADVENTURER_DAMAGE_CAP = 1.15f;
+    static final float ADVENTURER_HUNGER_CAP = 1.2f;
+    private static final int LEASE_TICKS = 800;
+
+    /** Players in their respawn grace, by the overworld game time it ends. */
+    private static final Map<UUID, Long> GRACE = new ConcurrentHashMap<>();
 
     /**
      * Apply a latent curse to a player based on their abandoned god.
@@ -38,13 +68,14 @@ public class LatentCurseManager {
 
         ApostasyDefinition.CurseDefinition curse = apostasy.latentCurse();
 
-        // Set curse end time
-        long curseEnd = System.currentTimeMillis() + curse.getDurationMs();
-        data.setLatentCurseEndMs(curseEnd);
+        // The curse runs on the profile's clock: a short stretch of play under
+        // Adventurer, the god's own hours of real time under Classic.
+        com.otectus.runic_gods.worship.FaithClock.startCurse(data, FaithPolicy.current(),
+                curse.getDurationMs(), System.currentTimeMillis());
         data.setLastAbandonedGodId(abandonedGod != null ? abandonedGod.id().toString() : null);
 
         // Apply initial curse effects
-        applyEffects(player, curse);
+        applyEffects(player, effectiveCurse(curse, FaithPolicy.current().classicDepartures()));
 
         player.sendSystemMessage(Component.translatable(curse.curseMessageKey()));
 
@@ -52,6 +83,51 @@ public class LatentCurseManager {
                 player.getName().getString(),
                 abandonedGod != null ? abandonedGod.id() : "unknown",
                 curse.durationHours());
+    }
+
+    /**
+     * The curse as it applies under the running profile. Classic is the god's
+     * authored curse; Adventurer keeps its character and drops what could kill
+     * or sicken: Wither becomes Weakness, Poison becomes Slowness, Harm and
+     * Nausea go, Hunger stays at level I and nothing exceeds level II.
+     */
+    public static ApostasyDefinition.CurseDefinition effectiveCurse(ApostasyDefinition.CurseDefinition curse,
+                                                                     boolean classic) {
+        if (classic) {
+            return curse;
+        }
+        Map<String, Integer> softened = new LinkedHashMap<>();
+        for (ApostasyDefinition.CurseEffect effect : curse.effects()) {
+            ResourceLocation id = ResourceLocation.tryParse(effect.effectId());
+            if (id == null) {
+                continue;
+            }
+            String key = id.toString();
+            int amplifier = Math.max(0, effect.amplifier());
+            switch (key) {
+                case "minecraft:wither" -> { key = "minecraft:weakness"; amplifier = 0; }
+                case "minecraft:poison" -> { key = "minecraft:slowness"; amplifier = 0; }
+                case "minecraft:instant_damage", "minecraft:nausea" -> key = null;
+                case "minecraft:hunger" -> amplifier = 0;
+                default -> amplifier = Math.min(amplifier, 1);
+            }
+            if (key != null) {
+                softened.merge(key, amplifier, Math::max);
+            }
+        }
+        List<ApostasyDefinition.CurseEffect> effects = new ArrayList<>();
+        softened.forEach((id, amplifier) -> effects.add(new ApostasyDefinition.CurseEffect(id, amplifier)));
+        return new ApostasyDefinition.CurseDefinition(effects,
+                Math.min(curse.damageMultiplier(), ADVENTURER_DAMAGE_CAP),
+                Math.min(curse.hungerDrain(), ADVENTURER_HUNGER_CAP),
+                curse.durationHours(), curse.curseMessageKey());
+    }
+
+    /** The effective curse a player carries now: the abandoned god's, softened as the profile asks. */
+    public static ApostasyDefinition.CurseDefinition curseOf(PlayerDivinityData data) {
+        GodDefinition god = ApostasyTrialManager.resolve(data.getLastAbandonedGodId());
+        ApostasyDefinition apostasy = god != null ? god.apostasy() : ApostasyDefinition.defaultDefinition();
+        return effectiveCurse(apostasy.latentCurse(), FaithPolicy.current().classicDepartures());
     }
 
     /**
@@ -63,18 +139,25 @@ public class LatentCurseManager {
     }
 
     /**
+     * Whether the curse metadata is still on the player. This is deliberately
+     * not {@code hasLatentCurse()}: the deadline passing flips that to false,
+     * and the expiry work has to run after that, not before.
+     */
+    public static boolean hasCurseMetadata(PlayerDivinityData data) {
+        return data.hasCurseRecord();
+    }
+
+    /** Metadata present and the deadline behind us - the expiry transition is due. */
+    public static boolean isCurseExpired(PlayerDivinityData data, long nowMs) {
+        return hasCurseMetadata(data) && data.curseRemainingMs(nowMs) <= 0L;
+    }
+
+    /**
      * Get remaining curse duration in milliseconds.
      */
     public static long getRemainingCurseMs(ServerPlayer player) {
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        long curseEnd = data.getLatentCurseEndMs();
-
-        if (curseEnd <= 0) {
-            return 0;
-        }
-
-        long remaining = curseEnd - System.currentTimeMillis();
-        return Math.max(0, remaining);
+        return data.hasCurseRecord() ? data.curseRemainingMs(System.currentTimeMillis()) : 0L;
     }
 
     /**
@@ -84,29 +167,40 @@ public class LatentCurseManager {
         return (int) (getRemainingCurseMs(player) / 3600_000L);
     }
 
+    /** Whether the player is inside their post-respawn grace. */
+    public static boolean inGrace(ServerPlayer player) {
+        Long until = GRACE.get(player.getUUID());
+        if (until == null) {
+            return false;
+        }
+        if (player.getServer() == null || player.getServer().overworld().getGameTime() >= until) {
+            GRACE.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
     /**
-     * Tick curse effects for a player.
-     * Called every server tick while the curse is active.
+     * Tick curse effects for a player. Called once a second while the curse
+     * record is live and unexpired.
      */
     public static void tickCurseEffects(ServerPlayer player) {
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-        if (!data.hasLatentCurse()) {
+        if (!hasCurseMetadata(data) || isCurseExpired(data, System.currentTimeMillis())) {
+            return;
+        }
+        if (inGrace(player)) {
             return;
         }
 
         String abandonedGodId = data.getLastAbandonedGodId();
-        GodDefinition god = abandonedGodId != null ?
-                RunicGodsDataManager.getGods().get(new ResourceLocation(abandonedGodId)) : null;
+        GodDefinition god = ApostasyTrialManager.resolve(abandonedGodId);
+        ApostasyDefinition.CurseDefinition curse = curseOf(data);
 
-        ApostasyDefinition apostasy = god != null ?
-                god.apostasy() : ApostasyDefinition.defaultDefinition();
-
-        ApostasyDefinition.CurseDefinition curse = apostasy.latentCurse();
-
-        // Reapply effects if they're about to expire (every ~30 seconds)
-        // Effects are applied for 40 seconds (800 ticks) to ensure overlap
-        if (player.tickCount % 600 == 0) {
+        // Leases run 40 seconds and are renewed every 30, so they overlap.
+        if (player.tickCount % 600 == 0 || data.getOwnedEffectKeys().stream()
+                .noneMatch(key -> key.startsWith(OwnedEffectLedger.SOURCE_CURSE + "|"))) {
             applyEffects(player, curse);
         }
 
@@ -118,14 +212,10 @@ public class LatentCurseManager {
 
         // Curse visual feedback - dark wisps around player
         if (player.tickCount % 60 == 0 && player.level() instanceof ServerLevel serverLevel) {
-            DustParticleOptions curseWisp = new DustParticleOptions(
-                    new Vector3f(0.25f, 0.05f, 0.15f), 1.0f);
-            serverLevel.sendParticles(curseWisp,
-                    player.getX(), player.getY() + 0.5, player.getZ(),
-                    3, 0.3, 0.2, 0.3, 0.02);
-            serverLevel.sendParticles(ParticleTypes.SMOKE,
-                    player.getX(), player.getY() + 0.3, player.getZ(),
-                    1, 0.2, 0.1, 0.2, 0.01);
+            com.otectus.runic_gods.vfx.EncounterVfx.send(serverLevel, player.getId(), abandonedGodId,
+                    god == null ? "death" : god.divineDomain(), "latent_curse", "",
+                    com.otectus.runic_gods.vfx.VfxEvent.APOSTASY, com.otectus.runic_gods.vfx.VfxShape.POINT,
+                    player.position(), player.position(), .4, 24, false);
         }
 
         // Subtle ambient curse sound every ~10 seconds
@@ -139,6 +229,9 @@ public class LatentCurseManager {
      * Apply curse potion effects.
      */
     private static void applyEffects(ServerPlayer player, ApostasyDefinition.CurseDefinition curse) {
+        if (inGrace(player)) {
+            return;
+        }
         for (ApostasyDefinition.CurseEffect effect : curse.effects()) {
             ResourceLocation effectId = ResourceLocation.tryParse(effect.effectId());
             if (effectId == null) {
@@ -146,81 +239,48 @@ public class LatentCurseManager {
             }
 
             MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
-            if (mobEffect == null) {
+            if (mobEffect == null || !ForgeRegistries.MOB_EFFECTS.containsKey(effectId)) {
                 RunicGodsMod.LOGGER.warn("Unknown curse effect: {}", effect.effectId());
                 continue;
             }
 
-            // Apply for 40 seconds (800 ticks)
-            player.addEffect(new MobEffectInstance(
-                    mobEffect,
-                    800,
-                    effect.amplifier(),
-                    true,
-                    true,
-                    true
-            ));
+            OwnedEffectLedger.apply(player, OwnedEffectLedger.SOURCE_CURSE, new MobEffectInstance(
+                    mobEffect, LEASE_TICKS, effect.amplifier(), true, true, true));
         }
     }
 
     /**
-     * Clear the latent curse from a player.
+     * Clear the latent curse from a player (operator command).
      */
     public static void clearCurse(ServerPlayer player) {
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-
-        String abandonedGodId = data.getLastAbandonedGodId();
-        GodDefinition god = abandonedGodId != null ?
-                RunicGodsDataManager.getGods().get(new ResourceLocation(abandonedGodId)) : null;
-
-        ApostasyDefinition apostasy = god != null ?
-                god.apostasy() : ApostasyDefinition.defaultDefinition();
-
-        // Remove curse effects
-        for (ApostasyDefinition.CurseEffect effect : apostasy.latentCurse().effects()) {
-            ResourceLocation effectId = ResourceLocation.tryParse(effect.effectId());
-            if (effectId != null) {
-                MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
-                if (mobEffect != null) {
-                    player.removeEffect(mobEffect);
-                }
-            }
-        }
-
-        data.setLatentCurseEndMs(0L);
-        data.setLastAbandonedGodId(null);
-
+        endCurse(player, WorshipCause.ADMIN_COMMAND);
         player.sendSystemMessage(Component.translatable("runic_gods.curse.cleared"));
-
         RunicGodsMod.LOGGER.info("Cleared latent curse from player {}", player.getName().getString());
     }
 
+    /** Ends the curse now: its own effects go, its record is cleared through the transaction. */
+    public static void endCurse(ServerPlayer player, WorshipCause cause) {
+        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
+        removeCurseEffects(player, data);
+        WorshipService.submit(WorshipRequest.clearCurse(player, cause));
+    }
+
     /**
-     * Handle curse expiration.
+     * Handle curse expiration. Runs once: the transaction clears the metadata
+     * the caller tested for, and the cleared metadata is what persists, so a
+     * restart cannot replay the expiry.
      */
     public static void onCurseExpired(ServerPlayer player) {
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-
-        // Clear curse effects
-        String abandonedGodId = data.getLastAbandonedGodId();
-        GodDefinition god = abandonedGodId != null ?
-                RunicGodsDataManager.getGods().get(new ResourceLocation(abandonedGodId)) : null;
-
-        ApostasyDefinition apostasy = god != null ?
-                god.apostasy() : ApostasyDefinition.defaultDefinition();
-
-        for (ApostasyDefinition.CurseEffect effect : apostasy.latentCurse().effects()) {
-            ResourceLocation effectId = ResourceLocation.tryParse(effect.effectId());
-            if (effectId != null) {
-                MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
-                if (mobEffect != null) {
-                    player.removeEffect(mobEffect);
-                }
-            }
+        if (!hasCurseMetadata(data)) {
+            return;
         }
 
-        data.setLatentCurseEndMs(0L);
-        data.setLastAbandonedGodId(null);
+        removeCurseEffects(player, data);
+
+        // The transaction clears the metadata and posts CurseExpiredEvent, which
+        // needs the abandoned god id it is about to drop.
+        WorshipService.submit(WorshipRequest.clearCurse(player, WorshipCause.CURSE_EXPIRY));
 
         player.sendSystemMessage(Component.translatable("runic_gods.curse.expired"));
 
@@ -233,23 +293,79 @@ public class LatentCurseManager {
         RunicGodsMod.LOGGER.info("Latent curse expired for player {}", player.getName().getString());
     }
 
+    /** Drops the curse's own potion effects, and nothing else the player carries. */
+    private static void removeCurseEffects(ServerPlayer player, PlayerDivinityData data) {
+        GodDefinition god = ApostasyTrialManager.resolve(data.getLastAbandonedGodId());
+        ApostasyDefinition apostasy = god != null ? god.apostasy() : ApostasyDefinition.defaultDefinition();
+
+        for (ApostasyDefinition.CurseEffect effect : apostasy.latentCurse().effects()) {
+            ResourceLocation effectId = ResourceLocation.tryParse(effect.effectId());
+            if (effectId != null) {
+                MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
+                if (mobEffect != null) {
+                    OwnedEffectLedger.release(player, OwnedEffectLedger.SOURCE_CURSE, mobEffect);
+                }
+            }
+        }
+        // Anything the curse applied under an older definition, or softened, is ours too.
+        OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_CURSE);
+    }
+
     /**
-     * Get the damage multiplier from the curse.
-     * Called from combat event handlers.
+     * The extra damage a cursed player takes: the effective curse's multiplier,
+     * and none while in the respawn grace.
      */
     public static float getDamageMultiplier(ServerPlayer player) {
-        if (!hasCurse(player)) {
+        if (!hasCurse(player) || inGrace(player)) {
             return 1.0f;
         }
+        float multiplier = curseOf(PlayerDivinityCapability.getOrCreate(player)).damageMultiplier();
+        return Float.isFinite(multiplier) ? Math.max(1.0f, Math.min(multiplier, 3.0f)) : 1.0f;
+    }
 
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        String abandonedGodId = data.getLastAbandonedGodId();
-        GodDefinition god = abandonedGodId != null ?
-                RunicGodsDataManager.getGods().get(new ResourceLocation(abandonedGodId)) : null;
+    /** The multiplier was authored for every god in 0.2 and read by nothing; it applies here. */
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
+            float multiplier = getDamageMultiplier(player);
+            if (multiplier > 1.0f) {
+                event.setAmount(event.getAmount() * multiplier);
+            }
+        }
+    }
 
-        ApostasyDefinition apostasy = god != null ?
-                god.apostasy() : ApostasyDefinition.defaultDefinition();
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.isEndConquered() || player.getServer() == null) {
+            return;
+        }
+        int seconds = graceSeconds();
+        if (seconds > 0 && hasCurse(player)) {
+            GRACE.put(player.getUUID(), player.getServer().overworld().getGameTime() + seconds * 20L);
+            OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_CURSE);
+            player.sendSystemMessage(Component.translatable("runic_gods.curse.grace", seconds));
+        }
+    }
 
-        return apostasy.latentCurse().damageMultiplier();
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        GRACE.remove(event.getEntity().getUUID());
+    }
+
+    /** Test seam: opens or closes a grace directly. */
+    public static void setGrace(ServerPlayer player, @Nullable Long untilGameTime) {
+        if (untilGameTime == null) {
+            GRACE.remove(player.getUUID());
+        } else {
+            GRACE.put(player.getUUID(), untilGameTime);
+        }
+    }
+
+    private static int graceSeconds() {
+        try {
+            return RunicGodsConfig.SERVER.curseRespawnGraceSeconds.get();
+        } catch (RuntimeException e) {
+            return 60;
+        }
     }
 }

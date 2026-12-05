@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rituals",
+  "sort": 20,
+  "icon": "minecraft:amethyst_shard",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ritual_rules.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.ritual_rules.2.title",
+      "text": "runic_gods.codex.entry.ritual_rules.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.ritual_rules.3.title",
+      "text": "runic_gods.codex.entry.ritual_rules.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:performing_rituals",
+    "runic_gods:monument_access",
+    "runic_gods:ts_ritual"
+  ]
+}

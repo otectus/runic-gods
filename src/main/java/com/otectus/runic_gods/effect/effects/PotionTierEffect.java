@@ -1,12 +1,12 @@
 package com.otectus.runic_gods.effect.effects;
 
 import com.otectus.runic_gods.effect.EffectType;
+import com.otectus.runic_gods.effect.OwnedEffectLedger;
 import com.otectus.runic_gods.effect.TierEffect;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
 
-public class PotionTierEffect implements TierEffect {
+public class PotionTierEffect implements TierEffect, TierEffect.Leased {
     private final MobEffect effect;
     private final int amplifier;
     private final String effectId;
@@ -22,22 +22,15 @@ public class PotionTierEffect implements TierEffect {
         return EffectType.POTION_EFFECT;
     }
 
+    /** Leased, hidden particles, icon shown; renewed by the profile while it holds. */
     @Override
     public void apply(ServerPlayer player) {
-        // Apply infinite duration effect (hidden, no particles)
-        player.addEffect(new MobEffectInstance(
-                effect,
-                MobEffectInstance.INFINITE_DURATION,
-                amplifier,
-                true,  // ambient
-                false, // visible
-                true   // show icon
-        ));
+        OwnedEffectLedger.applyLease(player, OwnedEffectLedger.SOURCE_TIER, effect, amplifier, true, false);
     }
 
     @Override
     public void remove(ServerPlayer player) {
-        player.removeEffect(effect);
+        OwnedEffectLedger.releaseLease(player, OwnedEffectLedger.SOURCE_TIER, effect, amplifier);
     }
 
     @Override

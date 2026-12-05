@@ -4,12 +4,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * The scratch space an ability profile keeps across ticks. The profiles are
@@ -51,12 +54,18 @@ public class EncounterMemory {
     private static final String LONGS_KEY = "Longs";
     private static final String TEMP_BLOCKS_KEY = "TempBlocks";
     private static final String CANDLES_KEY = "Candles";
+    private static final String DIMENSION_KEY = "Dimension";
+    private static final String SUMMONS_KEY = "Summons";
+    private static final String SUMMON_ID_KEY = "Id";
 
     private final Map<String, Integer> ints = new HashMap<>();
     private final Map<String, Long> longs = new HashMap<>();
     private final List<BlockPos> tempBlocks = new ArrayList<>();
     private final List<BlockPos> candlePositions = new ArrayList<>();
+    private final List<UUID> summons = new ArrayList<>();
+    private final List<UUID> hazards = new ArrayList<>();
     private final Map<String, List<TimedMark>> marks = new HashMap<>();
+    private String dimension = "";
 
     /**
      * A point the fight is holding on to until a deadline: an echo waiting to
@@ -100,13 +109,13 @@ public class EncounterMemory {
     }
 
     public void putInt(String key, int value) {
-        ints.put(key, value);
+        if (key.length() <= 128 && (ints.size() < 256 || ints.containsKey(key))) ints.put(key, value);
     }
 
     /** Adds {@code delta} to a counter and returns the new value. */
     public int addInt(String key, int delta) {
-        int updated = getInt(key) + delta;
-        ints.put(key, updated);
+        int updated = (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, (long) getInt(key) + delta));
+        putInt(key, updated);
         return updated;
     }
 
@@ -115,7 +124,7 @@ public class EncounterMemory {
     }
 
     public void putLong(String key, long value) {
-        longs.put(key, value);
+        if (key.length() <= 128 && (longs.size() < 256 || longs.containsKey(key))) longs.put(key, value);
     }
 
     /** The live marks filed under {@code key}; created empty on first use. */
@@ -123,10 +132,34 @@ public class EncounterMemory {
         return marks.computeIfAbsent(key, k -> new ArrayList<>());
     }
 
+    /** Timed visuals are not resumable without replaying their anticipation. */
+    public void clearTimedMarks() { marks.clear(); }
+
     /** Every block this fight has raised and has still to clean up. */
     public List<BlockPos> tempBlocks() {
         return tempBlocks;
     }
+
+    /**
+     * Files a raised block against the dimension it stands in, so the sweep
+     * after a reload can never take a block out of the wrong level.
+     */
+    public void recordTempBlock(ResourceKey<Level> level, BlockPos pos) {
+        dimension = level.location().toString();
+        if (tempBlocks.size() < 256 && !tempBlocks.contains(pos)) tempBlocks.add(pos.immutable());
+    }
+
+    /** The dimension the raised blocks stand in; empty when none were raised. */
+    public String dimension() {
+        return dimension;
+    }
+
+    /** Every entity this fight called up and still owes a discard. */
+    public List<UUID> summons() {
+        return summons;
+    }
+
+    public List<UUID> hazards() { return hazards; }
 
     /** The subset of raised blocks that are Mortyss's candles. */
     public List<BlockPos> candlePositions() {
@@ -139,7 +172,10 @@ public class EncounterMemory {
         longs.clear();
         tempBlocks.clear();
         candlePositions.clear();
+        summons.clear();
+        hazards.clear();
         marks.clear();
+        dimension = "";
     }
 
     public void save(CompoundTag tag) {
@@ -153,6 +189,22 @@ public class EncounterMemory {
         memory.put(LONGS_KEY, longTag);
         memory.putLongArray(TEMP_BLOCKS_KEY, packed(tempBlocks));
         memory.putLongArray(CANDLES_KEY, packed(candlePositions));
+        memory.putString(DIMENSION_KEY, dimension);
+
+        ListTag summonList = new ListTag();
+        for (UUID id : summons) {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID(SUMMON_ID_KEY, id);
+            summonList.add(entry);
+        }
+        memory.put(SUMMONS_KEY, summonList);
+        ListTag hazardList = new ListTag();
+        for (UUID id : hazards) {
+            CompoundTag entry = new CompoundTag();
+            entry.putUUID(SUMMON_ID_KEY, id);
+            hazardList.add(entry);
+        }
+        memory.put("Hazards", hazardList);
 
         ListTag markList = new ListTag();
         marks.forEach((key, list) -> {
@@ -178,23 +230,36 @@ public class EncounterMemory {
 
         CompoundTag intTag = memory.getCompound(INTS_KEY);
         for (String key : intTag.getAllKeys()) {
-            ints.put(key, intTag.getInt(key));
+            putInt(key, intTag.getInt(key));
         }
         CompoundTag longTag = memory.getCompound(LONGS_KEY);
         for (String key : longTag.getAllKeys()) {
-            longs.put(key, longTag.getLong(key));
+            putLong(key, longTag.getLong(key));
         }
         unpack(memory.getLongArray(TEMP_BLOCKS_KEY), tempBlocks);
         unpack(memory.getLongArray(CANDLES_KEY), candlePositions);
+        dimension = memory.getString(DIMENSION_KEY);
 
+        ListTag summonList = memory.getList(SUMMONS_KEY, Tag.TAG_COMPOUND);
+        for (int i = 0; i < Math.min(64, summonList.size()); i++) {
+            CompoundTag entry = summonList.getCompound(i);
+            if (entry.hasUUID(SUMMON_ID_KEY)) summons.add(entry.getUUID(SUMMON_ID_KEY));
+        }
+
+        ListTag hazardList = memory.getList("Hazards", Tag.TAG_COMPOUND);
+        for (int i = 0; i < Math.min(128, hazardList.size()); i++) {
+            CompoundTag entry = hazardList.getCompound(i);
+            if (entry.hasUUID(SUMMON_ID_KEY)) hazards.add(entry.getUUID(SUMMON_ID_KEY));
+        }
         ListTag markList = memory.getList(MARKS_KEY, Tag.TAG_COMPOUND);
-        for (int i = 0; i < markList.size(); i++) {
+        for (int i = 0; i < Math.min(256, markList.size()); i++) {
             CompoundTag entry = markList.getCompound(i);
             TimedMark mark = new TimedMark(
                     new Vec3(entry.getDouble("X"), entry.getDouble("Y"), entry.getDouble("Z")),
                     entry.getLong("Due"));
             mark.setCounter(entry.getInt("Counter"));
-            marks(entry.getString("Key")).add(mark);
+            if (Double.isFinite(mark.pos().x) && Double.isFinite(mark.pos().y) && Double.isFinite(mark.pos().z)
+                    && entry.getString("Key").length() <= 128) marks(entry.getString("Key")).add(mark);
         }
     }
 
@@ -207,8 +272,9 @@ public class EncounterMemory {
     }
 
     private static void unpack(long[] values, List<BlockPos> into) {
-        for (long value : values) {
-            into.add(BlockPos.of(value));
+        for (int i = 0; i < Math.min(512, values.length); i++) {
+            BlockPos pos = BlockPos.of(values[i]);
+            if (!into.contains(pos)) into.add(pos);
         }
     }
 }

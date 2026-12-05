@@ -6,8 +6,8 @@
         "identifier": "geometry.god_boss",
         "texture_width": 64,
         "texture_height": 128,
-        "visible_bounds_width": 3,
-        "visible_bounds_height": 4.5,
+        "visible_bounds_width": 4,
+        "visible_bounds_height": 4,
         "visible_bounds_offset": [
           0,
           2.25,
@@ -28,7 +28,7 @@
           "parent": "root",
           "pivot": [
             0,
-            24,
+            12,
             0
           ],
           "cubes": [
@@ -183,40 +183,6 @@
             0,
             22,
             2
-          ],
-          "cubes": [
-            {
-              "origin": [
-                -12,
-                16,
-                2
-              ],
-              "size": [
-                4,
-                12,
-                1
-              ],
-              "uv": [
-                44,
-                64
-              ]
-            },
-            {
-              "origin": [
-                8,
-                16,
-                2
-              ],
-              "size": [
-                4,
-                12,
-                1
-              ],
-              "uv": [
-                44,
-                64
-              ]
-            }
           ]
         },
         {
@@ -224,7 +190,7 @@
           "parent": "body",
           "pivot": [
             0,
-            24,
+            23,
             2
           ],
           "cubes": [
@@ -589,6 +555,60 @@
               "uv": [
                 52,
                 24
+              ]
+            }
+          ]
+        },
+        {
+          "name": "wing_left",
+          "parent": "wings",
+          "pivot": [
+            2,
+            22,
+            2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                8,
+                16,
+                2
+              ],
+              "size": [
+                4,
+                12,
+                1
+              ],
+              "uv": [
+                44,
+                64
+              ]
+            }
+          ]
+        },
+        {
+          "name": "wing_right",
+          "parent": "wings",
+          "pivot": [
+            -2,
+            22,
+            2
+          ],
+          "cubes": [
+            {
+              "origin": [
+                -12,
+                16,
+                2
+              ],
+              "size": [
+                4,
+                12,
+                1
+              ],
+              "uv": [
+                44,
+                64
               ]
             }
           ]

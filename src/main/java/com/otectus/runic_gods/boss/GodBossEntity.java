@@ -1,5 +1,6 @@
 package com.otectus.runic_gods.boss;
 
+import com.otectus.runic_gods.util.SafeEnums;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.advancement.ModCriteria;
 import com.otectus.runic_gods.boss.ai.*;
@@ -7,17 +8,19 @@ import com.otectus.runic_gods.boss.ai.CombatStyle;
 import com.otectus.runic_gods.boss.archetype.BossArchetypeRegistry;
 import com.otectus.runic_gods.boss.encounter.BossEncounterController;
 import com.otectus.runic_gods.boss.encounter.EncounterState;
+import com.otectus.runic_gods.compat.BrassAmberBattletowersCompat;
 import com.otectus.runic_gods.compat.IronsSpellsCompat;
+import com.otectus.runic_gods.compat.RunicGodsEvents;
 import com.otectus.runic_gods.compat.ModCompatHandler;
 import com.otectus.runic_gods.compat.ModIntegrationLayer;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.item.DeitySigilItem;
-import com.otectus.runic_gods.util.DomainColors;
+
 import com.otectus.runic_gods.worldstate.BossProgress;
 import com.otectus.runic_gods.worldstate.GodWorldState;
-import net.minecraft.core.particles.ParticleTypes;
+
 import com.otectus.runic_gods.network.BossVisualEffectPacket;
 import com.otectus.runic_gods.network.ModNetwork;
 import com.otectus.runic_gods.registry.ModSounds;
@@ -30,26 +33,31 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
+
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
+
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+
+
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -112,8 +120,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private boolean pendingLoadReconcile = false;
     private float savedHealthPercent = -1f;
     private boolean enrageAnnounced = false;
-    private boolean enrageAnimPlayed = false;
     private boolean idleVariantPlaying = false;
+    private int nextIdleVariantTick = 100;
     private String lastAction = "";
 
     // Combo animation state
@@ -131,8 +139,11 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     /** The encounter state machine that gates every goal below it. */
     private final BossEncounterController encounterController = new BossEncounterController(this);
+    private final ParticipationLedger participation = new ParticipationLedger();
     /** Set while either arena-return goal is walking the boss home. */
     private boolean returningToArena = false;
+    /** Server ticks spent engaged with players during the current encounter. */
+    private int combatTicks = 0;
 
     // Movement smoothing state
     private int moveTicks = 0;
@@ -163,6 +174,32 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.entityData.define(DATA_LEAPING, false);
         this.entityData.define(DATA_PHASE, (byte) 0);
         this.entityData.define(DATA_COMBO_STEP, (byte) -1);
+    }
+
+    /** The arena this avatar belongs to; resolved from the world state for bosses saved before 0.3. */
+    @Nullable
+    private String arenaId;
+
+    @Nullable
+    public String getArenaId() {
+        if (arenaId == null && !this.level().isClientSide() && this.getServer() != null) {
+            arenaId = GodWorldState.get(this.getServer()).arenaForBoss(this.getUUID())
+                    .map(com.otectus.runic_gods.worldstate.TowerAssignment::arenaId).orElse(null);
+        }
+        return arenaId;
+    }
+
+    public void setArenaId(@Nullable String arenaId) {
+        this.arenaId = arenaId;
+    }
+
+    /** This avatar's arena record, if it still has one. */
+    public java.util.Optional<com.otectus.runic_gods.worldstate.TowerAssignment> arena() {
+        if (this.getServer() == null) {
+            return java.util.Optional.empty();
+        }
+        String id = getArenaId();
+        return id == null ? java.util.Optional.empty() : GodWorldState.get(this.getServer()).getArena(id);
     }
 
     public String getGodId() {
@@ -250,11 +287,25 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_COMBO_STEP, (byte) -1);
     }
 
+    private com.otectus.runic_gods.data.DataSnapshot cachedDefinitionSnapshot;
+    private String cachedDefinitionId = "";
+    private ResourceLocation cachedGodLocation;
+    private GodDefinition cachedGodDefinition;
+    private com.otectus.runic_gods.data.GodRenderData cachedRenderDefinition;
+
     @Nullable
     public GodDefinition getGodDefinition() {
         String id = getGodId();
-        if (id.isEmpty()) return null;
-        return RunicGodsDataManager.getGods().get(new ResourceLocation(id));
+        var snapshot = RunicGodsDataManager.getSnapshot();
+        if (cachedDefinitionSnapshot != snapshot || !id.equals(cachedDefinitionId)) {
+            cachedDefinitionSnapshot = snapshot;
+            cachedDefinitionId = id;
+            cachedGodLocation = ResourceLocation.tryParse(id);
+            cachedGodDefinition = cachedGodLocation == null ? null : snapshot.gods().get(cachedGodLocation);
+            cachedRenderDefinition = cachedGodDefinition == null ? null
+                    : com.otectus.runic_gods.data.GodRenderData.from(cachedGodDefinition);
+        }
+        return cachedGodDefinition;
     }
 
     /**
@@ -264,38 +315,47 @@ public class GodBossEntity extends Monster implements GeoEntity {
      */
     @Nullable
     public com.otectus.runic_gods.data.GodRenderData getGodRenderData() {
-        String id = getGodId();
-        if (id.isEmpty()) return null;
-        ResourceLocation rl = new ResourceLocation(id);
-
-        // Try full definition first (works in singleplayer and on server)
-        GodDefinition god = RunicGodsDataManager.getGods().get(rl);
-        if (god != null) {
-            return com.otectus.runic_gods.data.GodRenderData.from(god);
+        // Client render data must come from the current server's sync. An old
+        // integrated-server snapshot may remain in this JVM after disconnect.
+        GodDefinition god = getGodDefinition();
+        if (!this.level().isClientSide() && god != null) {
+            return cachedRenderDefinition;
         }
 
         // Fall back to the synced client cache; only a client ever has one, and the
         // reference must stay behind DistExecutor so common code never loads the class.
-        if (!this.level().isClientSide()) return null;
+        if (!this.level().isClientSide() || cachedGodLocation == null) return null;
         return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(
                 net.minecraftforge.api.distmarker.Dist.CLIENT,
-                () -> () -> com.otectus.runic_gods.client.ClientGodDataCache.get(rl));
+                () -> () -> com.otectus.runic_gods.client.ClientGodDataCache.get(cachedGodLocation));
     }
 
     /**
      * Returns a gendered title + display name as a translatable component, e.g. "Goddess Nyxara".
-     * Falls back to "Divine Boss" if no god definition is available.
+     * A client reads the name and gender the server synchronized; with neither, the entity's
+     * own localized name.
      */
     public Component getTitledName() {
         GodDefinition god = getGodDefinition();
-        if (god == null) return Component.literal("Divine Boss");
-        String genderKey = switch (god.gender().toLowerCase()) {
+        String name = god != null ? god.displayName() : null;
+        String gender = god != null ? god.gender() : null;
+        if (god == null && this.level().isClientSide()) {
+            ResourceLocation id = ResourceLocation.tryParse(getGodId());
+            com.otectus.runic_gods.data.GodRenderData render = id == null ? null
+                    : net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    () -> () -> com.otectus.runic_gods.client.ClientGodDataCache.get(id));
+            if (render != null) {
+                name = render.displayName();
+                gender = render.gender();
+            }
+        }
+        if (name == null) return Component.translatable("entity.runic_gods.god_boss");
+        String genderKey = switch (String.valueOf(gender).toLowerCase(java.util.Locale.ROOT)) {
             case "female" -> "female";
             case "male" -> "male";
             default -> "other";
         };
-        return Component.translatable("entity.runic_gods.god_boss.title." + genderKey,
-                Component.literal(god.displayName()));
+        return Component.translatable("entity.runic_gods.god_boss.title." + genderKey, Component.literal(name));
     }
 
     @Override
@@ -305,6 +365,17 @@ public class GodBossEntity extends Monster implements GeoEntity {
             return getTitledName();
         }
         return super.getName();
+    }
+
+    /**
+     * Name shown on the boss bar. Each god resolves a per-god key ({@code runic_gods.bossbar.<god>})
+     * so resource packs can give every god its own bar art; the key falls back to the titled name
+     * ("Goddess Nyxara"), which is also what chat announcements keep using.
+     */
+    public Component getBossBarName() {
+        GodDefinition god = getGodDefinition();
+        if (god == null) return getTitledName();
+        return Component.translatableWithFallback("runic_gods.bossbar." + god.id().getPath(), "%s", getTitledName());
     }
 
     // --- Goal Accessors ---
@@ -433,12 +504,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.combatStyle = CombatStyle.fromWeaponId(bossDef.weaponId().toString());
         String styleOverride = bossDef.combatStyleOverride();
         if (!styleOverride.isEmpty()) {
-            try {
-                this.combatStyle = CombatStyle.valueOf(styleOverride.toUpperCase());
-            } catch (IllegalArgumentException e) {
-                RunicGodsMod.LOGGER.warn("Invalid combat_style_override '{}' for god '{}'",
-                        styleOverride, god.displayName());
-            }
+            // Fallback is the weapon-derived style resolved just above.
+            this.combatStyle = SafeEnums.parse(CombatStyle.class, styleOverride, this.combatStyle);
         }
 
         RunicGodsMod.LOGGER.debug("Applied stats for god '{}': HP={}, ATK={}, weapon={}",
@@ -486,8 +553,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.goalSelector.addGoal(11, new RandomLookAroundGoal(this));
 
         // Target selectors
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        // The encounter controller owns threat and target hysteresis. Independent
+        // vanilla selectors would overwrite its committed target every AI tick.
     }
 
     // --- Boss Bar ---
@@ -514,7 +581,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private void ensureBossEvent() {
         if (bossEvent != null) return;
         GodDefinition god = getGodDefinition();
-        Component name = getTitledName();
+        Component name = getBossBarName();
 
         BossEvent.BossBarColor color = BossEvent.BossBarColor.PURPLE;
         BossEvent.BossBarOverlay overlay = BossEvent.BossBarOverlay.PROGRESS;
@@ -549,6 +616,18 @@ public class GodBossEntity extends Monster implements GeoEntity {
     // --- Tick ---
 
     @Override
+    public void tick() {
+        long profileStarted = encounterController.metrics().beginTick();
+        try {
+            super.tick();
+        } finally {
+            var memory = encounterController.memory();
+            encounterController.metrics().endTick(profileStarted, memory.summons().size(),
+                    memory.hazards().size(), memory.tempBlocks().size());
+        }
+    }
+
+    @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
 
@@ -560,6 +639,18 @@ public class GodBossEntity extends Monster implements GeoEntity {
         }
 
         encounterController.tick();
+
+        if (this.isAlive() && (encounterController.state().isCombat() || !participation.isEmpty() || this.getTarget() != null)) {
+            combatTicks++;
+        }
+
+        // Presence: a second of arena time for everyone fighting in it.
+        if (this.tickCount % 20 == 0 && encounterController.state().isCombat()) {
+            long now = this.level().getGameTime();
+            for (Player present : encounterController.playersInArena()) {
+                participation.recordPresence(present.getUUID(), 20, now);
+            }
+        }
 
         // Safety: if boss was emerging when saved but animation handler lost it, finalize.
         // The tickCount > 5 guard prevents this from firing during the first few ticks,
@@ -601,49 +692,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
         // Movement smoothing
         applySpeedSmoothing();
 
-        // Death sequence: escalating domain particles
-        if (this.isDeadOrDying() && this.level() instanceof ServerLevel serverLevel) {
-            GodDefinition god = getGodDefinition();
-            String domain = god != null ? god.divineDomain() : "";
-            if (this.deathTime % 3 == 0) {
-                int count = 2 + (this.deathTime * 2);
-                double spread = 0.5 + this.deathTime * 0.1;
-                serverLevel.sendParticles(DomainColors.getDomainParticle(domain),
-                        this.getX(), this.getY() + 1.0, this.getZ(),
-                        count, spread, 0.8, spread, 0.05);
-            }
-            // Final burst at deathTime == 19 (just before removal at 20)
-            if (this.deathTime == 19) {
-                serverLevel.sendParticles(DomainColors.getDomainParticle(domain),
-                        this.getX(), this.getY() + 1.0, this.getZ(),
-                        60, 2.0, 1.5, 2.0, 0.1);
-                serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
-                        this.getX(), this.getY() + 1.0, this.getZ(),
-                        3, 0, 0, 0, 0);
-                this.playSound(SoundEvents.ENDER_DRAGON_DEATH, 1.5F, 1.4F);
-            }
-        }
-
-        // School-themed ambient particles during combat phases
-        if (currentPhase.isInCombat() && this.level() instanceof ServerLevel serverLevel) {
-            GodDefinition god = getGodDefinition();
-            String domain = god != null ? god.divineDomain() : "";
-            if (currentPhase == BossPhase.ENRAGED) {
-                // Enraged: every 5 ticks, 3-5 particles at higher intensity
-                if (this.tickCount % 5 == 0) {
-                    serverLevel.sendParticles(DomainColors.getDomainParticle(domain),
-                            this.getX(), this.getY() + 1.0, this.getZ(),
-                            3 + this.random.nextInt(3), 0.4, 0.5, 0.4, 0.03);
-                }
-            } else {
-                // Combat: every 15 ticks, 1-2 particles
-                if (this.tickCount % 15 == 0) {
-                    serverLevel.sendParticles(DomainColors.getDomainParticle(domain),
-                            this.getX(), this.getY() + 1.0, this.getZ(),
-                            1 + this.random.nextInt(2), 0.3, 0.4, 0.3, 0.01);
-                }
-            }
-        }
     }
 
     private void applySpeedSmoothing() {
@@ -689,7 +737,6 @@ public class GodBossEntity extends Monster implements GeoEntity {
         this.entityData.set(DATA_PHASE, (byte) phase.ordinal());
         this.entityData.set(DATA_ENRAGED, phase == BossPhase.ENRAGED);
         if (phase == BossPhase.IDLE) {
-            enrageAnimPlayed = false;
         }
     }
 
@@ -724,9 +771,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
         // Dramatic effects
         if (this.level() instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
-                    this.getX(), this.getY() + 1.0, this.getZ(),
-                    1, 0, 0, 0, 0);
+            com.otectus.runic_gods.vfx.EncounterVfx.send(this,
+                    com.otectus.runic_gods.vfx.VfxEvent.ENRAGE, com.otectus.runic_gods.vfx.VfxShape.RING,
+                    "enrage", position(), position(), 3, 40, false);
             this.playSound(ModSounds.phase(godResource()), 1.0F, 1.2F);
 
             // Screen effects for nearby players (domain-colored flash)
@@ -801,6 +848,40 @@ public class GodBossEntity extends Monster implements GeoEntity {
         }
     }
 
+    /**
+     * The encounter resets after everyone has left or fallen: first phase, full
+     * health, contributions forgotten. A Challenge Rite avatar departs instead,
+     * which releases its arena and returns the token to its summoner.
+     */
+    public void resetEncounter() {
+        if (this.level().isClientSide()) return;
+        var arena = arena();
+        if (arena.isPresent() && arena.get().source() == com.otectus.runic_gods.worldstate.TowerAssignment.Source.RITE) {
+            if (this.level() instanceof ServerLevel serverLevel) {
+                com.otectus.runic_gods.vfx.CosmeticBursts.burst(serverLevel,
+                        com.otectus.runic_gods.vfx.CosmeticCategory.DEPARTURE, this.getId(),
+                        net.minecraft.core.particles.ParticleTypes.END_ROD, this.position().add(0, 1.5, 0), 40, 0.8, 0.05);
+            }
+            this.discard();
+            return;
+        }
+        encounterController.resetPhase();
+        var speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speedAttr != null) speedAttr.removeModifier(ENRAGE_SPEED_UUID);
+        var atkAttr = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (atkAttr != null) atkAttr.removeModifier(ENRAGE_DAMAGE_UUID);
+        enrageAnnounced = false;
+        currentPhase = BossPhase.IDLE;
+        this.entityData.set(DATA_PHASE, (byte) BossPhase.IDLE.ordinal());
+        this.entityData.set(DATA_ENRAGED, false);
+        encounterController.applyScaling(1);
+        this.setHealth(this.getMaxHealth());
+        participation.clear();
+        combatTicks = 0;
+        victoryResolved = false;
+        RunicGodsMod.LOGGER.debug("Encounter for {} reset after its arena emptied", getGodId());
+    }
+
     public static UUID enrageDamageModifierId() {
         return ENRAGE_DAMAGE_UUID;
     }
@@ -813,8 +894,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // Reduce damage from non-player sources (prevent cheese with lava, cacti etc.)
-        if (source.getEntity() != null && !(source.getEntity() instanceof Player)) {
+        // Reduce damage from non-player and environmental sources (e.g. lava, cactus) while letting
+        // player-credited summons, pets, and recruits deal full damage.
+        if (!source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && creditedPlayer(source) == null) {
             amount *= 0.25f;
         }
         // Immune to falling (for leap attack)
@@ -836,6 +918,28 @@ public class GodBossEntity extends Monster implements GeoEntity {
         return result;
     }
 
+    /**
+     * The participation hook. Vanilla only reaches here for a hit that is really
+     * being applied, and it does so before the death pass runs, so the killing
+     * blow lands in the ledger in time for the drops to see it.
+     */
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!this.level().isClientSide() && amount > 0) encounterController.onDamage(source, amount);
+        // Credit whoever is behind the hit: projectile shooters, pet owners and summoners included
+        if (!this.level().isClientSide() && amount > 0) {
+            Player attacker = creditedPlayer(source);
+            if (attacker != null) {
+                participation.record(attacker.getUUID(), amount);
+                if (participation.presenceTicks(attacker.getUUID()) == 0
+                        && encounterController.targeting().valid(attacker)) {
+                    participation.recordPresence(attacker.getUUID(), 20, this.level().getGameTime());
+                }
+            }
+        }
+        super.actuallyHurt(source, amount);
+    }
+
     /** The boss plants its feet for the whole final-phase transition. */
     @Override
     public void knockback(double strength, double x, double z) {
@@ -854,6 +958,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        // A listener may have cancelled the death inside super.die; nothing is
+        // committed unless the entity really went down.
+        if (!this.isDeadOrDying() && !this.isRemoved()) return;
         if (!this.level().isClientSide()) {
             encounterController.notifyDefeated();
         }
@@ -867,7 +974,26 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 GodWorldState state = GodWorldState.get(this.getServer());
                 GodDefinition god = getGodDefinition();
                 int respawnDelay = god != null ? god.boss().respawnDelayTicks() : 72000;
-                state.markBossKilled(getGodId(), this.level().getGameTime(), respawnDelay);
+                // 0: no tower heard of this defeat; 1: its vault opened; 2: and it is falling.
+                int conquestToAnnounce = 0;
+                if (getArenaId() != null) {
+                    // A BrassAmber tower must hear that its guardian fell, or its vault stays locked
+                    // and it never collapses. A tower that comes down is given up: its god may claim
+                    // another, and no avatar returns to empty air.
+                    var arena = state.getArena(getArenaId()).orElse(null);
+                    var conquest = arena == null ? null
+                            : BrassAmberBattletowersCompat.conquer((ServerLevel) this.level(), arena);
+                    if (conquest != null && conquest.found()) {
+                        if (conquest.firstNotice()) conquestToAnnounce = conquest.collapses() ? 2 : 1;
+                        if (conquest.collapses()) {
+                            state.removeArena(getArenaId());
+                        } else {
+                            state.markBossKilled(getArenaId(), this.level().getGameTime(), respawnDelay);
+                        }
+                    } else {
+                        state.markBossKilled(getArenaId(), this.level().getGameTime(), respawnDelay);
+                    }
+                }
 
                 // Announce death
                 Component name = getTitledName();
@@ -878,6 +1004,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
                         player.sendSystemMessage(deathMsg);
                     }
                 }
+                if (conquestToAnnounce > 0) announceConquest(conquestToAnnounce == 2);
 
                 // Domain-colored loot pillar VFX (death flash packet)
                 String deathSchool = god != null ? god.divineDomain() : "";
@@ -889,6 +1016,11 @@ public class GodBossEntity extends Monster implements GeoEntity {
                         ModNetwork.sendToPlayer(sp, deathPacket);
                     }
                 }
+
+                // Only now, with the record written, does the outside world hear
+                ServerPlayer killer = resolveKiller(source) instanceof ServerPlayer sp ? sp : null;
+                MinecraftForge.EVENT_BUS.post(
+                        new RunicGodsEvents.BossDefeatedEvent(getGodId(), killer, this.getUUID(), getArenaId(), lastVictors));
             }
         }
     }
@@ -906,14 +1038,18 @@ public class GodBossEntity extends Monster implements GeoEntity {
     }
 
     /**
-     * Everything the JSON table cannot express: the Iron's Spells scroll, the
-     * one-per-player first-kill sigil, and the signature weapon with its pity
-     * counter. Participation is shared by everyone inside the leash radius.
+     * Everything the JSON table cannot express: the Iron's Spells scroll, and
+     * the unique rewards - each eligible victor's first-victory sigil and
+     * signature weapon - which are claims in the world's reward ledger rather
+     * than items dropped into the arena. Ordinary loot stays in the loot table,
+     * so loot modifiers can never duplicate a guaranteed reward.
      */
     @Override
     protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
         super.dropCustomDeathLoot(source, looting, recentlyHit);
         if (this.level().isClientSide() || this.getServer() == null) return;
+
+        dropGuardianLoot(source, recentlyHit);
 
         GodDefinition god = getGodDefinition();
         if (god == null) return;
@@ -927,108 +1063,232 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 RunicGodsMod.LOGGER.debug("Could not drop Iron's Spells scroll: {}", e.getMessage());
             }
         }
+        resolveVictory(source, god);
+    }
 
-        Player killer = resolveKiller(source);
-        List<Player> participants = collectParticipants(god, killer);
-        if (participants.isEmpty()) return;
+    /**
+     * The drop of the BrassAmber golem this avatar replaced - the guardian eye
+     * the next tower's monolith asks for - rolled from the golem's own loot
+     * table with this death's context, once per tower. Without it a tower held
+     * by a god ended BABT's progression there.
+     */
+    private void dropGuardianLoot(DamageSource source, boolean recentlyHit) {
+        if (getArenaId() == null || !(this.level() instanceof ServerLevel serverLevel)) return;
+        var arena = GodWorldState.get(serverLevel.getServer()).getArena(getArenaId()).orElse(null);
+        if (arena == null) return;
+        BrassAmberBattletowersCompat.pendingGuardianLoot(serverLevel, arena).ifPresent(tableId -> {
+            LootTable table = serverLevel.getServer().getLootData().getLootTable(tableId);
+            LootParams.Builder params = new LootParams.Builder(serverLevel)
+                    .withParameter(LootContextParams.THIS_ENTITY, this)
+                    .withParameter(LootContextParams.ORIGIN, this.position())
+                    .withParameter(LootContextParams.DAMAGE_SOURCE, source)
+                    .withOptionalParameter(LootContextParams.KILLER_ENTITY, source.getEntity())
+                    .withOptionalParameter(LootContextParams.DIRECT_KILLER_ENTITY, source.getDirectEntity());
+            if (recentlyHit && this.lastHurtByPlayer != null) {
+                params = params.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, this.lastHurtByPlayer)
+                        .withLuck(this.lastHurtByPlayer.getLuck());
+            }
+            table.getRandomItems(params.create(LootContextParamSets.ENTITY), this.getLootTableSeed(),
+                    this::spawnAtLocation);
+        });
+    }
+
+    /** The tower's vault has opened: say so to everyone who fought here, and whether the god stays. */
+    private void announceConquest(boolean collapses) {
+        Component line = Component.translatable(collapses ? "runic_gods.tower.conquered.collapse"
+                : "runic_gods.tower.conquered.stands", getTitledName())
+                .withStyle(net.minecraft.ChatFormatting.GOLD);
+        for (Player player : this.level().players()) {
+            if (player.distanceToSqr(this) < 10000) {
+                player.sendSystemMessage(line);
+            }
+        }
+    }
+
+    /** Set once the victory has been resolved, so a repeated death callback grants nothing twice. */
+    private boolean victoryResolved;
+    /** Who the victory credited, for the defeat event that follows it. */
+    private List<UUID> lastVictors = List.of();
+
+    private void resolveVictory(DamageSource source, GodDefinition god) {
+        if (victoryResolved) return;
+        victoryResolved = true;
 
         GodWorldState state = GodWorldState.get(this.getServer());
         ResourceLocation godId = god.id();
+        long now = this.level().getGameTime();
+        UUID encounter = this.getUUID();
+        Player killer = resolveKiller(source);
+        // The eligible set is frozen once, here.
+        List<UUID> victors = eligibleVictors(killer);
+        lastVictors = List.copyOf(victors);
+        if (victors.isEmpty()) return;
 
-        // First-kill sigil: one per participant who has never put this god down
-        for (Player participant : participants) {
-            BossProgress progress = state.getProgress(participant.getUUID(), godId);
-            if (progress.kills() == 0) {
-                dropAt(participant, DeitySigilItem.createForGod(godId));
-                if (participant instanceof ServerPlayer sp) {
-                    onGodDefeated(sp, godId, true);
+        com.otectus.runic_gods.config.RewardMode mode = rewardMode();
+        UUID sharedRoller = null;
+        if (mode == com.otectus.runic_gods.config.RewardMode.SHARED) {
+            sharedRoller = killer != null && victors.contains(killer.getUUID()) ? killer.getUUID() : topContributor(victors);
+        }
+        for (UUID id : victors) {
+            BossProgress progress = state.getProgress(id, godId);
+            boolean firstVictory = progress.kills() == 0;
+            if (firstVictory) {
+                state.rewards().grant(com.otectus.runic_gods.worldstate.RewardLedger.rewardId(encounter, id, "sigil"),
+                        id, godId.toString(), com.otectus.runic_gods.worldstate.RewardLedger.Kind.SIGIL,
+                        DeitySigilItem.createForGod(godId), now);
+            }
+            // PERSONAL: everyone rolls their own weapon on their own pity. SHARED: only the roller does.
+            if (mode == com.otectus.runic_gods.config.RewardMode.PERSONAL || id.equals(sharedRoller)) {
+                boolean drop = firstVictory
+                        || this.random.nextDouble() < god.boss().signatureWeaponRepeatChance()
+                        || progress.missesSinceWeapon() >= god.boss().signatureWeaponPity();
+                if (drop) {
+                    state.rewards().grant(com.otectus.runic_gods.worldstate.RewardLedger.rewardId(encounter, id, "weapon"),
+                            id, godId.toString(), com.otectus.runic_gods.worldstate.RewardLedger.Kind.WEAPON,
+                            ModIntegrationLayer.getWeaponForGod(god.boss()), now);
+                    progress = progress.withWeaponDropped();
+                } else {
+                    progress = progress.withMiss();
                 }
-            } else if (participant instanceof ServerPlayer sp) {
-                onGodDefeated(sp, godId, false);
+            }
+            state.setProgress(id, godId, progress.withKill());
+
+            ServerPlayer online = this.getServer().getPlayerList().getPlayer(id);
+            if (online != null) {
+                onGodDefeated(online, godId, firstVictory);
+                com.otectus.runic_gods.devotion.DevotionService.recordAvatarVictory(online, godId.toString(),
+                        participation.takenBy(id) <= 0.0f);
+                com.otectus.runic_gods.worldstate.RewardDelivery.deliver(online);
             }
         }
-
-        rollSignatureWeapon(state, god, killer, participants);
-
-        for (Player participant : participants) {
-            UUID id = participant.getUUID();
-            state.setProgress(id, godId, state.getProgress(id, godId).withKill());
-        }
         state.setDirty();
+        String arenaId = getArenaId();
+        com.otectus.runic_gods.rivalry.RivalryService.onAvatarDefeated(this.getServer(),
+                arenaId == null ? null : state.getArena(arenaId).orElse(null), victors, godId);
+    }
+
+    /**
+     * Clamps the configured presence requirement to the actual fight duration (with a
+     * one-second floor) so fast kills by strong fighters fighting in the arena still reward them.
+     */
+    static int effectiveRequiredPresence(int configuredPresence, int combatTicks) {
+        if (configuredPresence <= 0) {
+            return 0;
+        }
+        return Math.min(configuredPresence, Math.max(20, combatTicks));
+    }
+
+    /**
+     * Everyone the ledger says took part: damage or support over the bar, enough
+     * time in the arena, and playing rather than spectating or building in
+     * creative. An established participant who disconnected shortly before the
+     * victory keeps their place and receives their rewards as claims.
+     */
+    private List<UUID> eligibleVictors(@Nullable Player killer) {
+        float maxHealth = this.getMaxHealth();
+        float fraction = damageFraction();
+        int presence = effectiveRequiredPresence(presenceTicksRequired(), this.combatTicks);
+        long now = this.level().getGameTime();
+        long grace = reconnectGraceTicks();
+        List<UUID> victors = new ArrayList<>();
+        for (UUID id : participation.candidates()) {
+            if (!participation.eligible(id, maxHealth, fraction, presence)) continue;
+            ServerPlayer player = this.getServer().getPlayerList().getPlayer(id);
+            if (player != null) {
+                if (player.isSpectator() || player.getAbilities().instabuild) continue;
+                if (player.level() != this.level() && now - participation.lastSeen(id) > grace) continue;
+            } else if (now - participation.lastSeen(id) > grace) {
+                continue;
+            }
+            victors.add(id);
+        }
+        // The killer still has to have taken part: a last hit alone earns nothing.
+        if (killer != null && !victors.contains(killer.getUUID()) && !killer.isSpectator()
+                && !killer.getAbilities().instabuild
+                && participation.eligible(killer.getUUID(), maxHealth, fraction, presence)) {
+            victors.add(killer.getUUID());
+        }
+        return victors;
+    }
+
+    @Nullable
+    private UUID topContributor(List<UUID> victors) {
+        UUID best = null;
+        float bestDamage = -1f;
+        for (UUID id : victors) {
+            float dealt = participation.damageBy(id) + participation.supportBy(id);
+            if (dealt > bestDamage) {
+                bestDamage = dealt;
+                best = id;
+            }
+        }
+        return best;
     }
 
     /** Kill credit first, then the damage source, then whoever last hit us. */
     @Nullable
     private Player resolveKiller(DamageSource source) {
         if (this.getKillCredit() instanceof Player player) return player;
-        if (source.getEntity() instanceof Player player) return player;
+        Player credited = creditedPlayer(source);
+        if (credited != null) return credited;
         if (this.getLastHurtByMob() instanceof Player player) return player;
         return null;
     }
 
-    /** Everyone inside the leash radius, plus the killer wherever they ended up. */
-    private List<Player> collectParticipants(GodDefinition god, @Nullable Player killer) {
-        double radius = god.boss().leashRadius();
-        List<Player> participants = new ArrayList<>(
-                this.level().getEntitiesOfClass(Player.class, this.getBoundingBox().inflate(radius)));
-        if (killer != null && !participants.contains(killer)) {
-            participants.add(killer);
-        }
-        return participants;
-    }
-
-    /**
-     * One roll per kill, made against the killer's record: guaranteed on their
-     * first kill, otherwise the repeat chance or an expired pity counter. A
-     * miss costs every participant a point of pity.
-     */
-    private void rollSignatureWeapon(GodWorldState state, GodDefinition god,
-                                     @Nullable Player killer, List<Player> participants) {
-        Player roller = killer != null ? killer : nearestParticipant(participants);
-        if (roller == null) return;
-
-        ResourceLocation godId = god.id();
-        BossProgress progress = state.getProgress(roller.getUUID(), godId);
-        boolean drop = progress.kills() == 0
-                || this.random.nextDouble() < god.boss().signatureWeaponRepeatChance()
-                || progress.missesSinceWeapon() >= god.boss().signatureWeaponPity();
-
-        if (drop) {
-            this.spawnAtLocation(ModIntegrationLayer.getWeaponForGod(god.boss()));
-            state.setProgress(roller.getUUID(), godId, progress.withWeaponDropped());
-        } else {
-            for (Player participant : participants) {
-                UUID id = participant.getUUID();
-                state.setProgress(id, godId, state.getProgress(id, godId).withMiss());
-            }
-        }
-    }
-
+    /** The player behind a hit: the attacker, a projectile's shooter, a pet's owner or a summon's owner. */
     @Nullable
-    private Player nearestParticipant(List<Player> participants) {
-        Player nearest = null;
-        double nearestDistSq = Double.MAX_VALUE;
-        for (Player participant : participants) {
-            double distSq = participant.distanceToSqr(this);
-            if (distSq < nearestDistSq) {
-                nearestDistSq = distSq;
-                nearest = participant;
-            }
-        }
-        return nearest;
+    private Player creditedPlayer(DamageSource source) {
+        net.minecraft.world.entity.Entity attacker = source.getEntity();
+        if (attacker instanceof Player player) return player;
+        return com.otectus.runic_gods.compat.ModEntityRelations.playerOwner(attacker, this.getServer());
     }
 
-    /** Hook for the advancement / rematch work; deliberately empty for now. */
+    /** Fought or supported hard enough, and neither spectating nor in creative. */
+    private boolean rewardable(Player player, float maxHealth) {
+        return participation.isRewardable(player.getUUID(), maxHealth,
+                player.isSpectator(), player.getAbilities().instabuild);
+    }
+
+    private static com.otectus.runic_gods.config.RewardMode rewardMode() {
+        try {
+            return RunicGodsConfig.SERVER.rewardMode.get();
+        } catch (RuntimeException e) {
+            return com.otectus.runic_gods.config.RewardMode.PERSONAL;
+        }
+    }
+
+    private static float damageFraction() {
+        try {
+            return RunicGodsConfig.SERVER.participationDamageFraction.get().floatValue();
+        } catch (RuntimeException e) {
+            return ParticipationLedger.DEFAULT_DAMAGE_FRACTION;
+        }
+    }
+
+    private static int presenceTicksRequired() {
+        try {
+            return RunicGodsConfig.SERVER.participationPresenceSeconds.get() * 20;
+        } catch (RuntimeException e) {
+            return 200;
+        }
+    }
+
+    private static long reconnectGraceTicks() {
+        try {
+            return RunicGodsConfig.SERVER.reconnectGraceSeconds.get() * 20L;
+        } catch (RuntimeException e) {
+            return 2400L;
+        }
+    }
+
+    /** Damage this fight has taken from each player. */
+    public ParticipationLedger participation() {
+        return participation;
+    }
+
+    /** The first-victory advancement and its recipe unlocks. */
     protected void onGodDefeated(ServerPlayer player, ResourceLocation godId, boolean firstKill) {
         ModCriteria.GOD_DEFEATED.trigger(player, godId, firstKill);
-    }
-
-    /** Drops a stack at a participant rather than at the corpse. */
-    private void dropAt(Player player, ItemStack stack) {
-        ItemEntity itemEntity = new ItemEntity(this.level(),
-                player.getX(), player.getY() + 0.5, player.getZ(), stack);
-        itemEntity.setDefaultPickUpDelay();
-        this.level().addFreshEntity(itemEntity);
     }
 
     @Override
@@ -1039,13 +1299,20 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 && reason != RemovalReason.UNLOADED_WITH_PLAYER) {
             if (this.getServer() != null && !getGodId().isEmpty()) {
                 GodWorldState state = GodWorldState.get(this.getServer());
-                state.markBossAlive(getGodId(), false);
+                // Not a kill: give the god a deadline instead of leaving it lost
+                GodDefinition god = getGodDefinition();
+                var arena = arena();
+                if (arena.isPresent()) {
+                    com.otectus.runic_gods.arena.ChallengeRite.onAvatarLost(this, arena.get());
+                    state.markBossLost(arena.get().arenaId(), this.level().getGameTime(),
+                            god != null ? god.boss().respawnDelayTicks() : 72000);
+                }
             }
         }
-        // A chunk unload keeps the arena blocks; anything else takes them back
-        if (!this.level().isClientSide() && reason != RemovalReason.UNLOADED_TO_CHUNK
-                && reason != RemovalReason.UNLOADED_WITH_PLAYER) {
-            encounterController.clearTemporaryBlocks();
+        // Loaded owned objects are released even on chunk unload. Unloaded
+        // temporary blocks retain their scheduled expiry without loading chunks.
+        if (!this.level().isClientSide() && reason != RemovalReason.KILLED) {
+            encounterController.releaseOwnedObjects();
         }
         if (bossEvent != null) {
             bossEvent.removeAllPlayers();
@@ -1070,18 +1337,33 @@ public class GodBossEntity extends Monster implements GeoEntity {
         return false;
     }
 
+    /**
+     * Gods do not drown. An Ocean Battletower's guardian room lies underwater
+     * (its own golem breathes water and swims), and an avatar there would
+     * otherwise lose its fight to its air supply.
+     */
+    @Override
+    public boolean canBreatheUnderwater() {
+        return true;
+    }
+
     // --- Persistence ---
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("GodId", getGodId());
+        if (arenaId != null) {
+            tag.putString("ArenaId", arenaId);
+        }
         tag.putString("Phase", currentPhase.name());
         tag.putInt("SpellCooldown", spellCooldown);
         tag.putBoolean("Emerging", isEmerging());
         float max = this.getMaxHealth();
         tag.putFloat("HealthPercent", max > 0.0F ? this.getHealth() / max : 1.0F);
         tag.putInt("StatsSchema", STATS_SCHEMA_VERSION);
+        tag.putInt("CombatTicks", combatTicks);
+        participation.save(tag);
         encounterController.save(tag);
     }
 
@@ -1089,11 +1371,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setGodId(tag.getString("GodId"));
-        try {
-            currentPhase = BossPhase.valueOf(tag.getString("Phase"));
-        } catch (Exception e) {
-            currentPhase = BossPhase.IDLE;
-        }
+        arenaId = tag.contains("ArenaId") ? tag.getString("ArenaId") : null;
+        currentPhase = SafeEnums.parse(BossPhase.class, tag.getString("Phase"), BossPhase.IDLE);
         this.entityData.set(DATA_ENRAGED, currentPhase == BossPhase.ENRAGED);
         spellCooldown = tag.getInt("SpellCooldown");
         setEmerging(tag.getBoolean("Emerging"));
@@ -1103,6 +1382,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
         if (schema > STATS_SCHEMA_VERSION) {
             RunicGodsMod.LOGGER.warn("Boss stat schema {} is newer than {}", schema, STATS_SCHEMA_VERSION);
         }
+        participation.load(tag);
+        combatTicks = Math.max(0, tag.getInt("CombatTicks"));
         encounterController.load(tag);
         needsInitialHealth = false;
         statsApplied = false; // Attributes are rebuilt on the next server tick
@@ -1113,81 +1394,55 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "movement", 5, state -> {
-            if (this.isEmerging()) return PlayState.STOP;
-            if (state.isMoving()) {
-                return state.setAndContinue(RawAnimation.begin().thenLoop("animation.god_boss.walk"));
-            }
-            // Randomly play idle variants when out of combat
-            if (this.getCurrentPhase() == BossPhase.IDLE && !idleVariantPlaying
-                    && this.tickCount % 100 == 0 && this.random.nextFloat() < 0.3f) {
-                idleVariantPlaying = true;
-                String variant = this.random.nextBoolean()
-                        ? "animation.god_boss.idle_look_around"
-                        : "animation.god_boss.idle_flourish";
-                return state.setAndContinue(RawAnimation.begin()
-                        .thenPlay(variant)
-                        .thenLoop(idleClip()));
-            }
-            idleVariantPlaying = false;
-            return state.setAndContinue(RawAnimation.begin().thenLoop(idleClip()));
-        }));
-
-        controllers.add(new AnimationController<>(this, "attack", 3, state -> {
-            if (this.isEmerging()) return PlayState.STOP;
-            if (this.isShielding()) {
-                return state.setAndContinue(RawAnimation.begin().thenPlay("animation.god_boss.shield_activate"));
-            }
-            if (this.isLeaping()) {
-                return state.setAndContinue(RawAnimation.begin().thenPlay("animation.god_boss.leap"));
-            }
-            if (this.isCasting()) {
-                return state.setAndContinue(RawAnimation.begin().thenPlay("animation.god_boss.attack_cast"));
-            }
-            // Combo-driven melee animations
-            byte comboIdx = this.entityData.get(DATA_COMBO_STEP);
-            if (comboIdx >= 0) {
-                String animName = this.combatStyle.getAnimation(comboIdx);
-                return state.setAndContinue(RawAnimation.begin().thenPlay(animName));
-            }
-            // Fallback for vanilla swing triggers (e.g., non-combo interactions)
-            if (this.swinging) {
-                return state.setAndContinue(RawAnimation.begin().thenPlay("animation.god_boss.attack_melee"));
-            }
-            if (this.hurtTime > 0) {
-                return state.setAndContinue(RawAnimation.begin().thenPlay("animation.god_boss.hit_react"));
-            }
-            return PlayState.STOP;
-        }));
-
-        // Spawn emergence animation controller
-        controllers.add(new AnimationController<>(this, "spawn", 0, state -> {
-            if (this.isEmerging()) {
-                return state.setAndContinue(
-                        RawAnimation.begin().thenPlay("animation.god_boss.spawn_emerge"));
-            }
-            return PlayState.STOP;
-        }));
-
-        // Phase transition controller (highest priority for enrage transition)
-        controllers.add(new AnimationController<>(this, "phase", 0, state -> {
-            if (this.isEnraged() && !enrageAnimPlayed) {
-                enrageAnimPlayed = true;
-                return state.setAndContinue(
-                        RawAnimation.begin().thenPlay("animation.god_boss.enrage_transition"));
-            }
-            return PlayState.STOP;
-        }));
-
-        // Server-triggered per-god action clips (telegraphs, finishers, casts)
         AnimationController<GodBossEntity> action =
-                new AnimationController<>(this, "action", 0, state -> PlayState.STOP);
+                new AnimationController<>(this, "action", 2, state -> PlayState.STOP);
         for (String clip : ACTION_CLIPS) {
             action.triggerableAnim(clip, RawAnimation.begin().thenPlay("animation.god_boss." + clip));
         }
-        controllers.add(action);
-    }
 
+        // One controller owns the body pose. Server-triggered actions take ownership
+        // explicitly, so locomotion, hit reactions and casting cannot fight action clips.
+        controllers.add(new AnimationController<>(this, "movement", 3, state -> {
+            state.setControllerSpeed(1);
+            if (!this.isAlive() || action.isPlayingTriggeredAnimation()) {
+                idleVariantPlaying = false;
+                return PlayState.STOP;
+            }
+            if (this.isEmerging()) return state.setAndContinue(BossAnimationLibrary.SPAWN);
+            if (this.isShielding()) return state.setAndContinue(BossAnimationLibrary.SHIELD);
+            if (this.isLeaping()) return state.setAndContinue(BossAnimationLibrary.LEAP);
+            if (this.isCasting()) return state.setAndContinue(BossAnimationLibrary.CAST);
+            if (this.isUsingItem()) return state.setAndContinue(BossAnimationLibrary.CAST);
+            byte combo = this.entityData.get(DATA_COMBO_STEP);
+            if (combo >= 0) return state.setAndContinue(BossAnimationLibrary.combo(this.combatStyle, combo));
+            if (this.swinging) return state.setAndContinue(BossAnimationLibrary.MELEE);
+            if (this.hurtTime > 0) return state.setAndContinue(BossAnimationLibrary.HURT);
+            if (state.isMoving() && state.getLimbSwingAmount() > 0.015f) {
+                idleVariantPlaying = false;
+                state.setControllerSpeed(Math.max(0.55f, Math.min(1.6f, state.getLimbSwingAmount() * 4f)));
+                return state.setAndContinue(BossAnimationLibrary.WALK);
+            }
+            if (idleVariantPlaying) {
+                if (this.getCurrentPhase() == BossPhase.IDLE
+                        && !state.isCurrentAnimationStage("animation.god_boss.idle")) return PlayState.CONTINUE;
+                idleVariantPlaying = false;
+            }
+            // Evaluate once per interval, never every render frame on the same game tick.
+            if (this.getCurrentPhase() == BossPhase.IDLE && this.tickCount >= nextIdleVariantTick) {
+                nextIdleVariantTick = this.tickCount + 120 + Math.floorMod(this.getId(), 60);
+                if (this.random.nextFloat() < 0.3f) {
+                    idleVariantPlaying = true;
+                    return state.setAndContinue(this.random.nextBoolean()
+                            ? BossAnimationLibrary.LOOK : BossAnimationLibrary.FLOURISH);
+                }
+            }
+            return state.setAndContinue(BossAnimationLibrary.IDLE);
+        }));
+        // Phase transitions are triggered once by the authoritative encounter.
+        controllers.add(action);
+        controllers.add(new AnimationController<>(this, "death", 2, state ->
+                this.isAlive() ? PlayState.STOP : state.setAndContinue(BossAnimationLibrary.DEATH)));
+    }
     /** This boss's god id as a ResourceLocation, or null when unassigned. */
     @Nullable
     private ResourceLocation godResource() {

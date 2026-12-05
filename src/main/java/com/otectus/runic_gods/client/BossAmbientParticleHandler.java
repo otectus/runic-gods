@@ -27,6 +27,7 @@ public class BossAmbientParticleHandler {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!RunicGodsConfig.COMMON.bossAmbientParticlesEnabled.get()) return;
+        if (!RunicGodsConfig.CLIENT.ambientEffectsEnabled.get()) return;
         if (!ParticleBudget.allowCosmetic()) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -42,6 +43,7 @@ public class BossAmbientParticleHandler {
             if (boss.level() != level) continue;
             if (!boss.isAlive() || boss.isEmerging()) continue;
             if (boss.distanceToSqr(mc.player) > MAX_RENDER_DIST_SQ) continue;
+            if ((boss.tickCount + boss.getId()) % 16 != 0) continue;
 
             GodRenderData data = boss.getGodRenderData();
             if (data == null) continue;

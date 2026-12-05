@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rivalry",
+  "sort": 10,
+  "icon": "runic_gods:war_horn_shard",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.rivals.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:contests",
+    "runic_gods:reconciliation",
+    "runic_gods:world_rules"
+  ]
+}

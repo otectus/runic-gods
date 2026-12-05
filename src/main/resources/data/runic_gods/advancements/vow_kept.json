@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:devotion",
+  "display": {
+    "icon": {
+      "item": "minecraft:chain"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.vow_kept.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.vow_kept.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "vow_kept"
+      }
+    }
+  }
+}

@@ -56,6 +56,9 @@ public class DivineRuneParticle extends TextureSheetParticle {
         public Particle createParticle(SimpleParticleType type, ClientLevel level,
                                         double x, double y, double z,
                                         double xSpeed, double ySpeed, double zSpeed) {
+            // Legacy sprites share one owner's slice of the mod's cosmetic budget, thinned by tier and Minecraft's setting.
+            if (!com.otectus.runic_gods.client.ParticleBudget.admit(level.getGameTime(),
+                    com.otectus.runic_gods.client.ParticleBudget.LEGACY_OWNER)) return null;
             DivineRuneParticle particle = new DivineRuneParticle(level, x, y, z, xSpeed, ySpeed, zSpeed);
             particle.pickSprite(this.sprites);
             return particle;

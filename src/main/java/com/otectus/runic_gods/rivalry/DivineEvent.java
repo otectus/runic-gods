@@ -19,11 +19,8 @@ public record DivineEvent(
         EventSeverity severity,
         List<UUID> affectedPlayers
 ) {
+    /** Only the types EventScheduler can actually pick. */
     public enum EventType {
-        // Positive events (for the source god's followers)
-        DIVINE_BLESSING,        // Temporary buff to source god followers
-        INSPIRATION,            // Bonus favor gain for source followers
-
         // Negative events (for the target god's followers)
         DIVINE_TRIAL,           // Debuff or challenge for target followers
         FAITH_TEST,             // Temporary reduction in blessing effects
@@ -31,8 +28,7 @@ public record DivineEvent(
 
         // Neutral/World events
         OMEN,                   // Warning message, no mechanical effect
-        DIVINE_MANIFESTATION,   // Visual/audio effect in the world
-        SACRED_SITE_SPAWN       // Spawn a temporary structure
+        DIVINE_MANIFESTATION    // Visual/audio effect in the world
     }
 
     public enum EventSeverity {

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rivalry",
+  "sort": 20,
+  "icon": "minecraft:crossbow",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.contests.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:challenge_rite",
+    "runic_gods:reconciliation"
+  ]
+}

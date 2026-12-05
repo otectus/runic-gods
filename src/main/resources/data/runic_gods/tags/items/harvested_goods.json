@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:wheat",
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot",
+    "minecraft:melon_slice",
+    "minecraft:pumpkin",
+    "minecraft:honeycomb",
+    { "id": "#forge:crops", "required": false },
+    { "id": "ars_nouveau:magebloom", "required": false },
+    { "id": "deeperdarker:bloom_berries", "required": false }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:bound",
+  "display": {
+    "icon": {
+      "item": "runic_gods:challenge_token"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.rival_victory.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.rival_victory.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "rival_victory"
+      }
+    }
+  }
+}

@@ -1,10 +1,14 @@
 package com.otectus.runic_gods.compat;
 
+import com.otectus.runic_gods.util.SafeEnums;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
-import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.worship.WorshipCause;
+import com.otectus.runic_gods.worship.WorshipRequest;
+import com.otectus.runic_gods.worship.WorshipResult;
+import com.otectus.runic_gods.worship.WorshipService;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -67,7 +71,10 @@ public class RunicGodsAPI {
      */
     public static boolean isPlayerBoundTo(ServerPlayer player, String godId) {
         String currentGod = getPlayerGodId(player);
-        return currentGod != null && currentGod.equals(godId);
+        if (currentGod == null || godId == null) return false;
+        // Both sides canonicalized: "aurex" and "runic_gods:aurex" name the same god.
+        return com.otectus.runic_gods.util.RunicIds.tryResolve(currentGod, com.otectus.runic_gods.RunicGodsMod.MODID)
+                .equals(com.otectus.runic_gods.util.RunicIds.tryResolve(godId, com.otectus.runic_gods.RunicGodsMod.MODID));
     }
 
     /**
@@ -85,10 +92,15 @@ public class RunicGodsAPI {
     }
 
     /**
-     * Check if a player has a specific tier or higher.
+     * Check if a player has a specific tier or higher. An unknown tier name is
+     * a clear {@code false} (and is logged), never a match for everyone.
      */
     public static boolean hasTierOrHigher(ServerPlayer player, String tierName) {
-        DivineTier required = DivineTier.valueOf(tierName.toUpperCase());
+        DivineTier required = SafeEnums.parse(DivineTier.class, tierName, null);
+        if (required == null) {
+            com.otectus.runic_gods.RunicGodsMod.LOGGER.warn("[RunicGods] API hasTierOrHigher: unknown tier '{}'", tierName);
+            return false;
+        }
         DivineTier current = getPlayerTier(player);
         return current.ordinal() >= required.ordinal();
     }
@@ -104,32 +116,46 @@ public class RunicGodsAPI {
      * Get a god definition by ID.
      */
     public static Optional<GodDefinition> getGod(String godId) {
-        ResourceLocation id = ResourceLocation.tryParse(godId);
-        if (id == null) return Optional.empty();
-        return Optional.ofNullable(RunicGodsDataManager.getGods().get(id));
+        return com.otectus.runic_gods.util.RunicIds.tryResolve(godId, com.otectus.runic_gods.RunicGodsMod.MODID)
+                .map(id -> RunicGodsDataManager.getGods().get(id));
     }
 
     /**
-     * Get the full player divinity data (for advanced usage).
+     * The public, client-safe view of a god (name, domains, thresholds, rivals,
+     * offerings): the same data the HUD and the codex read, on either side.
      */
-    public static PlayerDivinityData getPlayerData(ServerPlayer player) {
-        return PlayerDivinityCapability.getOrCreate(player);
+    public static Optional<com.otectus.runic_gods.data.DisplaySnapshot.GodDisplay> getGodDisplay(String godId) {
+        return com.otectus.runic_gods.util.RunicIds.tryResolve(godId, com.otectus.runic_gods.RunicGodsMod.MODID)
+                .map(id -> com.otectus.runic_gods.data.DisplaySnapshot.current().god(id));
+    }
+
+    /** Integration state, for addons that build on one of Runic Gods' adapters. */
+    public static IntegrationRegistry.State getIntegrationState(IntegrationRegistry.Integration integration) {
+        return IntegrationRegistry.state(integration);
     }
 
     /**
-     * Add favor to a player (with bounds checking).
+     * Get a read-only snapshot of a player's worship state.
+     */
+    public static PlayerWorshipView getPlayerData(ServerPlayer player) {
+        return PlayerWorshipView.of(PlayerDivinityCapability.getOrCreate(player));
+    }
+
+    /**
+     * Add favor to a player. The transaction settles decay, derives the tier,
+     * reconciles effects and syncs; a non-finite amount is rejected.
      * @param amount Amount to add (can be negative)
+     * @return the outcome, including a rejection reason when refused
      */
-    public static void addFavor(ServerPlayer player, float amount) {
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        data.addFavor(amount);
+    public static WorshipResult addFavor(ServerPlayer player, float amount) {
+        return WorshipService.submit(WorshipRequest.addFavor(player, WorshipCause.PUBLIC_API, amount));
     }
 
     /**
-     * Set a player's favor (clamped to 0-100).
+     * Set a player's favor. The value is clamped to the bound god's own range
+     * rather than a fixed 0-100, since thresholds are authored per god.
      */
-    public static void setFavor(ServerPlayer player, float favor) {
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        data.setFavor(Math.max(0, Math.min(100, favor)));
+    public static WorshipResult setFavor(ServerPlayer player, float favor) {
+        return WorshipService.submit(WorshipRequest.setFavor(player, WorshipCause.PUBLIC_API, favor));
     }
 }

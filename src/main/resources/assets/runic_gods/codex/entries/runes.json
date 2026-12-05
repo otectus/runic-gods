@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 10,
+  "icon": "runic_gods:rune",
+  "pages": [
+    {
+      "type": "crafting",
+      "recipe": "runic_gods:rune",
+      "text": "runic_gods.codex.entry.runes.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.runes.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:locators",
+    "runic_gods:binding_recipe",
+    "runic_gods:raising_a_monument"
+  ]
+}

@@ -1,9 +1,9 @@
 package com.otectus.runic_gods.effect.effects;
 
 import com.otectus.runic_gods.effect.EffectType;
+import com.otectus.runic_gods.effect.OwnedEffectLedger;
 import com.otectus.runic_gods.effect.TierEffect;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
 /**
@@ -11,7 +11,7 @@ import net.minecraft.world.effect.MobEffects;
  * Manipulates luck and random outcomes. High variance, high reward.
  * Effects can proc bonus drops, critical strikes, or other random benefits.
  */
-public class LuckManipulationEffect implements TierEffect {
+public class LuckManipulationEffect implements TierEffect, TierEffect.Leased {
     private final int luckAmplifier;
     private final float criticalProcChance;
     private final float bonusDropChance;
@@ -34,22 +34,14 @@ public class LuckManipulationEffect implements TierEffect {
 
     @Override
     public void apply(ServerPlayer player) {
-        // Apply vanilla luck effect
         if (luckAmplifier >= 0) {
-            player.addEffect(new MobEffectInstance(
-                    MobEffects.LUCK,
-                    MobEffectInstance.INFINITE_DURATION,
-                    luckAmplifier,
-                    true,
-                    false,
-                    true
-            ));
+            OwnedEffectLedger.applyLease(player, OwnedEffectLedger.SOURCE_TIER, MobEffects.LUCK, luckAmplifier, true, false);
         }
     }
 
     @Override
     public void remove(ServerPlayer player) {
-        player.removeEffect(MobEffects.LUCK);
+        OwnedEffectLedger.releaseLease(player, OwnedEffectLedger.SOURCE_TIER, MobEffects.LUCK, luckAmplifier);
     }
 
     @Override

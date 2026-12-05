@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:enchanted_book",
+    "minecraft:lapis_block",
+    "minecraft:amethyst_shard",
+    "minecraft:book",
+    "minecraft:experience_bottle",
+    { "id": "irons_spellbooks:scroll", "required": false },
+    { "id": "irons_spellbooks:arcane_essence", "required": false },
+    { "id": "irons_spellbooks:cinder_essence", "required": false },
+    { "id": "ars_nouveau:source_gem", "required": false },
+    { "id": "ars_nouveau:abjuration_essence", "required": false },
+    { "id": "ars_nouveau:conjuration_essence", "required": false },
+    { "id": "ars_nouveau:manipulation_essence", "required": false },
+    { "id": "deeperdarker:heart_of_the_deep", "required": false },
+    { "id": "deeperdarker:soul_crystal", "required": false },
+    { "id": "#immersive_jewelry:jewelry", "required": false },
+    { "id": "immersive_jewelry:cut_gem", "required": false }
+  ]
+}

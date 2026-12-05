@@ -107,7 +107,13 @@ public class ChaosProfile implements BossAbilityProfile {
     /** Draws the next three components and shows them, in order, over Umbriel. */
     private static void beginSequence(EncounterContext ctx, ServerLevel level, EncounterMemory memory,
                                       long now) {
-        List<String> sequence = ChaosSequencer.nextSequence(level.getRandom(), ctx.phaseIndex());
+        long encounterSeed = memory.getLong("chaos_seed");
+        if (encounterSeed == 0) {
+            encounterSeed = ctx.boss().getRandom().nextLong();
+            memory.putLong("chaos_seed", encounterSeed);
+        }
+        long seed = encounterSeed ^ memory.addInt("chaos_sequence_number", 1) * 0x9E3779B97F4A7C15L;
+        List<String> sequence = ChaosSequencer.nextSequence(RandomSource.create(seed), ctx.phaseIndex());
         List<String> pool = ChaosSequencer.PHASE2_POOL;
 
         for (int i = 0; i < sequence.size(); i++) {
@@ -118,7 +124,7 @@ public class ChaosProfile implements BossAbilityProfile {
 
         // One glyph sprite per component, so the order can be read off the reveal
         Vec3 above = ctx.boss().position().add(0.0, ctx.boss().getBbHeight() + 0.6, 0.0);
-        int color = DomainColors.getDomainColorARGB(domain(ctx)) & 0xFFFFFF;
+        int color = DomainColors.getVfxShadeRGB(domain(ctx));
         for (int i = 0; i < sequence.size(); i++) {
             DivineGlyphs.spawn(level, above.add((i - 1) * REVEAL_SPACING, 0.0, 0.0),
                     new DivineGlyphOptions(pool.indexOf(sequence.get(i)), color), 4, 0.1);
@@ -179,7 +185,7 @@ public class ChaosProfile implements BossAbilityProfile {
             if (flatBearing.lengthSqr() < 1.0E-4
                     || flatBearing.normalize().dot(flat) >= SLASH_CONE_DOT) {
                 victim.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);
-                ProfileSupport.burst(level, victim.position(),
+                ProfileSupport.burst(ctx, victim.position(),
                         ProfileSupport.dust(ctx.domain(), 1.4f), 12);
             }
         }
@@ -195,7 +201,7 @@ public class ChaosProfile implements BossAbilityProfile {
         if (hit != null) {
             hit.hurt(ctx.boss().damageSources().magic(),
                     ProfileSupport.damage(ctx, mult(ctx, "bolt_damage_mult", 0.8)));
-            ProfileSupport.burst(level, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
+            ProfileSupport.burst(ctx, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),
@@ -214,9 +220,9 @@ public class ChaosProfile implements BossAbilityProfile {
                 anchor.x + Math.cos(angle) * range, anchor.y, anchor.z + Math.sin(angle) * range);
         if (destination == null) return;
 
-        ProfileSupport.burst(level, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 20);
+        ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 20);
         ctx.boss().teleportTo(destination.x, destination.y, destination.z);
-        ProfileSupport.burst(level, destination, ParticleTypes.REVERSE_PORTAL, 20);
+        ProfileSupport.burst(ctx, destination, ParticleTypes.REVERSE_PORTAL, 20);
 
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.0F, 0.9F);
@@ -237,7 +243,7 @@ public class ChaosProfile implements BossAbilityProfile {
             victim.hurtMarked = true;
         }
 
-        ProfileSupport.ring(level, center, UPHEAVAL_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 28);
+        ProfileSupport.ring(ctx, center, UPHEAVAL_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 28);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 0.8F);
     }
@@ -256,7 +262,7 @@ public class ChaosProfile implements BossAbilityProfile {
             victim.knockback(0.8, -push.x, -push.z);
         }
 
-        ProfileSupport.ring(level, center, radius, ProfileSupport.dust(ctx.domain(), 1.8f), 40);
+        ProfileSupport.ring(ctx, center, radius, ProfileSupport.dust(ctx.domain(), 1.8f), 40);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.4F);
     }
@@ -306,9 +312,9 @@ public class ChaosProfile implements BossAbilityProfile {
         Vec3 destination = ProfileSupport.findSafeSpot(level, x, anchor.y, z);
         if (destination == null) return;
 
-        ProfileSupport.burst(level, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 24);
+        ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 24);
         ctx.boss().teleportTo(destination.x, destination.y, destination.z);
-        ProfileSupport.burst(level, destination, ParticleTypes.REVERSE_PORTAL, 24);
+        ProfileSupport.burst(ctx, destination, ParticleTypes.REVERSE_PORTAL, 24);
         ctx.boss().addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, BLINK_SPEED_TICKS, 0));
 
         level.playSound(null, ctx.boss().blockPosition(),

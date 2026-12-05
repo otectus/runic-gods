@@ -3,6 +3,8 @@ package com.otectus.runic_gods.apostasy;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
+import com.otectus.runic_gods.time.GameClock;
+import com.otectus.runic_gods.time.ServerGameClock;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -15,6 +17,8 @@ import net.minecraftforge.fml.common.Mod;
 public class LatentCurseTickHandler {
 
     private static final int TICK_INTERVAL = 20; // Check every second
+
+    private static final GameClock CLOCK = ServerGameClock.get();
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -33,13 +37,14 @@ public class LatentCurseTickHandler {
 
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-        if (!data.hasLatentCurse()) {
+        // The guard is on the metadata, not on hasLatentCurse(): the deadline
+        // passing flips that to false, and guarding on it skipped the expiry
+        // the moment it became due, so the curse was never lifted.
+        if (!LatentCurseManager.hasCurseMetadata(data)) {
             return;
         }
 
-        // Check if curse has expired
-        long remaining = LatentCurseManager.getRemainingCurseMs(player);
-        if (remaining <= 0) {
+        if (LatentCurseManager.isCurseExpired(data, CLOCK.currentEpochMs())) {
             LatentCurseManager.onCurseExpired(player);
             return;
         }

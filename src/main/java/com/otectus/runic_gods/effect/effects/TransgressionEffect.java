@@ -1,9 +1,9 @@
 package com.otectus.runic_gods.effect.effects;
 
 import com.otectus.runic_gods.effect.EffectType;
+import com.otectus.runic_gods.effect.OwnedEffectLedger;
 import com.otectus.runic_gods.effect.TierEffect;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 
 /**
@@ -11,7 +11,7 @@ import net.minecraft.world.effect.MobEffects;
  * Rule-bending effects with side effects. Power at a cost.
  * Can include night vision with light weakness, invisibility with noise, etc.
  */
-public class TransgressionEffect implements TierEffect {
+public class TransgressionEffect implements TierEffect, TierEffect.Leased {
 
     public enum TransgressionType {
         SHADOW_SIGHT,      // Night vision but weakness in bright light
@@ -38,54 +38,29 @@ public class TransgressionEffect implements TierEffect {
         return EffectType.TRANSGRESSION;
     }
 
+    /** The vanilla effect this transgression leases, or null for the damage-hook kinds. */
+    private net.minecraft.world.effect.MobEffect leasedEffect() {
+        return switch (type) {
+            case SHADOW_SIGHT -> MobEffects.NIGHT_VISION;
+            case PHASE_WALK -> MobEffects.SLOW_FALLING;
+            case ETHEREAL_FORM -> MobEffects.INVISIBILITY;
+            case SOUL_LEECH, VOID_TOUCH -> null;
+        };
+    }
+
     @Override
     public void apply(ServerPlayer player) {
-        switch (type) {
-            case SHADOW_SIGHT -> {
-                player.addEffect(new MobEffectInstance(
-                        MobEffects.NIGHT_VISION,
-                        MobEffectInstance.INFINITE_DURATION,
-                        amplifier,
-                        true,
-                        false,
-                        true
-                ));
-            }
-            case PHASE_WALK -> {
-                player.addEffect(new MobEffectInstance(
-                        MobEffects.SLOW_FALLING,
-                        MobEffectInstance.INFINITE_DURATION,
-                        amplifier,
-                        true,
-                        false,
-                        true
-                ));
-            }
-            case ETHEREAL_FORM -> {
-                player.addEffect(new MobEffectInstance(
-                        MobEffects.INVISIBILITY,
-                        MobEffectInstance.INFINITE_DURATION,
-                        amplifier,
-                        true,
-                        false,
-                        true
-                ));
-            }
-            case SOUL_LEECH, VOID_TOUCH -> {
-                // These are applied via damage event handlers
-            }
+        var effect = leasedEffect();
+        if (effect != null) {
+            OwnedEffectLedger.applyLease(player, OwnedEffectLedger.SOURCE_TIER, effect, amplifier, true, false);
         }
     }
 
     @Override
     public void remove(ServerPlayer player) {
-        switch (type) {
-            case SHADOW_SIGHT -> player.removeEffect(MobEffects.NIGHT_VISION);
-            case PHASE_WALK -> player.removeEffect(MobEffects.SLOW_FALLING);
-            case ETHEREAL_FORM -> player.removeEffect(MobEffects.INVISIBILITY);
-            case SOUL_LEECH, VOID_TOUCH -> {
-                // Nothing to remove
-            }
+        var effect = leasedEffect();
+        if (effect != null) {
+            OwnedEffectLedger.releaseLease(player, OwnedEffectLedger.SOURCE_TIER, effect, amplifier);
         }
     }
 

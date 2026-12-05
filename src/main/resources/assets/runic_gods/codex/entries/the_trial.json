@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 20,
+  "icon": "minecraft:bell",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.the_trial.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.the_trial.2.title",
+      "text": "runic_gods.codex.entry.the_trial.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.the_trial.3.title",
+      "text": "runic_gods.codex.entry.the_trial.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:finales",
+    "runic_gods:curse_and_scars",
+    "runic_gods:ts_trial"
+  ]
+}

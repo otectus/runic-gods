@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:saplings",
+    "#minecraft:flowers",
+    "#minecraft:leaves",
+    "minecraft:moss_block",
+    "minecraft:vine"
+  ]
+}

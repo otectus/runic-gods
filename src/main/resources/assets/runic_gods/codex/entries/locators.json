@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 20,
+  "icon": "runic_gods:forge_compass",
+  "pages": [
+    {
+      "type": "crafting",
+      "recipes": [
+        "runic_gods:forge_compass",
+        "runic_gods:temporal_dial",
+        "runic_gods:war_horn_shard",
+        "runic_gods:civic_seal",
+        "runic_gods:death_bell",
+        "runic_gods:arcane_prism",
+        "runic_gods:chaos_die",
+        "runic_gods:verdant_seed"
+      ],
+      "text": "runic_gods.codex.entry.locators.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.locators.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:binding_recipe",
+    "runic_gods:performing_rituals",
+    "runic_gods:arenas"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/crossbow",
+  "textures": {
+    "layer0": "runic_gods:item/lifewood_crossbow_pulling_0"
+  },
+  "overrides": []
+}

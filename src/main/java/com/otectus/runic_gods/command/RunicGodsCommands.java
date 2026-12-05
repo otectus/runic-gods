@@ -12,7 +12,6 @@ import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.encounter.BossEncounterController;
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.CapabilityHandler;
-import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.capability.ScarData;
@@ -22,7 +21,12 @@ import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.data.validation.Diagnostic;
 import com.otectus.runic_gods.data.validation.GodDefinitionValidator;
 import com.otectus.runic_gods.registry.ModEntities;
+import com.otectus.runic_gods.worship.WorshipCause;
+import com.otectus.runic_gods.worship.WorshipRequest;
+import com.otectus.runic_gods.worship.WorshipResult;
+import com.otectus.runic_gods.worship.WorshipService;
 import com.otectus.runic_gods.worldstate.BossProgress;
+import com.otectus.runic_gods.worldstate.RespawnTickHandler;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.ChatFormatting;
@@ -34,6 +38,7 @@ import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -84,29 +89,34 @@ public final class RunicGodsCommands {
         return resolveGod(ResourceLocation.tryParse(godIdStr));
     }
 
+    /** Operator gate for each operator command; the root itself is open to every player. */
+    private static final java.util.function.Predicate<CommandSourceStack> OP = source -> source.hasPermission(2);
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal("runic_gods")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.literal("listgods")
+        com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("runic_gods");
+        PlayerCommands.attach(root);
+        root.then(AdminCommands.build());
+        dispatcher.register(root
+                .then(Commands.literal("listgods").requires(OP)
                         .executes(ctx -> {
                             var gods = RunicGodsDataManager.getGods();
                             if (gods.isEmpty()) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("No gods loaded! The data pack may not have been applied.").withStyle(ChatFormatting.RED), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("Try /reload to refresh data packs, then /runic_gods listgods again.").withStyle(ChatFormatting.YELLOW), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.no_gods").withStyle(ChatFormatting.RED), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.no_gods_hint").withStyle(ChatFormatting.YELLOW), false);
                                 return 0;
                             }
                             int count = 0;
                             for (var entry : gods.entrySet()) {
                                 GodDefinition def = entry.getValue();
-                                ctx.getSource().sendSuccess(() -> Component.literal(entry.getKey() + " - " + def.displayName())
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.god_line", entry.getKey().toString(), def.displayName())
                                         .withStyle(ChatFormatting.GREEN), false);
                                 count++;
                             }
                             final int finalCount = count;
-                            ctx.getSource().sendSuccess(() -> Component.literal("Loaded gods: " + finalCount).withStyle(ChatFormatting.GOLD), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.loaded_gods", finalCount).withStyle(ChatFormatting.GOLD), false);
                             return count;
                         }))
-                .then(Commands.literal("setrune")
+                .then(Commands.literal("setrune").requires(OP)
                         .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                 .suggests(GOD_SUGGESTIONS)
                                 .executes(ctx -> {
@@ -115,7 +125,7 @@ public final class RunicGodsCommands {
                                     try {
                                         var resolved = resolveGod(godIdStr);
                                         if (resolved == null) {
-                                            ctx.getSource().sendFailure(Component.literal("Unknown god: " + godIdStr));
+                                            ctx.getSource().sendFailure(Component.translatable("runic_gods.command.unknown_god", godIdStr));
                                             return 0;
                                         }
                                         ResourceLocation godId = resolved.getKey();
@@ -125,11 +135,11 @@ public final class RunicGodsCommands {
                                         ItemStack rune = RuneItem.createForGod(godId);
                                         player.getInventory().add(rune);
 
-                                        ctx.getSource().sendSuccess(() -> Component.literal("Gave rune of " + god.displayName()), true);
+                                        ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.gave_rune", god.displayName()), true);
                                         return 1;
                                     } catch (Exception e) {
                                         RunicGodsMod.LOGGER.error("[RunicGods] Error in setrune command", e);
-                                        ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
+                                        ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                         return 0;
                                     }
                                 })))
@@ -138,71 +148,71 @@ public final class RunicGodsCommands {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-                            ctx.getSource().sendSuccess(() -> Component.literal("=== Divine Status ===").withStyle(ChatFormatting.GOLD), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.status.screen.title").withStyle(ChatFormatting.GOLD), false);
 
                             if (data.getChosenGodId() == null) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("God: Unbound").withStyle(ChatFormatting.GRAY), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.status.unbound").withStyle(ChatFormatting.GRAY), false);
                             } else {
-                                GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
+                                var resolvedGod = resolveGod(data.getChosenGodId());
+                                GodDefinition god = resolvedGod == null ? null : resolvedGod.getValue();
                                 String godName = god != null ? god.displayName() : data.getChosenGodId();
-                                ctx.getSource().sendSuccess(() -> Component.literal("God: " + godName).withStyle(ChatFormatting.AQUA), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.status.patron", godName).withStyle(ChatFormatting.AQUA), false);
                             }
 
-                            ctx.getSource().sendSuccess(() -> Component.literal("Favor: " + String.format("%.2f", data.getFavor())), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Tier: " + data.getCurrentTier().name()), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("State: " + data.getBlessingState().name()), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.favor", String.format("%.2f", data.getFavor())), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.tier", Component.translatable("runic_gods.tier." + data.getCurrentTier().getTierKey())), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.status.state", com.otectus.runic_gods.monument.MonumentGestures.stateName(data.getBlessingState())), false);
 
                             if (data.getLastPrayerEpochMs() > 0) {
                                 long hoursSincePrayer = TimeUnit.MILLISECONDS.toHours(System.currentTimeMillis() - data.getLastPrayerEpochMs());
-                                ctx.getSource().sendSuccess(() -> Component.literal("Last Prayer: " + hoursSincePrayer + " hours ago"), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.last_prayer", hoursSincePrayer), false);
                             }
 
                             if (data.getLastOfferingEpochMs() > 0) {
                                 long hoursSinceOffering = TimeUnit.MILLISECONDS.toHours(System.currentTimeMillis() - data.getLastOfferingEpochMs());
-                                ctx.getSource().sendSuccess(() -> Component.literal("Last Offering: " + hoursSinceOffering + " hours ago"), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.last_offering", hoursSinceOffering), false);
                             }
 
                             return 1;
                         }))
-                .then(Commands.literal("setfavor")
+                .then(Commands.literal("setfavor").requires(OP)
                         .then(Commands.argument("amount", FloatArgumentType.floatArg(0))
                                 .executes(ctx -> {
                                     float amount = FloatArgumentType.getFloat(ctx, "amount");
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-                                    data.setFavor(amount);
-
-                                    if (data.getChosenGodId() != null) {
-                                        GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
-                                        if (god != null) {
-                                            data.setCurrentTier(DivineTier.computeFromFavor(amount, god));
-                                        }
+                                    WorshipResult result = WorshipService.submit(
+                                            WorshipRequest.setFavor(player, WorshipCause.ADMIN_COMMAND, amount));
+                                    if (!result.accepted()) {
+                                        result.rejection().ifPresent(rejection -> ctx.getSource().sendFailure(rejection.message()));
+                                        return 0;
                                     }
 
-                                    CapabilityHandler.syncToClient(player);
-
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Set favor to " + amount + " (Tier: " + data.getCurrentTier().name() + ")"), true);
+                                    // The service derives the tier; the command never sets one.
+                                    ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.set_favor", result.newFavor(),
+                                            Component.translatable("runic_gods.tier." + result.newTier().getTierKey())), true);
                                     return 1;
                                 })))
-                .then(Commands.literal("unbind")
+                .then(Commands.literal("unbind").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-                            String oldGod = data.getChosenGodId();
-                            data.reset();
+                            WorshipResult result = WorshipService.submit(
+                                    WorshipRequest.unbind(player, WorshipCause.ADMIN_COMMAND));
+                            if (!result.accepted()) {
+                                result.rejection().ifPresent(rejection -> ctx.getSource().sendFailure(rejection.message()));
+                                return 0;
+                            }
 
-                            CapabilityHandler.syncToClient(player);
-
+                            String oldGod = result.oldGodId();
                             if (oldGod != null) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("Unbound from " + oldGod).withStyle(ChatFormatting.YELLOW), true);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.unbound", oldGod).withStyle(ChatFormatting.YELLOW), true);
                             } else {
-                                ctx.getSource().sendSuccess(() -> Component.literal("Player was already unbound").withStyle(ChatFormatting.GRAY), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.already_unbound").withStyle(ChatFormatting.GRAY), false);
                             }
                             return 1;
                         }))
-                .then(Commands.literal("setstate")
+                .then(Commands.literal("setstate").requires(OP)
                         .then(Commands.argument("state", StringArgumentType.word())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
                                         java.util.Arrays.stream(BlessingState.values()).map(Enum::name),
@@ -214,123 +224,126 @@ public final class RunicGodsCommands {
                                     try {
                                         state = BlessingState.valueOf(stateStr.toUpperCase());
                                     } catch (IllegalArgumentException e) {
-                                        ctx.getSource().sendFailure(Component.literal("Invalid state: " + stateStr));
+                                        ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.invalid_state", stateStr));
                                         return 0;
                                     }
 
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                    PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-                                    data.setBlessingState(state);
 
-                                    CapabilityHandler.syncToClient(player);
+                                    WorshipResult result = WorshipService.submit(
+                                            WorshipRequest.setState(player, WorshipCause.ADMIN_COMMAND, state));
+                                    if (!result.accepted()) {
+                                        result.rejection().ifPresent(rejection -> ctx.getSource().sendFailure(rejection.message()));
+                                        return 0;
+                                    }
 
-                                    ctx.getSource().sendSuccess(() -> Component.literal("Set blessing state to " + state.name()), true);
+                                    ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.set_state", state.name()), true);
                                     return 1;
                                 })))
-                .then(Commands.literal("refreshoffering")
+                .then(Commands.literal("refreshoffering").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-                            data.setLastOfferingEpochMs(System.currentTimeMillis());
-
-                            if (data.getBlessingState() == BlessingState.HALTED) {
-                                data.setBlessingState(BlessingState.ACTIVE);
+                            WorshipResult result = WorshipService.submit(
+                                    WorshipRequest.refreshOffering(player, WorshipCause.ADMIN_COMMAND));
+                            if (!result.accepted()) {
+                                result.rejection().ifPresent(rejection -> ctx.getSource().sendFailure(rejection.message()));
+                                return 0;
                             }
 
-                            CapabilityHandler.syncToClient(player);
-
-                            ctx.getSource().sendSuccess(() -> Component.literal("Refreshed offering timer").withStyle(ChatFormatting.GREEN), true);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.refreshed_offering").withStyle(ChatFormatting.GREEN), true);
                             return 1;
                         }))
                 // Apostasy commands
-                .then(Commands.literal("apostasy")
+                .then(Commands.literal("apostasy").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             ApostasyHandler.ApostasyResult result = ApostasyHandler.forceApostasy(player);
 
                             if (result.success()) {
                                 CapabilityHandler.syncToClient(player);
-                                ctx.getSource().sendSuccess(() -> Component.literal("Apostasy completed").withStyle(ChatFormatting.RED), true);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.apostasy_done").withStyle(ChatFormatting.RED), true);
                             } else {
                                 ctx.getSource().sendFailure(Component.translatable(result.messageKey(), result.messageArgs()));
                             }
                             return result.success() ? 1 : 0;
                         }))
-                .then(Commands.literal("clearcurse")
+                .then(Commands.literal("clearcurse").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
                             if (!data.hasLatentCurse()) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("No active curse to clear").withStyle(ChatFormatting.GRAY), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.no_curse").withStyle(ChatFormatting.GRAY), false);
                                 return 0;
                             }
 
                             LatentCurseManager.clearCurse(player);
-                            CapabilityHandler.syncToClient(player);
+                            WorshipService.settle(player, WorshipCause.ADMIN_COMMAND);
 
-                            ctx.getSource().sendSuccess(() -> Component.literal("Cleared latent curse").withStyle(ChatFormatting.GREEN), true);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.curse_cleared").withStyle(ChatFormatting.GREEN), true);
                             return 1;
                         }))
-                .then(Commands.literal("clearscars")
+                .then(Commands.literal("clearscars").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
                             int scarCount = data.getScarData().getScarCount();
                             if (scarCount == 0) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("No scars to clear").withStyle(ChatFormatting.GRAY), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.no_scars").withStyle(ChatFormatting.GRAY), false);
                                 return 0;
                             }
 
                             data.getScarData().clear();
                             ScarEffectHandler.recomputeScarEffects(player);
-                            CapabilityHandler.syncToClient(player);
+                            WorshipService.settle(player, WorshipCause.ADMIN_COMMAND);
 
                             final int count = scarCount;
-                            ctx.getSource().sendSuccess(() -> Component.literal("Cleared " + count + " scars").withStyle(ChatFormatting.GREEN), true);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.scars_cleared", count).withStyle(ChatFormatting.GREEN), true);
                             return 1;
                         }))
-                .then(Commands.literal("scarstatus")
+                .then(Commands.literal("scarstatus").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
                             PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
                             ScarData scars = data.getScarData();
 
-                            ctx.getSource().sendSuccess(() -> Component.literal("=== Scar Status ===").withStyle(ChatFormatting.DARK_RED), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("Apostasy Count: " + scars.getScarCount()), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.status.scars").withStyle(ChatFormatting.RED), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.scar_count", scars.getScarCount(), scars.getActiveScarCount()), false);
 
                             if (scars.getScarCount() > 0) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("Cumulative Penalties:").withStyle(ChatFormatting.YELLOW), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("  Health: -" + String.format("%.1f%%", scars.getTotalHealthReduction() * 100)), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("  XP Gain: -" + String.format("%.1f%%", scars.getTotalXpPenalty() * 100)), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("  Death Penalty: +" + String.format("%.1f%%", scars.getTotalDeathPenalty() * 100)), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("  Luck: -" + String.format("%.1f%%", scars.getTotalLuckReduction() * 100)), false);
-                                ctx.getSource().sendSuccess(() -> Component.literal("  Durability Loss: +" + String.format("%.1f%%", scars.getTotalDurabilityPenalty() * 100)), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalties").withStyle(ChatFormatting.YELLOW), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalty.health", String.format("%.1f", scars.getTotalHealthReduction() * 100)), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalty.xp", String.format("%.1f", scars.getTotalXpPenalty() * 100)), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalty.death", String.format("%.1f", scars.getTotalDeathPenalty() * 100)), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalty.luck", String.format("%.1f", scars.getTotalLuckReduction())), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.penalty.durability", String.format("%.1f", scars.getTotalDurabilityPenalty() * 100)), false);
                             }
 
                             if (data.hasLatentCurse()) {
-                                long remainingHours = LatentCurseManager.getRemainingCurseHours(player);
-                                ctx.getSource().sendSuccess(() -> Component.literal("Curse remaining: " + remainingHours + " hours").withStyle(ChatFormatting.DARK_PURPLE), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.curse_remaining", com.otectus.runic_gods.worship.FaithClock.describe(LatentCurseManager.getRemainingCurseMs(player))).withStyle(ChatFormatting.LIGHT_PURPLE), false);
                             }
 
                             return 1;
                         }))
-                .then(Commands.literal("fullreset")
+                .then(Commands.literal("fullreset").requires(OP)
                         .executes(ctx -> {
                             ServerPlayer player = ctx.getSource().getPlayerOrException();
-                            PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
-                            data.fullReset();
+                            WorshipResult result = WorshipService.submit(
+                                    WorshipRequest.fullReset(player, WorshipCause.ADMIN_COMMAND));
+                            if (!result.accepted()) {
+                                result.rejection().ifPresent(rejection -> ctx.getSource().sendFailure(rejection.message()));
+                                return 0;
+                            }
                             ScarEffectHandler.recomputeScarEffects(player);
-                            CapabilityHandler.syncToClient(player);
 
-                            ctx.getSource().sendSuccess(() -> Component.literal("Full reset complete (including scars)").withStyle(ChatFormatting.GOLD), true);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.full_reset").withStyle(ChatFormatting.GOLD), true);
                             return 1;
                         }))
                 // Boss commands
-                .then(Commands.literal("boss")
+                .then(Commands.literal("boss").requires(OP)
                         .then(Commands.literal("spawn")
                                 .then(Commands.argument("god_id", ResourceLocationArgument.id())
                                         .suggests(GOD_SUGGESTIONS)
@@ -345,7 +358,7 @@ public final class RunicGodsCommands {
                                                     // List available gods for debugging
                                                     var keys = RunicGodsDataManager.getGods().keySet();
                                                     RunicGodsMod.LOGGER.warn("[RunicGods] God '{}' not found. Available: {}", godIdStr, keys);
-                                                    ctx.getSource().sendFailure(Component.literal("Unknown god: " + godIdStr + ". Available: " + keys));
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.unknown_god_available", godIdStr, keys.toString()));
                                                     return 0;
                                                 }
 
@@ -360,7 +373,7 @@ public final class RunicGodsCommands {
                                                 GodBossEntity boss = ModEntities.GOD_BOSS.get().create(level);
                                                 if (boss == null) {
                                                     RunicGodsMod.LOGGER.error("[RunicGods] ModEntities.GOD_BOSS.get().create(level) returned null!");
-                                                    ctx.getSource().sendFailure(Component.literal("Failed to create boss entity — EntityType.create returned null."));
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.boss_create_failed"));
                                                     return 0;
                                                 }
                                                 RunicGodsMod.LOGGER.info("[RunicGods] Entity created successfully: {}", boss);
@@ -376,16 +389,16 @@ public final class RunicGodsCommands {
                                                         added, boss.getId(), boss.getUUID());
 
                                                 if (added) {
-                                                    ctx.getSource().sendSuccess(() -> Component.literal("Spawned " + god.displayName() + " boss at your location.")
+                                                    ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.boss_spawned", god.displayName())
                                                             .withStyle(ChatFormatting.GREEN), true);
                                                     return 1;
                                                 } else {
-                                                    ctx.getSource().sendFailure(Component.literal("addFreshEntity returned false — boss may have been rejected by the world."));
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.boss_rejected"));
                                                     return 0;
                                                 }
                                             } catch (Exception e) {
                                                 RunicGodsMod.LOGGER.error("[RunicGods] Exception in boss spawn command for '{}'", godIdStr, e);
-                                                ctx.getSource().sendFailure(Component.literal("Error spawning boss: " + e.getMessage()));
+                                                ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                                 return 0;
                                             }
                                         })))
@@ -400,29 +413,42 @@ public final class RunicGodsCommands {
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
                                                 String displayName = resolved != null ? resolved.getValue().displayName() : godIdStr;
 
-                                                ServerLevel level = ctx.getSource().getLevel();
-                                                GodWorldState state = GodWorldState.get(level.getServer());
-                                                var optRecord = state.getTower(resolvedId);
+                                                MinecraftServer server = ctx.getSource().getServer();
+                                                GodWorldState state = GodWorldState.get(server);
+                                                List<TowerAssignment> live = state.arenasFor(resolvedId).stream()
+                                                        .filter(TowerAssignment::bossAlive).toList();
 
-                                                if (optRecord.isEmpty() || !optRecord.get().bossAlive()) {
-                                                    ctx.getSource().sendFailure(Component.literal(displayName + " boss is not currently alive (or not yet assigned to a tower)."));
+                                                if (live.isEmpty()) {
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.no_live_avatar", displayName));
                                                     return 0;
                                                 }
 
-                                                TowerAssignment record = optRecord.get();
-                                                if (record.bossEntityUUID() != null) {
-                                                    var entity = level.getEntity(record.bossEntityUUID());
-                                                    if (entity instanceof GodBossEntity bossEntity) {
+                                                // Each boss lives in its own dimension, whose chunk may not
+                                                // be loaded; every record is retired either way.
+                                                boolean entityKilled = false;
+                                                for (TowerAssignment record : live) {
+                                                    ServerLevel bossLevel = RespawnTickHandler.resolveLevel(server, record);
+                                                    if (bossLevel != null && record.bossEntityUUID() != null
+                                                            && bossLevel.getEntity(record.bossEntityUUID())
+                                                                instanceof GodBossEntity bossEntity) {
                                                         bossEntity.kill();
+                                                        entityKilled = true;
+                                                    } else {
+                                                        GodDefinition killedGod = resolved != null ? resolved.getValue() : null;
+                                                        state.markBossLost(record.arenaId(),
+                                                                bossLevel != null ? bossLevel.getGameTime()
+                                                                        : server.overworld().getGameTime(),
+                                                                killedGod != null ? killedGod.boss().respawnDelayTicks() : 72000);
                                                     }
                                                 }
-                                                state.markBossAlive(resolvedId, false);
 
-                                                ctx.getSource().sendSuccess(() -> Component.literal("Killed " + displayName + " boss.").withStyle(ChatFormatting.YELLOW), true);
+                                                final Component killMessage = Component.translatable(entityKilled
+                                                        ? "runic_gods.command.op.boss_killed" : "runic_gods.command.op.boss_retired", displayName);
+                                                ctx.getSource().sendSuccess(() -> killMessage.copy().withStyle(ChatFormatting.YELLOW), true);
                                                 return 1;
                                             } catch (Exception e) {
                                                 RunicGodsMod.LOGGER.error("[RunicGods] Error in boss kill command", e);
-                                                ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
+                                                ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                                 return 0;
                                             }
                                         })))
@@ -437,23 +463,22 @@ public final class RunicGodsCommands {
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
 
                                                 GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                                                var optRecord = state.getTower(resolvedId);
+                                                List<TowerAssignment> arenas = state.arenasFor(resolvedId);
 
-                                                if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No tower has manifested " + resolvedId +
-                                                            " yet. Clear BrassAmber Battletowers to bind gods to towers."));
+                                                if (arenas.isEmpty()) {
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.no_arena_yet", resolvedId));
                                                     return 0;
                                                 }
 
-                                                TowerAssignment record = optRecord.get();
-                                                BlockPos pos = record.center();
-                                                ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        resolvedId + " tower at [" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + "] in " + record.dimension()
-                                                ).withStyle(ChatFormatting.AQUA), false);
-                                                return 1;
+                                                for (TowerAssignment record : arenas) {
+                                                    BlockPos pos = record.center();
+                                                    ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.arena_at", record.arenaId(), record.source().key(),
+                                                            pos.toShortString(), record.dimension()).withStyle(ChatFormatting.AQUA), false);
+                                                }
+                                                return arenas.size();
                                             } catch (Exception e) {
                                                 RunicGodsMod.LOGGER.error("[RunicGods] Error in boss locate command", e);
-                                                ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
+                                                ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                                 return 0;
                                             }
                                         })))
@@ -468,25 +493,29 @@ public final class RunicGodsCommands {
                                                 String resolvedId = resolved != null ? resolved.getKey().toString() : godIdStr;
 
                                                 GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                                                var optRecord = state.getTower(resolvedId);
+                                                List<TowerAssignment> arenas = state.arenasFor(resolvedId);
 
-                                                if (optRecord.isEmpty()) {
-                                                    ctx.getSource().sendFailure(Component.literal("No tower assignment found for " + resolvedId + "."));
+                                                if (arenas.isEmpty()) {
+                                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.no_arena", resolvedId));
                                                     return 0;
                                                 }
 
-                                                TowerAssignment record = optRecord.get();
-                                                long gameTime = ctx.getSource().getLevel().getGameTime();
-                                                long respawnIn = record.bossAlive() ? 0 : Math.max(0, record.respawnDueTime() - gameTime);
-
-                                                ctx.getSource().sendSuccess(() -> Component.literal(
-                                                        resolvedId + " - Alive: " + (record.bossAlive() ? "Yes" : "No") +
-                                                                " | Respawn in: " + respawnIn + " ticks"
-                                                ).withStyle(ChatFormatting.GOLD), false);
-                                                return 1;
+                                                for (TowerAssignment record : arenas) {
+                                                    // Read the clock of the arena's own dimension, not the caller's
+                                                    ServerLevel recordLevel = RespawnTickHandler.resolveLevel(
+                                                            ctx.getSource().getServer(), record);
+                                                    long gameTime = recordLevel != null
+                                                            ? recordLevel.getGameTime()
+                                                            : ctx.getSource().getServer().overworld().getGameTime();
+                                                    long respawnIn = record.bossAlive() ? 0 : Math.max(0, record.respawnDueTime() - gameTime);
+                                                    ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.arena_info", record.arenaId(),
+                                                            Component.translatable(record.bossAlive() ? "runic_gods.status.yes" : "runic_gods.status.no"),
+                                                            record.source().key(), record.dimension(), respawnIn).withStyle(ChatFormatting.GOLD), false);
+                                                }
+                                                return arenas.size();
                                             } catch (Exception e) {
                                                 RunicGodsMod.LOGGER.error("[RunicGods] Error in boss info command", e);
-                                                ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
+                                                ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                                 return 0;
                                             }
                                         })))
@@ -505,34 +534,33 @@ public final class RunicGodsCommands {
                         .then(Commands.literal("respawnall")
                                 .executes(ctx -> {
                                     try {
-                                        ServerLevel level = ctx.getSource().getLevel();
-                                        GodWorldState state = GodWorldState.get(level.getServer());
+                                        GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
 
                                         int count = 0;
-                                        for (TowerAssignment record : state.getAllTowers()) {
-                                            if (!record.bossAlive()) {
-                                                state.markBossSpawned(record.godId(), null);
+                                        // Arms the proximity trigger; the spawn itself still has to
+                                        // succeed in the tower's own dimension before anything commits
+                                        for (TowerAssignment record : List.copyOf(state.getAllArenas())) {
+                                            if (!record.bossAlive() && record.respawns() && !record.awaitingPlayerSpawn()) {
+                                                state.putArena(record.withAwaitingPlayerSpawn(true));
                                                 count++;
                                             }
                                         }
 
                                         final int finalCount = count;
                                         if (finalCount == 0) {
-                                            ctx.getSource().sendSuccess(() -> Component.literal("No dead bosses to respawn (towers assigned: " +
-                                                    state.getAllTowers().size() + ").").withStyle(ChatFormatting.GRAY), false);
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.no_dead_bosses", state.getAllArenas().size()).withStyle(ChatFormatting.GRAY), false);
                                         } else {
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Forced respawn of " + finalCount +
-                                                    " bosses. They will appear on the next tick cycle.").withStyle(ChatFormatting.GREEN), true);
+                                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.forced_respawn", finalCount).withStyle(ChatFormatting.GREEN), true);
                                         }
                                         return count;
                                     } catch (Exception e) {
                                         RunicGodsMod.LOGGER.error("[RunicGods] Error in respawnall command", e);
-                                        ctx.getSource().sendFailure(Component.literal("Error: " + e.getMessage()));
+                                        ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", String.valueOf(e.getMessage())));
                                         return 0;
                                     }
                                 })))
                 // Force-spawn: bare entity test (no god lookup, just entity creation)
-                .then(Commands.literal("testspawn")
+                .then(Commands.literal("testspawn").requires(OP)
                         .executes(ctx -> {
                             try {
                                 ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -542,7 +570,7 @@ public final class RunicGodsCommands {
                                 GodBossEntity boss = ModEntities.GOD_BOSS.get().create(level);
                                 if (boss == null) {
                                     RunicGodsMod.LOGGER.error("[RunicGods] testspawn: create() returned null");
-                                    ctx.getSource().sendFailure(Component.literal("Entity creation returned null."));
+                                    ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.boss_create_failed"));
                                     return 0;
                                 }
 
@@ -552,19 +580,19 @@ public final class RunicGodsCommands {
                                 RunicGodsMod.LOGGER.info("[RunicGods] testspawn: addFreshEntity={}, id={}, pos={},{},{}",
                                         added, boss.getId(), boss.getX(), boss.getY(), boss.getZ());
 
-                                ctx.getSource().sendSuccess(() -> Component.literal("Spawned bare GodBossEntity (no god). Added=" + added +
-                                        " HP=" + boss.getHealth() + "/" + boss.getMaxHealth()).withStyle(ChatFormatting.YELLOW), false);
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.test_spawned", String.valueOf(added),
+                                        boss.getHealth(), boss.getMaxHealth()).withStyle(ChatFormatting.YELLOW), false);
                                 return 1;
                             } catch (Exception e) {
                                 RunicGodsMod.LOGGER.error("[RunicGods] testspawn exception", e);
-                                ctx.getSource().sendFailure(Component.literal("Exception: " + e.getClass().getSimpleName() + ": " + e.getMessage()));
+                                ctx.getSource().sendFailure(Component.translatable("runic_gods.command.op.error", e.getClass().getSimpleName() + ": " + e.getMessage()));
                                 return 0;
                             }
                         }))
                 // Re-run load-time validation and replay the diagnostics from the last reload
-                .then(Commands.literal("validate")
+                .then(Commands.literal("validate").requires(OP)
                         .executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal("=== Runic Gods Validation ===")
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.validation")
                                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
 
                             GodDefinitionValidator validator = GodDefinitionValidator.production();
@@ -577,7 +605,7 @@ public final class RunicGodsCommands {
                             diagnostics.addAll(RunicGodsDataManager.getLastDiagnostics());
 
                             if (diagnostics.isEmpty()) {
-                                ctx.getSource().sendSuccess(() -> Component.literal("No validation issues.")
+                                ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.validation_clean")
                                         .withStyle(ChatFormatting.GREEN), false);
                                 return 1;
                             }
@@ -590,20 +618,19 @@ public final class RunicGodsCommands {
                             }
 
                             int errorCount = errors;
-                            ctx.getSource().sendSuccess(() -> Component.literal(
-                                    gods.size() + " gods checked, " + errorCount + " errors, "
-                                            + (diagnostics.size() - errorCount) + " warnings")
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.validation_summary", gods.size(), errorCount,
+                                    diagnostics.size() - errorCount)
                                     .withStyle(errorCount > 0 ? ChatFormatting.RED : ChatFormatting.YELLOW), false);
                             return errorCount > 0 ? 0 : 1;
                         }))
                 // Debug/diagnostics command
-                .then(Commands.literal("debug")
+                .then(Commands.literal("debug").requires(OP)
                         .executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal("=== Runic Gods Debug ===").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.debug").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
 
                             // Gods data
                             var gods = RunicGodsDataManager.getGods();
-                            ctx.getSource().sendSuccess(() -> Component.literal("Gods loaded: " + gods.size()).withStyle(
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.loaded_gods", gods.size()).withStyle(
                                     gods.isEmpty() ? ChatFormatting.RED : ChatFormatting.GREEN), false);
                             for (var key : gods.keySet()) {
                                 GodDefinition god = gods.get(key);
@@ -612,28 +639,25 @@ public final class RunicGodsCommands {
                                         " Weapon:" + god.boss().weaponId()), false);
                             }
 
-                            // Towers
+                            // Arenas
                             GodWorldState state = GodWorldState.get(ctx.getSource().getServer());
-                            var towers = state.getAllTowers();
-                            ctx.getSource().sendSuccess(() -> Component.literal("Towers assigned: " + towers.size()).withStyle(
+                            var towers = state.getAllArenas();
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.arena_count", towers.size()).withStyle(
                                     towers.isEmpty() ? ChatFormatting.RED : ChatFormatting.GREEN), false);
                             for (TowerAssignment r : towers) {
                                 BlockPos p = r.center();
-                                ctx.getSource().sendSuccess(() -> Component.literal("  " + r.godId() + " at " +
+                                ctx.getSource().sendSuccess(() -> Component.literal("  " + r.arenaId() + " [" + r.godId() + "] at " +
                                         p.getX() + "," + p.getY() + "," + p.getZ() +
                                         " dim=" + r.dimension() +
                                         " alive=" + r.bossAlive() +
                                         " respawnDue=" + r.respawnDueTime()), false);
                             }
 
-                            // Compat mods
-                            ctx.getSource().sendSuccess(() -> Component.literal("--- Mod Compat ---").withStyle(ChatFormatting.AQUA), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("  SimplySwords: " +
-                                    com.otectus.runic_gods.compat.ModCompatHandler.SIMPLY_SWORDS_LOADED), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("  Iron's Spells: " +
-                                    com.otectus.runic_gods.compat.ModCompatHandler.IRONS_SPELLS_LOADED), false);
-                            ctx.getSource().sendSuccess(() -> Component.literal("  GeckoLib: " +
-                                    com.otectus.runic_gods.compat.ModCompatHandler.JADE_LOADED + " (Jade)"), false);
+                            // Integrations, by what they actually do here
+                            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.op.compat").withStyle(ChatFormatting.AQUA), false);
+                            for (Component line : com.otectus.runic_gods.compat.IntegrationRegistry.describe()) {
+                                ctx.getSource().sendSuccess(() -> line, false);
+                            }
 
                             return 1;
                         }))
@@ -660,7 +684,7 @@ public final class RunicGodsCommands {
         }
 
         if (boss == null) {
-            source.sendFailure(Component.literal("No live boss for " + resolvedId + "."));
+            source.sendFailure(Component.translatable("runic_gods.command.op.no_live_boss", resolvedId));
             return 0;
         }
 
@@ -678,17 +702,13 @@ public final class RunicGodsCommands {
         GodWorldState state = GodWorldState.get(source.getServer());
         Map<String, BossProgress> progress = state.getAllProgress(target.getUUID());
         if (progress.isEmpty()) {
-            source.sendSuccess(() -> Component.literal(target.getGameProfile().getName()
-                    + " has not defeated any god.").withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> Component.translatable("runic_gods.command.op.no_progress", target.getGameProfile().getName()).withStyle(ChatFormatting.GRAY), false);
             return 0;
         }
-        source.sendSuccess(() -> Component.literal("Boss progress for "
-                + target.getGameProfile().getName() + ":").withStyle(ChatFormatting.GOLD), false);
+        source.sendSuccess(() -> Component.translatable("runic_gods.command.op.progress_header", target.getGameProfile().getName()).withStyle(ChatFormatting.GOLD), false);
         for (var entry : progress.entrySet()) {
-            source.sendSuccess(() -> Component.literal("  " + entry.getKey()
-                    + " — kills: " + entry.getValue().kills()
-                    + ", misses since weapon: " + entry.getValue().missesSinceWeapon()
-            ).withStyle(ChatFormatting.GRAY), false);
+            source.sendSuccess(() -> Component.translatable("runic_gods.command.op.progress_line", entry.getKey(), entry.getValue().kills(),
+                    entry.getValue().missesSinceWeapon()).withStyle(ChatFormatting.GRAY), false);
         }
         return progress.size();
     }
@@ -697,8 +717,7 @@ public final class RunicGodsCommands {
     private static int resetProgress(CommandSourceStack source, ServerPlayer target) {
         GodWorldState state = GodWorldState.get(source.getServer());
         state.clearProgress(target.getUUID());
-        source.sendSuccess(() -> Component.literal("Cleared boss progress for "
-                + target.getGameProfile().getName()).withStyle(ChatFormatting.GREEN), true);
+        source.sendSuccess(() -> Component.translatable("runic_gods.command.op.progress_cleared", target.getGameProfile().getName()).withStyle(ChatFormatting.GREEN), true);
         return 1;
     }
 

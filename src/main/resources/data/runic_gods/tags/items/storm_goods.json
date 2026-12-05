@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:phantom_membrane",
+    "minecraft:copper_block",
+    "minecraft:lightning_rod"
+  ]
+}

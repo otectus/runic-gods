@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:avatars",
+  "sort": 30,
+  "icon": "minecraft:iron_sword",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.the_fight.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.the_fight.2.title",
+      "text": "runic_gods.codex.entry.the_fight.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.the_fight.3.title",
+      "text": "runic_gods.codex.entry.the_fight.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rewards",
+    "runic_gods:challenge_rite"
+  ]
+}

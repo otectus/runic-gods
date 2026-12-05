@@ -1,0 +1,59 @@
+package com.otectus.runic_gods.item;
+
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.registry.ModItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.registries.ForgeRegistries;
+
+/** Tells a wielder, once, when a divine weapon's ability is ready again. */
+@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+public final class WeaponReadyNotifier {
+
+    private WeaponReadyNotifier() {
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+                || player.tickCount % 10 != 0) {
+            return;
+        }
+        for (String id : DivineCooldowns.takeExpired(player)) {
+            Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
+            if (item == null) {
+                continue;
+            }
+            Component ability = abilityName(new ItemStack(item));
+            if (ability == null) {
+                continue;
+            }
+            player.displayClientMessage(Component.translatable("runic_gods.weapon.ready", ability)
+                    .withStyle(ChatFormatting.GREEN), true);
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.PLAYERS, 0.35f, 1.6f);
+        }
+    }
+
+    static Component abilityName(ItemStack stack) {
+        if (stack.getItem() instanceof DivineWeaponItem weapon) {
+            return weapon.abilityName(stack);
+        }
+        if (stack.is(ModItems.LIFEWOOD_BOW.get())) {
+            return Component.translatable("runic_gods.weapon.lifewood_bow.ability");
+        }
+        if (stack.is(ModItems.LIFEWOOD_CROSSBOW.get())) {
+            return Component.translatable("runic_gods.weapon.lifewood_crossbow.ability");
+        }
+        return null;
+    }
+}

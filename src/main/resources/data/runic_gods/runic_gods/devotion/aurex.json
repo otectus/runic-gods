@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "god": "runic_gods:aurex",
+  "comment": "Creation: make new things, mend what is worn, finish what was commissioned.",
+  "objectives": [
+    {
+      "id": "novel_equipment",
+      "type": "craft_category",
+      "category": "crafting",
+      "favor": 1.5,
+      "goal": 2,
+      "cooldown": "15m",
+      "window": "3h",
+      "repeat_limit": 6,
+      "params": {
+        "categories": [
+          "#minecraft:swords",
+          "#minecraft:axes",
+          "#minecraft:pickaxes",
+          "#minecraft:shovels",
+          "#minecraft:hoes",
+          "#forge:armors/helmets",
+          "#forge:armors/chestplates",
+          "#forge:armors/leggings",
+          "#forge:armors/boots",
+          "#forge:tools/shields",
+          "#forge:tools/bows",
+          "#forge:tools/crossbows",
+          "#forge:tools/tridents",
+          "#forge:tools/fishing_rods",
+          "#runic_gods:jewelry",
+          "#runic_gods:leatherwork",
+          "#simplyswords:swords"
+        ]
+      }
+    },
+    {
+      "id": "careful_repair",
+      "type": "repair",
+      "category": "repair",
+      "favor": 1.5,
+      "goal": 1,
+      "cooldown": "20m",
+      "window": "2h",
+      "repeat_limit": 4,
+      "params": {
+        "distinct": true
+      }
+    },
+    {
+      "id": "commission",
+      "type": "commission",
+      "category": "commission",
+      "favor": 3.0,
+      "duration": "20m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "pool": [
+          {
+            "item": "minecraft:iron_pickaxe",
+            "count": 1
+          },
+          {
+            "item": "minecraft:shield",
+            "count": 1
+          },
+          {
+            "item": "minecraft:iron_sword",
+            "count": 1
+          },
+          {
+            "item": "minecraft:bucket",
+            "count": 2
+          },
+          {
+            "item": "minecraft:shears",
+            "count": 2
+          },
+          {
+            "item": "minecraft:lantern",
+            "count": 3
+          },
+          {
+            "item": "minecraft:rail",
+            "count": 16
+          },
+          {
+            "item": "minecraft:bow",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ],
+  "vow": {
+    "id": "thrift",
+    "type": "no_item_break",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

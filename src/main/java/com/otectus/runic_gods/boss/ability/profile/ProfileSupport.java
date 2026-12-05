@@ -16,6 +16,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -67,10 +69,11 @@ final class ProfileSupport {
      */
     static List<Player> arenaPlayers(EncounterContext ctx) {
         GodBossEntity boss = ctx.boss();
+        boss.getEncounterController().metrics().spatialQuery();
         Set<Player> players = new LinkedHashSet<>(boss.level().getEntitiesOfClass(Player.class,
                 boss.getBoundingBox().inflate(bossDef(ctx).leashRadius()),
-                p -> p.isAlive() && !p.isSpectator()));
-        if (ctx.target() instanceof Player target && target.isAlive() && !target.isSpectator()) {
+                p -> boss.getEncounterController().targeting().valid(p)));
+        if (ctx.target() instanceof Player target && boss.getEncounterController().targeting().valid(target)) {
             players.add(target);
         }
         return new ArrayList<>(players);
@@ -87,6 +90,7 @@ final class ProfileSupport {
         int base = (int) Math.floor(baseY);
         for (int dy = 3; dy >= -3; dy--) {
             BlockPos pos = new BlockPos(blockX, base + dy, blockZ);
+            if (!level.hasChunkAt(pos) || !level.isInWorldBounds(pos)) continue;
             if (level.getBlockState(pos).canBeReplaced() && !level.getBlockState(pos.below()).isAir()) {
                 return pos;
             }
@@ -109,9 +113,9 @@ final class ProfileSupport {
         return new DustParticleOptions(color, scale);
     }
 
-    /** The point an action should centre on: the target, else the locked position. */
+    /** The point an action centres on: always the position locked when its telegraph began, never the live target. */
     static Vec3 center(ActionContext ctx) {
-        return ctx.target() != null ? ctx.target().position() : ctx.lockedPos();
+        return ctx.lockedPos();
     }
 
     /**
@@ -127,42 +131,72 @@ final class ProfileSupport {
         if (direction.lengthSqr() < 1.0E-4) return null;
         direction = direction.normalize();
 
-        DustParticleOptions dust = dust(ctx.domain(), dustScale);
-        for (double travelled = 0.5; travelled <= BOLT_RANGE; travelled += 0.5) {
-            Vec3 point = from.add(direction.scale(travelled));
-            level.sendParticles(dust, point.x, point.y, point.z, 1, 0.02, 0.02, 0.02, 0.0);
-
-            AABB probe = new AABB(point, point).inflate(0.9);
-            for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, probe,
-                    e -> e != ctx.boss() && e.isAlive() && e.isAttackable())) {
-                return candidate;
+        Vec3 to = from.add(direction.scale(BOLT_RANGE));
+        if (!level.hasChunkAt(BlockPos.containing(from)) || !level.hasChunkAt(BlockPos.containing(to))) return null;
+        var blockHit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, ctx.boss()));
+        if (blockHit.getType() != HitResult.Type.MISS) to = blockHit.getLocation();
+        LivingEntity nearest = null;
+        ctx.boss().getEncounterController().metrics().spatialQuery();
+        double nearestDistance = from.distanceToSqr(to);
+        for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class,
+                new AABB(from, to).inflate(0.3), e -> eligible(ctx, e))) {
+            var intersection = candidate.getBoundingBox().inflate(0.2).clip(from, to);
+            if (intersection.isPresent()) {
+                double distance = from.distanceToSqr(intersection.get());
+                if (distance < nearestDistance) {
+                    nearest = candidate;
+                    nearestDistance = distance;
+                }
             }
         }
-        return null;
+        com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                com.otectus.runic_gods.vfx.VfxEvent.ATTACK, com.otectus.runic_gods.vfx.VfxShape.LINE,
+                "bolt", from, nearest == null ? to
+                        : from.add(to.subtract(from).normalize().scale(Math.sqrt(nearestDistance))), 0.2, 8, false);
+        return nearest;
+    }
+
+    private static boolean eligible(ActionContext ctx, LivingEntity entity) {
+        return entity != ctx.boss() && entity.isAlive() && entity.isAttackable()
+                && !entity.getTags().contains(com.otectus.runic_gods.boss.ability.SummonExpiryHandler.SUMMON_TAG_PREFIX + ctx.boss().getUUID())
+                && (!(entity instanceof Player p) || (!p.isCreative() && !p.isSpectator()));
     }
 
     /** Every living entity except the boss inside a sphere. */
     static List<LivingEntity> livingAround(ActionContext ctx, Vec3 center, double radius) {
+        ctx.boss().getEncounterController().metrics().spatialQuery();
         AABB area = new AABB(center, center).inflate(radius);
         return ctx.level().getEntitiesOfClass(LivingEntity.class, area,
-                e -> e != ctx.boss() && e.isAlive() && e.isAttackable()
-                        && e.position().distanceToSqr(center) <= radius * radius);
+                e -> eligible(ctx, e) && e.position().distanceToSqr(center) <= radius * radius
+                        && ctx.boss().getSensing().hasLineOfSight(e));
     }
 
-    /** Draws a flat ring of particles on the ground at the given radius. */
-    static void ring(ServerLevel level, Vec3 center, double radius, ParticleOptions particle, int points) {
-        for (int i = 0; i < points; i++) {
-            double angle = (i / (double) points) * Math.PI * 2;
-            level.sendParticles(particle,
-                    center.x + Math.cos(angle) * radius, center.y + 0.3,
-                    center.z + Math.sin(angle) * radius,
-                    1, 0.05, 0.05, 0.05, 0.0);
-        }
+    static void ring(ActionContext ctx, Vec3 center, double radius, ParticleOptions particle, int points) {
+        semanticRing(ctx.boss(), center, radius);
+    }
+
+    static void ring(EncounterContext ctx, Vec3 center, double radius, ParticleOptions particle, int points) {
+        semanticRing(ctx.boss(), center, radius);
+    }
+
+    private static void semanticRing(GodBossEntity boss, Vec3 center, double radius) {
+        com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.HAZARD,
+                com.otectus.runic_gods.vfx.VfxShape.RING, "arena_ring", center, center, radius, 10, false);
     }
 
     /** Impact burst at a body-height point. */
-    static void burst(ServerLevel level, Vec3 at, ParticleOptions particle, int count) {
-        level.sendParticles(particle, at.x, at.y + 1.0, at.z, count, 0.4, 0.5, 0.4, 0.05);
+    static void burst(ActionContext ctx, Vec3 at, ParticleOptions particle, int count) {
+        semanticBurst(ctx.boss(), at);
+    }
+
+    static void burst(EncounterContext ctx, Vec3 at, ParticleOptions particle, int count) {
+        semanticBurst(ctx.boss(), at);
+    }
+
+    private static void semanticBurst(GodBossEntity boss, Vec3 at) {
+        com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.IMPACT,
+                com.otectus.runic_gods.vfx.VfxShape.POINT, "impact", at, at, 1, 10, false);
     }
 
     /**
@@ -173,15 +207,23 @@ final class ProfileSupport {
                                      MobEffectInstance... effects) {
         AreaEffectCloud cloud = new AreaEffectCloud(ctx.level(), center.x, center.y, center.z);
         cloud.setOwner(ctx.boss());
-        cloud.setRadius(radius);
-        cloud.setDuration(duration);
+        cloud.setRadius(Math.max(0.5f, Math.min(16, radius)));
+        cloud.setDuration(Math.max(1, Math.min(1200, duration)));
         cloud.setWaitTime(0);
-        cloud.setParticle(DomainColors.getDomainParticle(ctx.domain()));
+        // The motes carry the domain's VFX shade themselves; vanilla gives a cloud's colour only to potion swirls.
+        cloud.setParticle(new com.otectus.runic_gods.particle.DomainMoteOptions(DomainColors.getVfxShadeRGB(ctx.domain())));
         cloud.setFixedColor(DomainColors.getDomainColorARGB(ctx.domain()));
         for (MobEffectInstance effect : effects) {
             cloud.addEffect(effect);
         }
-        ctx.level().addFreshEntity(cloud);
+        var hazards = ctx.boss().getEncounterController().memory().hazards();
+        if (hazards.size() < 64 && ctx.level().hasChunkAt(BlockPos.containing(center))
+                && ctx.level().addFreshEntity(cloud)) {
+            hazards.add(cloud.getUUID());
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.RING,
+                    "effect_zone", center, center, cloud.getRadius(), Math.min(1200, duration), false);
+        }
         return cloud;
     }
 
@@ -197,6 +239,7 @@ final class ProfileSupport {
             for (int sign : new int[]{1, -1}) {
                 int y = (int) Math.floor(baseY) + dy * sign;
                 BlockPos pos = new BlockPos(blockX, y, blockZ);
+                if (!level.hasChunkAt(pos) || !level.isInWorldBounds(pos)) continue;
                 if (level.isEmptyBlock(pos) && level.isEmptyBlock(pos.above())
                         && level.getBlockState(pos.below()).blocksMotion()) {
                     return new Vec3(blockX + 0.5, y, blockZ + 0.5);

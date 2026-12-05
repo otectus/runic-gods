@@ -9,6 +9,11 @@ import net.minecraftforge.registries.ForgeRegistries;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
+/**
+ * The 0.2 offering history: the last fifty offering clicks. Kept only so a 0.2
+ * save can be read and migrated into {@link OfferingLedger}; nothing records into
+ * it any more.
+ */
 public class OfferingHistory {
     private static final int MAX_ENTRIES = 50;
     private static final long DEFAULT_WINDOW_MS = 24 * 3_600_000L; // 24 hours
@@ -100,6 +105,16 @@ public class OfferingHistory {
             }
         }
         pruneOld(DEFAULT_WINDOW_MS);
+    }
+
+    /** Entries per item id inside the 24-hour window; used only to migrate a 0.2 save. */
+    public java.util.Map<String, Integer> countsByItem() {
+        pruneOld(DEFAULT_WINDOW_MS);
+        java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (OfferingEntry entry : entries) {
+            counts.merge(entry.itemId(), 1, Integer::sum);
+        }
+        return counts;
     }
 
     public static OfferingHistory fromTag(CompoundTag tag) {

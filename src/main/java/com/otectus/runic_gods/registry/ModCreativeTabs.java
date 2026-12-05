@@ -24,11 +24,19 @@ public final class ModCreativeTabs {
                     .icon(() -> new ItemStack(ModItems.RUNE.get()))
                     .displayItems((params, output) -> {
                         RunicGodsMod.LOGGER.debug("[RunicGods] Creative tab displayItems called");
+                        output.accept(ModItems.DIVINE_CODEX.get());
                         output.accept(ModItems.RUNE.get());
                         output.accept(ModItems.RUNIC_FRAGMENT.get());
-                        // One sigil per known god, each pre-bound via its GodId tag
-                        for (ResourceLocation godId : RunicGodsDataManager.getGods().keySet()) {
+                        // One sigil and one challenge token per known god. The display snapshot is
+                        // what a dedicated-server client has; the server registries are empty there.
+                        java.util.List<ResourceLocation> gods = new java.util.ArrayList<>(
+                                com.otectus.runic_gods.data.DisplaySnapshot.current().gods().keySet());
+                        gods.sort(java.util.Comparator.comparing(ResourceLocation::toString));
+                        for (ResourceLocation godId : gods) {
                             output.accept(DeitySigilItem.createForGod(godId));
+                        }
+                        for (ResourceLocation godId : gods) {
+                            output.accept(com.otectus.runic_gods.item.ChallengeTokenItem.createForGod(godId));
                         }
                         // God-specific temple locators
                         for (RegistryObject<Item> locator : ModItems.getAllLocators()) {
@@ -48,7 +56,7 @@ public final class ModCreativeTabs {
      */
     public static void onBuildContents(BuildCreativeModeTabContentsEvent event) {
         if (event.getTab() == RUNIC_GODS_TAB.get()) {
-            RunicGodsMod.LOGGER.info("[RunicGods] BuildCreativeModeTabContentsEvent fired for Runic Gods tab");
+            RunicGodsMod.LOGGER.debug("[RunicGods] BuildCreativeModeTabContentsEvent fired for Runic Gods tab");
         }
     }
 

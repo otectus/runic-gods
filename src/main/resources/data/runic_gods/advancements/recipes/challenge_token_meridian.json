@@ -1,0 +1,22 @@
+{
+  "parent": "runic_gods:root",
+  "criteria": {
+    "locator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runic_gods:civic_seal"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "runic_gods:challenge_token_meridian"
+    ]
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "god": "runic_gods:khelr",
+  "comment": "War: face worthy foes, shield an ally, hold the ground you chose.",
+  "objectives": [
+    {
+      "id": "worthy_foes",
+      "type": "distinct_kills",
+      "category": "battle",
+      "favor": 1.5,
+      "goal": 4,
+      "cooldown": "15m",
+      "window": "2h",
+      "params": {
+        "tag": "#runic_gods:worthy_mobs",
+        "distinct": true
+      }
+    },
+    {
+      "id": "shield_bearer",
+      "type": "protect_ward",
+      "category": "protection",
+      "favor": 3.0,
+      "goal": 4,
+      "duration": "6m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "ally_radius": 8
+      }
+    },
+    {
+      "id": "hold_the_line",
+      "type": "hold_ground",
+      "category": "arena",
+      "favor": 3.0,
+      "goal": 6,
+      "duration": "5m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "radius": 24,
+        "leave_grace_ticks": 200
+      }
+    }
+  ],
+  "vow": {
+    "id": "sworn_guardian",
+    "type": "keep_ward",
+    "duration": "30m",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m",
+    "params": {
+      "ally_radius": 8
+    }
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

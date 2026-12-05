@@ -42,6 +42,9 @@ public final class GodDefinitionValidator {
     private final Set<ResourceLocation> profiles;
     private final Function<ResourceLocation, Boolean> actionExists;
     private final Predicate<ResourceLocation> assetExists;
+    /** Spells the provider can only cast over time, which avatars cannot channel; null when unknown. */
+    @Nullable
+    private final Predicate<ResourceLocation> spellChanneled;
 
     /**
      * @param spellExists {@code null} when no spell provider is installed, in which
@@ -68,6 +71,18 @@ public final class GodDefinitionValidator {
                                   Set<ResourceLocation> profiles,
                                   Function<ResourceLocation, Boolean> actionExists,
                                   Predicate<ResourceLocation> assetExists) {
+        this(itemExists, modLoaded, spellExists, archetypes, profiles, actionExists, assetExists, null);
+    }
+
+    private GodDefinitionValidator(Predicate<ResourceLocation> itemExists,
+                                   Predicate<String> modLoaded,
+                                   @Nullable Predicate<ResourceLocation> spellExists,
+                                   Set<ResourceLocation> archetypes,
+                                   Set<ResourceLocation> profiles,
+                                   Function<ResourceLocation, Boolean> actionExists,
+                                   Predicate<ResourceLocation> assetExists,
+                                   @Nullable Predicate<ResourceLocation> spellChanneled) {
+        this.spellChanneled = spellChanneled;
         this.assetExists = assetExists;
         this.itemExists = itemExists;
         this.modLoaded = modLoaded;
@@ -75,6 +90,16 @@ public final class GodDefinitionValidator {
         this.archetypes = archetypes;
         this.profiles = profiles;
         this.actionExists = actionExists;
+    }
+
+    /**
+     * The same validator, also warning about registered spells that are cast
+     * over time (channeled). An avatar casts instantly, so such an entry always
+     * runs its fallback ability.
+     */
+    public GodDefinitionValidator withChanneledSpells(@Nullable Predicate<ResourceLocation> channeled) {
+        return new GodDefinitionValidator(itemExists, modLoaded, spellExists, archetypes, profiles, actionExists,
+                assetExists, channeled);
     }
 
     /** The validator used at data-load time, backed by the live registries. */
@@ -86,7 +111,7 @@ public final class GodDefinitionValidator {
                 BossArchetypeRegistry.ids(),
                 BossAbilityRegistry.ids(),
                 id -> BossAbilityRegistry.findAction(id) != null
-        );
+        ).withChanneledSpells(ModCompatHandler.IRONS_SPELLS_LOADED ? IronsSpellsCompat::isChanneled : null);
     }
 
     /**
@@ -103,6 +128,24 @@ public final class GodDefinitionValidator {
         }
 
         GodDefinition.BossDefinition boss = def.boss();
+        range(out, godId, "boss.max_health", boss.maxHealth(), 1, 100000);
+        range(out, godId, "boss.attack_damage", boss.attackDamage(), 0, 1000);
+        range(out, godId, "boss.armor", boss.armor(), 0, 1000);
+        range(out, godId, "boss.movement_speed", boss.movementSpeed(), 0.01, 2);
+        range(out, godId, "boss.knockback_resistance", boss.knockbackResistance(), 0, 1);
+        range(out, godId, "boss.leash_radius", boss.leashRadius(), 4, 128);
+        range(out, godId, "boss.spell_cooldown_ticks", boss.spellCooldownTicks(), 1, 72000);
+        range(out, godId, "boss.respawn_delay_ticks", boss.respawnDelayTicks(), 0, Integer.MAX_VALUE);
+        range(out, godId, "boss.signature_weapon_repeat_chance", boss.signatureWeaponRepeatChance(), 0, 1);
+        range(out, godId, "boss.signature_weapon_pity", boss.signatureWeaponPity(), 0, 10000);
+        if (def.displayName().length() > 128 || def.gender().length() > 128 || def.divineDomain().length() > 64
+                || godId.toString().length() > 256 || boss.accessories().size() > 32
+                || boss.accessories().stream().anyMatch(a -> a.length() > 128)) {
+            out.add(Diagnostic.error(godId, "render_data", "exceeds synchronized string/accessory bounds"));
+        }
+        if (boss.spellPool().size() > 64) out.add(Diagnostic.error(godId, "boss.spell_pool", "maximum 64 entries"));
+        parameters(out, godId, "boss.phases", boss.phaseConfig());
+        parameters(out, godId, "boss.encounter", boss.encounterConfig());
         validateWeapons(out, godId, boss);
 
         if (!archetypes.contains(boss.combatArchetype())) {
@@ -115,7 +158,8 @@ public final class GodDefinitionValidator {
         }
 
         double enrage = boss.enrageHealthPercent();
-        if (!(enrage > 0.0 && enrage < 1.0)) {
+        if (!(enrage > 0.0 && enrage < 1.0)
+                && out.stream().noneMatch(d -> d.field().equals("boss.phases.enrage_health_percent"))) {
             out.add(Diagnostic.error(godId, "boss.phases.enrage_health_percent",
                     "must be between 0 and 1 exclusive, got " + enrage));
         }
@@ -130,10 +174,34 @@ public final class GodDefinitionValidator {
         validateSpellPool(out, godId, boss);
         validateSpawnTags(out, godId, boss);
 
+        String finale = def.apostasy().trials().finale();
+        if (finale != null && com.otectus.runic_gods.apostasy.TrialFinale.parse(finale) == null) {
+            out.add(Diagnostic.warn(godId, "apostasy.trials.finale", "unknown finale '" + finale
+                    + "', known: " + java.util.Arrays.stream(com.otectus.runic_gods.apostasy.TrialFinale.values())
+                    .map(com.otectus.runic_gods.apostasy.TrialFinale::key).toList() + "; the legacy finale is used"));
+        }
+
         return out;
     }
 
     // --- Rules ---
+
+    private static void range(List<Diagnostic> out, ResourceLocation god, String key, double value, double min, double max) {
+        if (!Double.isFinite(value) || value < min || value > max) {
+            out.add(Diagnostic.error(god, key, "must be finite and between " + min + " and " + max + ", got " + value));
+        }
+    }
+
+    private static void parameters(List<Diagnostic> out, ResourceLocation god, String path, com.google.gson.JsonObject object) {
+        if (object == null) return;
+        if (object.size() > 128) out.add(Diagnostic.error(god, path, "maximum 128 parameters"));
+        for (var entry : object.entrySet()) {
+            if (entry.getValue().isJsonPrimitive() && entry.getValue().getAsJsonPrimitive().isNumber()) {
+                range(out, god, path + "." + entry.getKey(), entry.getValue().getAsDouble(), 0,
+                        com.otectus.runic_gods.data.CombatParameters.maximum(entry.getKey()));
+            }
+        }
+    }
 
     private void validateWeapons(List<Diagnostic> out, ResourceLocation godId, GodDefinition.BossDefinition boss) {
         ResourceLocation weapon = boss.weaponId();
@@ -166,6 +234,15 @@ public final class GodDefinitionValidator {
         for (int i = 0; i < pool.size(); i++) {
             GodDefinition.SpellEntry entry = pool.get(i);
             String where = "boss.spell_pool[" + i + "]";
+            range(out, godId, where + ".weight", entry.weight(), 0, 1000000);
+            range(out, godId, where + ".min_level", entry.minLevel(), 1, 1000);
+            range(out, godId, where + ".max_level", entry.maxLevel(), entry.minLevel(), 1000);
+            range(out, godId, where + ".range", entry.range(), 0, 2048);
+            range(out, godId, where + ".telegraph_ticks", entry.telegraphTicks(), 0, 72000);
+            range(out, godId, where + ".recovery_ticks", entry.recoveryTicks(), 0, 72000);
+            if (!Set.of("target", "locked_position", "none").contains(entry.tracking())) {
+                out.add(Diagnostic.error(godId, where + ".tracking", "expected target, locked_position, or none"));
+            }
 
             String spellId = entry.spellId();
             if (spellId == null || spellId.isBlank()) {
@@ -175,6 +252,10 @@ public final class GodDefinitionValidator {
                 if (parsed == null || !spellExists.test(parsed)) {
                     out.add(Diagnostic.warn(godId, where + ".spell_id",
                             "spell " + spellId + " is not registered, the fallback ability will be used"));
+                } else if (spellChanneled != null && spellChanneled.test(parsed)) {
+                    out.add(Diagnostic.warn(godId, where + ".spell_id",
+                            "spell " + spellId + " is channeled over time, which an avatar cannot do;"
+                                    + " the fallback ability will be used"));
                 }
             }
 
@@ -220,6 +301,10 @@ public final class GodDefinitionValidator {
     private void validateRig(List<Diagnostic> out, GodDefinition def, GodDefinition.BossDefinition boss) {
         String rig = boss.rig();
         if (rig == null || rig.equals(GodDefinition.BossDefinition.DEFAULT_RIG)) {
+            return;
+        }
+        if (rig.length() > 192 || ResourceLocation.tryParse("runic_gods:" + rig) == null) {
+            out.add(Diagnostic.error(def.id(), "boss.rig", "invalid resource path"));
             return;
         }
         ResourceLocation geo = def.modelResource();

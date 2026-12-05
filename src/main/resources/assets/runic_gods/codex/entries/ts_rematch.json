@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 80,
+  "icon": "runic_gods:challenge_token",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_rematch.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:challenge_rite",
+    "runic_gods:deity_sigils"
+  ]
+}

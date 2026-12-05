@@ -1,0 +1,14 @@
+# Original block-art prompt record
+
+All six source PNGs were created with the built-in ImageGen tool on 2026-09-06. The arena/ruined placeholder inputs were visually inspected before replacement. The monument was a new original image replacing a model reference to vanilla chiseled stone bricks. `ruined_idol.png` was edited from the new monument source to maintain an identifiable intact/damaged relationship. Full-resolution sources are retained here; the import tool performs only nearest-neighbor conversion to the game-ready 64×64 plane.
+
+Shared prompt constraints: original Minecraft 64×64-style pixel art, clear readable form and materials, no text, development stamp, watermark, labels, external bloom or detached particles. Cube-face textures must be opaque, edge-to-edge and flat orthographic tiles without a perspective cube or scene. Cross-plane textures must have true transparent RGBA zero-alpha backgrounds, no simulated checkerboard or colored background, and a front view without a ground plane or pot.
+
+| Source | Prompt specification |
+|---|---|
+| `construct_anchor.png` | Aurex's destructible temporary cube: dark bronze forged metal, precise gold construction channels forming symmetrical panels, central ivory-gold geometric anchor rune, hammered pixel details, copper bevels and readable architectural grid. Opaque flat square block face. |
+| `soul_candle.png` | Mortyss's standing soul candle: narrow aged ivory wax pillar with melted channels, antique iron foot, small soul-blue flame and carved abstract death rune. Central clear silhouette, base near bottom, minimal spectral highlights and no surrounding aura or smoke. Transparent cross-plane sprite. |
+| `lifewood_roots.png` | Viren's hazard: thick intertwined dark oak roots rising from bottom edge, three hooked root tips, a few attached green leaves and restrained sap seams; irregular natural branching and open negative space. Transparent cross-plane sprite without terrain or floating leaves. |
+| `healing_bloom.png` | Viren's interruptible healing plant: twisted brown-green stem, two emerald leaves, open ivory/mint flower with pollen-gold center, readable flower silhouette and bounded highlights. Transparent front-facing cross-plane sprite. |
+| `monument.png` | Sacred shared monument: dark blue-gray carved basalt, centered eight-spoked geometric wheel in pale stone enclosed by an octagon, eight muted antique gold pins, recessed center, chipped masonry border and abstract original channels. Flat opaque square that works on all six cube faces. |
+| `ruined_idol.png` | Edit the new monument while preserving its tile layout: deep angular central fracture, two broken spokes, chipped wheel edges, muted gold pins and small dark moss patches. Cavities remain opaque dark stone. Visibly the same monument damaged and abandoned. |

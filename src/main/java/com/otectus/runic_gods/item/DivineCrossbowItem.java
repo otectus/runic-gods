@@ -27,10 +27,8 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * Divine crossbow of the life domain.
- * - 25% faster charge speed
- * - Base bolt damage: 11
- * - Passive: Killing bolts have 25% chance for bonus loot drop
+ * Viren's Lifewood Crossbow — divine crossbow of the life domain.
+ * - The ensnaring bolt's base damage is 3.5 (about 11 at its speed: arrow damage is base times speed)
  * - Special (Shift+Right-click when loaded): Ensnaring Shot — root + poison, 16s cooldown
  */
 public class DivineCrossbowItem extends CrossbowItem {
@@ -45,18 +43,6 @@ public class DivineCrossbowItem extends CrossbowItem {
                 .durability(3000));
     }
 
-    // ─── Faster charge: override getChargeDuration for 25% faster ───
-
-    /**
-     * Returns the charge duration for this crossbow.
-     * Vanilla is 25 ticks (1.25s), we do ~19 ticks (~0.95s).
-     */
-    public static int getDivineChargeDuration(ItemStack stack) {
-        // Vanilla base: 25 ticks. Apply Quick Charge enchantment as usual, then reduce by 25%
-        int vanillaDuration = CrossbowItem.getChargeDuration(stack);
-        return Math.max(5, (int) (vanillaDuration * 0.75));
-    }
-
     // ─── Shift+Right-click: Ensnaring Shot ───
 
     @Override
@@ -68,7 +54,9 @@ public class DivineCrossbowItem extends CrossbowItem {
             if (level.isClientSide()) {
                 return InteractionResultHolder.success(stack);
             }
-            if (isAbilityOnCooldown(stack)) {
+            if (DivineCooldowns.active(player, stack, ABILITY_COOLDOWN_TICKS)) {
+                DivineCooldowns.showRemaining(player, stack, ABILITY_COOLDOWN_TICKS,
+                        Component.translatable("runic_gods.weapon.lifewood_crossbow.ability"));
                 return super.use(level, player, hand);
             }
             return abilityEnsnaringShot((ServerLevel) level, (ServerPlayer) player, stack, hand);
@@ -78,39 +66,39 @@ public class DivineCrossbowItem extends CrossbowItem {
         return super.use(level, player, hand);
     }
 
-    private static boolean isAbilityOnCooldown(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getInt("AbilityCooldownTicks") > 0;
-    }
-
     private InteractionResultHolder<ItemStack> abilityEnsnaringShot(ServerLevel level, ServerPlayer player,
                                                                      ItemStack stack, InteractionHand hand) {
         // Fire a special ensnaring bolt
         Arrow bolt = new Arrow(level, player);
         bolt.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.15f, 0.5f);
-        bolt.setBaseDamage(11.0);
+        // Arrow damage is base times speed (3.15 here): 3.5 deals about 11, as advertised.
+        bolt.setBaseDamage(3.5);
         bolt.setCritArrow(true);
         // Tag for ensnare effect on hit
         bolt.addTag("ensnaring_bolt");
         bolt.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-        level.addFreshEntity(bolt);
+        if (!level.addFreshEntity(bolt)) return InteractionResultHolder.fail(stack);
 
-        // Unload the crossbow
+        // Unload the crossbow. The stored projectile list has to go with the charge
+        // flag, or the next reload appends to it and duplicates the ammunition.
         CrossbowItem.setCharged(stack, false);
+        if (stack.hasTag()) {
+            stack.getTag().remove("ChargedProjectiles");
+        }
 
+        com.otectus.runic_gods.item.ability.AbilitySupport.visual(level, player, stack,
+                com.otectus.runic_gods.vfx.VfxShape.LINE, player.getEyePosition(),
+                player.getEyePosition().add(player.getLookAngle().scale(3)), 0.5);
         // Nature particles
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                player.getX(), player.getY() + 1.2, player.getZ(),
-                15, 0.3, 0.3, 0.3, 0.05);
-        level.sendParticles(ParticleTypes.COMPOSTER,
-                player.getX(), player.getY() + 1.0, player.getZ(),
-                10, 0.2, 0.2, 0.2, 0.02);
+
+
 
         level.playSound(null, player.blockPosition(),
                 SoundEvents.CROSSBOW_SHOOT, SoundSource.PLAYERS, 1.0F, 0.8F);
         level.playSound(null, player.blockPosition(),
                 SoundEvents.BIG_DRIPLEAF_TILT_UP, SoundSource.PLAYERS, 0.8F, 1.2F);
 
-        stack.getOrCreateTag().putInt("AbilityCooldownTicks", ABILITY_COOLDOWN_TICKS);
+        DivineCooldowns.startAbility(player, stack, ABILITY_COOLDOWN_TICKS);
         stack.hurtAndBreak(3, player, p -> p.broadcastBreakEvent(hand));
         return InteractionResultHolder.consume(stack);
     }
@@ -121,47 +109,33 @@ public class DivineCrossbowItem extends CrossbowItem {
      */
     public static void onEnsnaringBoltHit(AbstractArrow arrow, LivingEntity hitEntity) {
         if (arrow.getTags().contains("ensnaring_bolt") && arrow.level() instanceof ServerLevel serverLevel) {
+            Entity source = arrow.getOwner() != null ? arrow.getOwner() : arrow;
             // Root: Slowness 127 for 4 seconds (immobilize)
-            hitEntity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 127, false, true));
+            hitEntity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 127, false, true), source);
             // Poison II for 6 seconds
-            hitEntity.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1, false, true));
+            hitEntity.addEffect(new MobEffectInstance(MobEffects.POISON, 120, 1, false, true), source);
             // Jump suppression via high-level jump boost (negative) — use slowness as root
             // (Jump isn't easily suppressed without mixins, so the extreme Slowness handles it)
 
-            // Leaf particle ring
-            double radius = 2.0;
-            for (int i = 0; i < 24; i++) {
-                double angle = (i / 24.0) * Math.PI * 2;
-                serverLevel.sendParticles(ParticleTypes.COMPOSTER,
-                        hitEntity.getX() + Math.cos(angle) * radius,
-                        hitEntity.getY() + 0.2,
-                        hitEntity.getZ() + Math.sin(angle) * radius,
-                        2, 0.1, 0.1, 0.1, 0.01);
+            arrow.removeTag("ensnaring_bolt");
+            if (arrow.getOwner() instanceof ServerPlayer player) {
+                com.otectus.runic_gods.item.ability.AbilitySupport.impact(serverLevel, player,
+                        new ItemStack(com.otectus.runic_gods.registry.ModItems.LIFEWOOD_CROSSBOW.get()),
+                        hitEntity.position(), 2);
             }
-            serverLevel.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
-                    hitEntity.getX(), hitEntity.getY() + 1.0, hitEntity.getZ(),
-                    20, 0.5, 0.5, 0.5, 0.03);
-
             serverLevel.playSound(null, hitEntity.blockPosition(),
                     SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.NEUTRAL, 1.0F, 0.7F);
         }
     }
 
-    // ─── Cooldown tick-down ───
+    // ─── Legacy cooldown migration ───
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide()) return;
 
-        // Decrement ability cooldown (ticks down even if not held)
-        if (stack.hasTag() && stack.getTag().getInt("AbilityCooldownTicks") > 0) {
-            int remaining = stack.getTag().getInt("AbilityCooldownTicks") - 1;
-            if (remaining <= 0) {
-                stack.getTag().remove("AbilityCooldownTicks");
-            } else {
-                stack.getTag().putInt("AbilityCooldownTicks", remaining);
-            }
-        }
+        // Persisted ability timers leave normal loading and firing available.
+        LegacyAbilityCooldown.migrate(stack, entity, this, ABILITY_COOLDOWN_TICKS);
     }
 
     // ─── Tooltip ───
@@ -169,21 +143,13 @@ public class DivineCrossbowItem extends CrossbowItem {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                  List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Ensnaring Shot")
+        tooltip.add(Component.translatable("runic_gods.weapon.lifewood_crossbow.ability")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        tooltip.add(Component.literal("Shift+Right-click (loaded): Root + Poison bolt")
+        tooltip.add(Component.translatable("runic_gods.weapon.lifewood_crossbow.ability.desc")
                 .withStyle(ChatFormatting.GRAY));
-        if (isAbilityOnCooldown(stack)) {
-            int remainingSeconds = (stack.getTag().getInt("AbilityCooldownTicks") + 19) / 20;
-            tooltip.add(Component.literal("Cooldown: " + remainingSeconds + "s remaining")
-                    .withStyle(ChatFormatting.RED));
-        } else {
-            tooltip.add(Component.literal("Cooldown: 16s")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
-        tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Passive: 25% chance for bonus loot on killing blow.")
-                .withStyle(ChatFormatting.DARK_PURPLE));
+        // Shift-use while recovering reports the authoritative remainder in the action bar.
+        tooltip.add(Component.translatable("runic_gods.weapon.cooldown", String.format("%.1f", ABILITY_COOLDOWN_TICKS / 20.0))
+                .withStyle(ChatFormatting.GRAY));
         super.appendHoverText(stack, level, tooltip, flag);
     }
 

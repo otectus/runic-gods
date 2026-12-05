@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "aurex",
   "display_name": "Aurex",
   "gender": "male",
@@ -11,8 +11,8 @@
   "philosophy": "What is made must endure.",
   "divine_domain": "creation",
   "rivals": {
-    "primary": "umbriel",
-    "secondary": "chronyx"
+    "primary": "runic_gods:umbriel",
+    "secondary": "runic_gods:chronyx"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.0
   },
   "worship": {
     "prayer": {
       "min_seconds": 12,
-      "cooldown_seconds": 300
+      "cooldown_seconds": 300,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 72,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "crafted_unused_high_quality"
+      "validator": "runic_gods:crafted_unused_high_quality"
     }
   },
   "blessings": {
@@ -59,7 +62,8 @@
       ],
       "monument_ability": {
         "type": "temper_item",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
@@ -81,7 +85,8 @@
       ],
       "monument_ability": {
         "type": "seal_item",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
@@ -103,7 +108,8 @@
       ],
       "monument_ability": {
         "type": "forge_oath",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
@@ -125,7 +131,8 @@
       ],
       "monument_ability": {
         "type": "anoint_workshop",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -179,6 +186,7 @@
       "durability_penalty": 0.15
     },
     "trials": {
+      "finale": "mend",
       "phase_1": {
         "duration_seconds": 60
       },
@@ -195,7 +203,9 @@
   },
   "boss": {
     "rig": "aurex",
-    "accessories": ["crown"],
+    "accessories": [
+      "crown"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -320,6 +330,30 @@
       "beam_link_range": 6.0,
       "beam_interval_ticks": 10,
       "beam_damage_mult": 0.5
+    }
+  },
+  "weapon_ability": {
+    "type": "aoe_burst",
+    "name": "Divine Mandate",
+    "description": "A forging shockwave: damages and knocks back hostiles around you and marks them glowing; you gain Resistance.",
+    "cooldown_ticks": 480,
+    "parameters": {
+      "radius": 5,
+      "damage": 8,
+      "knockback": 0.8,
+      "effects": [
+        {
+          "id": "minecraft:glowing",
+          "duration": 200
+        }
+      ],
+      "self_effects": [
+        {
+          "id": "minecraft:resistance",
+          "duration": 120
+        }
+      ],
+      "sound": "minecraft:block.anvil.land"
     }
   },
   "localization": {

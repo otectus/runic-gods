@@ -346,4 +346,20 @@ class GodDefinitionTest {
         assertEquals(new ResourceLocation("othermod", "animations/borrowed.animation.json"),
                 god.animationResource());
     }
+
+    @Test
+    void aDatapackGodWithoutARigUsesTheSharedRigThatShipsWithTheMod() {
+        JsonObject json = JsonParser.parseString("""
+                {
+                  "id": "othermod:plain",
+                  "divine_domain": "life"
+                }
+                """).getAsJsonObject();
+
+        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("othermod", "plain"), json).orElseThrow();
+
+        assertEquals(new ResourceLocation("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
+        assertEquals(new ResourceLocation("runic_gods", "animations/god_boss.animation.json"),
+                god.animationResource());
+    }
 }

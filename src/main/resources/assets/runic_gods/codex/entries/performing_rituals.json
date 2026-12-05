@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rituals",
+  "sort": 10,
+  "icon": "runic_gods:deity_sigil",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.performing_rituals.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.performing_rituals.2.title",
+      "text": "runic_gods.codex.entry.performing_rituals.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:ritual_rules",
+    "runic_gods:locators",
+    "runic_gods:deity_sigils"
+  ]
+}

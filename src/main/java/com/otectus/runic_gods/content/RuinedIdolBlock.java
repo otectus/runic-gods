@@ -3,7 +3,6 @@ package com.otectus.runic_gods.content;
 import com.otectus.runic_gods.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -56,11 +55,23 @@ public class RuinedIdolBlock extends Block implements EntityBlock {
             return InteractionResult.FAIL;
         }
 
-        // Cannot pray at a ruined idol
+        // Cannot pray at a ruined idol; its own former worshipper may Return through it.
         if (level.getBlockEntity(pos) instanceof RuinedIdolBlockEntity ruinedIdol) {
-            String godName = ruinedIdol.getOriginalGodId();
-            if (godName != null) {
-                serverPlayer.sendSystemMessage(Component.translatable("runic_gods.ruined_idol.abandoned", godName));
+            if (hand == InteractionHand.MAIN_HAND && serverPlayer.isShiftKeyDown()
+                    && serverPlayer.getMainHandItem().isEmpty()
+                    && serverPlayer.getUUID().equals(ruinedIdol.getOriginalOwner())
+                    && level instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                com.otectus.runic_gods.apostasy.FaithReturn.gesture(serverPlayer, serverLevel, ruinedIdol);
+                return InteractionResult.CONSUME;
+            }
+            String godId = ruinedIdol.getOriginalGodId();
+            if (godId != null) {
+                serverPlayer.sendSystemMessage(Component.translatable("runic_gods.ruined_idol.abandoned",
+                        com.otectus.runic_gods.apostasy.ApostasyHandler.displayName(godId)));
+                if (serverPlayer.getUUID().equals(ruinedIdol.getOriginalOwner())) {
+                    serverPlayer.sendSystemMessage(Component.translatable("runic_gods.ruined_idol.return_hint")
+                            .withStyle(ChatFormatting.GRAY));
+                }
             } else {
                 serverPlayer.sendSystemMessage(Component.translatable("runic_gods.ruined_idol.message"));
             }
@@ -82,20 +93,8 @@ public class RuinedIdolBlock extends Block implements EntityBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        // Spawn smoke particles occasionally
-        if (random.nextInt(5) == 0) {
-            double x = pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.5;
-            double y = pos.getY() + 1.0 + random.nextDouble() * 0.3;
-            double z = pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.5;
-            level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0.02, 0);
-        }
-
-        // Occasional soul particles for a haunted effect
-        if (random.nextInt(20) == 0) {
-            double x = pos.getX() + 0.5 + (random.nextDouble() - 0.5) * 0.8;
-            double y = pos.getY() + 0.5 + random.nextDouble() * 0.5;
-            double z = pos.getZ() + 0.5 + (random.nextDouble() - 0.5) * 0.8;
-            level.addParticle(ParticleTypes.SOUL, x, y, z, 0, 0.01, 0);
-        }
+        // Ambience: the client hook applies the monument-ambience and ambient switches, the tier and the budget.
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () ->
+                com.otectus.runic_gods.client.ClientPacketHooks.idolAmbient(pos, random));
     }
 }

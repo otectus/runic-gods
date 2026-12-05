@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 40,
+  "icon": "minecraft:candle",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_prayer.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:prayer"
+  ]
+}

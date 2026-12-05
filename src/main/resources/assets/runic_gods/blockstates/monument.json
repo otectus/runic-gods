@@ -1,5 +1,154 @@
 {
   "variants": {
-    "": { "model": "runic_gods:block/monument" }
+    "deity=none,facing=north": {
+      "model": "runic_gods:block/monument_none"
+    },
+    "deity=aurex,facing=north": {
+      "model": "runic_gods:block/monument_aurex"
+    },
+    "deity=chronyx,facing=north": {
+      "model": "runic_gods:block/monument_chronyx"
+    },
+    "deity=khelr,facing=north": {
+      "model": "runic_gods:block/monument_khelr"
+    },
+    "deity=meridian,facing=north": {
+      "model": "runic_gods:block/monument_meridian"
+    },
+    "deity=mortyss,facing=north": {
+      "model": "runic_gods:block/monument_mortyss"
+    },
+    "deity=nyxara,facing=north": {
+      "model": "runic_gods:block/monument_nyxara"
+    },
+    "deity=umbriel,facing=north": {
+      "model": "runic_gods:block/monument_umbriel"
+    },
+    "deity=viren,facing=north": {
+      "model": "runic_gods:block/monument_viren"
+    },
+    "deity=other,facing=north": {
+      "model": "runic_gods:block/monument_other"
+    },
+    "deity=none,facing=east": {
+      "model": "runic_gods:block/monument_none",
+      "y": 90
+    },
+    "deity=aurex,facing=east": {
+      "model": "runic_gods:block/monument_aurex",
+      "y": 90
+    },
+    "deity=chronyx,facing=east": {
+      "model": "runic_gods:block/monument_chronyx",
+      "y": 90
+    },
+    "deity=khelr,facing=east": {
+      "model": "runic_gods:block/monument_khelr",
+      "y": 90
+    },
+    "deity=meridian,facing=east": {
+      "model": "runic_gods:block/monument_meridian",
+      "y": 90
+    },
+    "deity=mortyss,facing=east": {
+      "model": "runic_gods:block/monument_mortyss",
+      "y": 90
+    },
+    "deity=nyxara,facing=east": {
+      "model": "runic_gods:block/monument_nyxara",
+      "y": 90
+    },
+    "deity=umbriel,facing=east": {
+      "model": "runic_gods:block/monument_umbriel",
+      "y": 90
+    },
+    "deity=viren,facing=east": {
+      "model": "runic_gods:block/monument_viren",
+      "y": 90
+    },
+    "deity=other,facing=east": {
+      "model": "runic_gods:block/monument_other",
+      "y": 90
+    },
+    "deity=none,facing=south": {
+      "model": "runic_gods:block/monument_none",
+      "y": 180
+    },
+    "deity=aurex,facing=south": {
+      "model": "runic_gods:block/monument_aurex",
+      "y": 180
+    },
+    "deity=chronyx,facing=south": {
+      "model": "runic_gods:block/monument_chronyx",
+      "y": 180
+    },
+    "deity=khelr,facing=south": {
+      "model": "runic_gods:block/monument_khelr",
+      "y": 180
+    },
+    "deity=meridian,facing=south": {
+      "model": "runic_gods:block/monument_meridian",
+      "y": 180
+    },
+    "deity=mortyss,facing=south": {
+      "model": "runic_gods:block/monument_mortyss",
+      "y": 180
+    },
+    "deity=nyxara,facing=south": {
+      "model": "runic_gods:block/monument_nyxara",
+      "y": 180
+    },
+    "deity=umbriel,facing=south": {
+      "model": "runic_gods:block/monument_umbriel",
+      "y": 180
+    },
+    "deity=viren,facing=south": {
+      "model": "runic_gods:block/monument_viren",
+      "y": 180
+    },
+    "deity=other,facing=south": {
+      "model": "runic_gods:block/monument_other",
+      "y": 180
+    },
+    "deity=none,facing=west": {
+      "model": "runic_gods:block/monument_none",
+      "y": 270
+    },
+    "deity=aurex,facing=west": {
+      "model": "runic_gods:block/monument_aurex",
+      "y": 270
+    },
+    "deity=chronyx,facing=west": {
+      "model": "runic_gods:block/monument_chronyx",
+      "y": 270
+    },
+    "deity=khelr,facing=west": {
+      "model": "runic_gods:block/monument_khelr",
+      "y": 270
+    },
+    "deity=meridian,facing=west": {
+      "model": "runic_gods:block/monument_meridian",
+      "y": 270
+    },
+    "deity=mortyss,facing=west": {
+      "model": "runic_gods:block/monument_mortyss",
+      "y": 270
+    },
+    "deity=nyxara,facing=west": {
+      "model": "runic_gods:block/monument_nyxara",
+      "y": 270
+    },
+    "deity=umbriel,facing=west": {
+      "model": "runic_gods:block/monument_umbriel",
+      "y": 270
+    },
+    "deity=viren,facing=west": {
+      "model": "runic_gods:block/monument_viren",
+      "y": 270
+    },
+    "deity=other,facing=west": {
+      "model": "runic_gods:block/monument_other",
+      "y": 270
+    }
   }
 }

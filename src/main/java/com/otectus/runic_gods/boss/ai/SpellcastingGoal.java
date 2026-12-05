@@ -2,6 +2,7 @@ package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.ability.BossAction;
+import com.otectus.runic_gods.boss.ability.SpellBounds;
 import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.compat.ModIntegrationLayer;
 import com.otectus.runic_gods.data.GodDefinition;
@@ -9,8 +10,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import java.util.EnumSet;
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
+
+
 
 /**
  * Picks the spell the boss casts next and hands it to the encounter controller,
@@ -47,21 +48,23 @@ public class SpellcastingGoal extends Goal {
 
         double distSqr = boss.distanceToSqr(target);
 
-        // Filter spells by per-spell range
-        List<GodDefinition.SpellEntry> eligible = god.boss().spellPool().stream()
-                .filter(s -> s.range() * s.range() >= distSqr)
-                .toList();
-        if (eligible.isEmpty()) return false;
-
-        // Weighted random selection from eligible spells
-        int totalWeight = eligible.stream().mapToInt(GodDefinition.SpellEntry::weight).sum();
+        // Traverse the immutable pool without allocating a filtered list per selection.
+        var pool = god.boss().spellPool();
+        int count = Math.min(SpellBounds.MAX_POOL_ENTRIES, pool.size());
+        int totalWeight = 0;
+        for (int i = 0; i < count; i++) {
+            GodDefinition.SpellEntry entry = pool.get(i);
+            if (!entry.spellId().isBlank()) totalWeight += SpellBounds.eligibleWeight(entry.weight(), entry.range(), distSqr);
+        }
         if (totalWeight <= 0) return false;
 
-        int roll = ThreadLocalRandom.current().nextInt(totalWeight);
+        int roll = boss.getRandom().nextInt(totalWeight);
         int cumulative = 0;
         chosenSpell = null;
-        for (GodDefinition.SpellEntry entry : eligible) {
-            cumulative += entry.weight();
+        for (int i = 0; i < count; i++) {
+            GodDefinition.SpellEntry entry = pool.get(i);
+            if (entry.spellId().isBlank()) continue;
+            cumulative += SpellBounds.eligibleWeight(entry.weight(), entry.range(), distSqr);
             if (roll < cumulative) {
                 chosenSpell = entry;
                 break;

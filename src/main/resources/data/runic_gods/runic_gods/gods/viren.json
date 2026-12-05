@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "viren",
   "display_name": "Viren",
   "gender": "female",
@@ -11,8 +11,8 @@
   "philosophy": "Take only what you return.",
   "divine_domain": "life",
   "rivals": {
-    "primary": "mortyss",
-    "secondary": "aurex"
+    "primary": "runic_gods:mortyss",
+    "secondary": "runic_gods:aurex"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 1.5
   },
   "worship": {
     "prayer": {
       "min_seconds": 15,
-      "cooldown_seconds": 360
+      "cooldown_seconds": 360,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 96,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "sustainable_harvest_and_replant"
+      "validator": "runic_gods:sustainable_harvest_and_replant"
     }
   },
   "blessings": {
@@ -48,49 +51,59 @@
       "effects": [
         {
           "type": "passive_regen",
-          "heal_per_second": 0.5
+          "heal_per_second": 0.3
         },
         {
-          "type": "potion_effect",
-          "effect_id": "minecraft:saturation",
-          "amplifier": 0,
-          "ambient": true
+          "type": "nourishment",
+          "interval_seconds": 30,
+          "max_food": 14,
+          "amount": 1
+        },
+        {
+          "type": "harvest_bonus",
+          "chance": 0.15
         }
       ],
       "monument_ability": {
         "type": "green_oath",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
       "effects": [
         {
           "type": "passive_regen",
-          "heal_per_second": 1.0
-        },
-        {
-          "type": "potion_effect",
-          "effect_id": "minecraft:saturation",
-          "amplifier": 0,
-          "ambient": true
+          "heal_per_second": 0.6
         },
         {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.max_health",
           "amount": 4.0,
           "operation": "addition"
+        },
+        {
+          "type": "nourishment",
+          "interval_seconds": 25,
+          "max_food": 16,
+          "amount": 1
+        },
+        {
+          "type": "harvest_bonus",
+          "chance": 0.15
         }
       ],
       "monument_ability": {
         "type": "seasonal_rite",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
       "effects": [
         {
           "type": "passive_regen",
-          "heal_per_second": 1.5
+          "heal_per_second": 0.9
         },
         {
           "type": "attribute_modifier",
@@ -103,18 +116,29 @@
           "effect_id": "minecraft:resistance",
           "amplifier": 0,
           "ambient": true
+        },
+        {
+          "type": "nourishment",
+          "interval_seconds": 20,
+          "max_food": 18,
+          "amount": 1
+        },
+        {
+          "type": "harvest_bonus",
+          "chance": 0.35
         }
       ],
       "monument_ability": {
         "type": "wardens_claim",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
       "effects": [
         {
           "type": "passive_regen",
-          "heal_per_second": 2.0
+          "heal_per_second": 1.2
         },
         {
           "type": "attribute_modifier",
@@ -132,11 +156,22 @@
           "type": "conditional_combat",
           "condition": "in_natural_biome",
           "damage_resistance": 0.15
+        },
+        {
+          "type": "nourishment",
+          "interval_seconds": 15,
+          "max_food": 18,
+          "amount": 1
+        },
+        {
+          "type": "harvest_bonus",
+          "chance": 0.35
         }
       ],
       "monument_ability": {
         "type": "bloom_event",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -190,6 +225,7 @@
       "durability_penalty": 0.1
     },
     "trials": {
+      "finale": "grove",
       "phase_1": {
         "duration_seconds": 60
       },
@@ -206,7 +242,10 @@
   },
   "boss": {
     "rig": "viren",
-    "accessories": ["wings", "tail"],
+    "accessories": [
+      "wings",
+      "tail"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",

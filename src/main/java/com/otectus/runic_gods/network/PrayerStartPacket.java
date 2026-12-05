@@ -28,7 +28,7 @@ public class PrayerStartPacket {
 
     public static PrayerStartPacket decode(FriendlyByteBuf buf) {
         long startServerTick = buf.readLong();
-        int durationTicks = buf.readVarInt();
+        int durationTicks = PacketLimits.count(buf.readVarInt(), 72000000, "prayer ticks");
         return new PrayerStartPacket(startServerTick, durationTicks);
     }
 

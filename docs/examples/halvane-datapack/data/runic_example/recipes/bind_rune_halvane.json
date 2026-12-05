@@ -1,0 +1,20 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_example:halvane",
+  "ingredients": [
+    {
+      "item": "minecraft:campfire"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:bread"
+    }
+  ],
+  "result": {
+    "item": "runic_gods:rune",
+    "count": 1,
+    "nbt": "{GodId:\"runic_example:halvane\"}"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "replace": false,
+  "values": [
+    "runic_gods:worldshaper_hammer",
+    "runic_gods:staff_of_the_veil",
+    "runic_gods:warblade_of_khelr",
+    "runic_gods:lifewood_bow",
+    "runic_gods:lifewood_crossbow",
+    "runic_gods:soul_scythe",
+    "runic_gods:chrono_rapier",
+    "runic_gods:gavel_of_order",
+    "runic_gods:entropy_blade",
+    "minecraft:elytra",
+    "minecraft:totem_of_undying",
+    "minecraft:nether_star",
+    "minecraft:enchanted_golden_apple",
+    "minecraft:dragon_egg",
+    "minecraft:dragon_head",
+    "minecraft:beacon",
+    "minecraft:conduit",
+    "minecraft:heart_of_the_sea",
+    "minecraft:trident",
+    "minecraft:netherite_ingot",
+    "minecraft:netherite_block",
+    "#minecraft:music_discs"
+  ]
+}

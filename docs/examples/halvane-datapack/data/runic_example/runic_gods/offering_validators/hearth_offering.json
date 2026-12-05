@@ -1,0 +1,27 @@
+{
+  "schema": 2,
+  "id": "runic_example:hearth_offering",
+  "type": "item_rule",
+  "rules": {
+    "accept_tags": [
+      "runic_gods:offerings/common"
+    ],
+    "accept_items": [
+      "minecraft:bread",
+      "minecraft:baked_potato",
+      "minecraft:pumpkin_pie",
+      "minecraft:cookie",
+      "minecraft:cake",
+      "minecraft:honey_bottle",
+      "minecraft:campfire"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.5,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:devotion",
+  "sort": 30,
+  "icon": "minecraft:name_tag",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.vows.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.vows.2.title",
+      "text": "runic_gods.codex.entry.vows.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:feat_and_mastery",
+    "runic_gods:atonement"
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "project_slug": "runic-gods",
+  "project_title": "Runic Gods",
+  "mod_id": "runic_gods",
+  "publish_to_site": true,
+  "versions": [
+    "1.20.1"
+  ],
+  "loaders": [
+    "Forge"
+  ],
+  "guides": [
+    {
+      "file": "GETTING_STARTED.md",
+      "slug": "runic-gods-getting-started",
+      "title": "Runic Gods: Getting Started",
+      "nav_title": "Getting Started",
+      "section": "players",
+      "order": 1,
+      "summary": "Installing Runic Gods on Forge 1.20.1, controls, crafting runes and locators, raising your first monument, and earning Initiate favor."
+    },
+    {
+      "file": "THE_PANTHEON.md",
+      "slug": "runic-gods-the-pantheon",
+      "title": "Runic Gods: The Pantheon",
+      "nav_title": "The Pantheon",
+      "section": "players",
+      "order": 2,
+      "summary": "Complete reference for all eight gods: domains, accepted offerings, tier blessings, rituals, devotions, trial finales, and avatar stats."
+    },
+    {
+      "file": "MONUMENTS_AND_WORSHIP.md",
+      "slug": "runic-gods-monuments-and-worship",
+      "title": "Runic Gods: Monuments & Worship",
+      "nav_title": "Monuments & Worship",
+      "section": "players",
+      "order": 3,
+      "summary": "Raising, sharing, and moving monuments, favor tiers, grace and decay clocks, prayer, offering rules, devotion contracts, vows, and titles."
+    },
+    {
+      "file": "RITUALS.md",
+      "slug": "runic-gods-rituals",
+      "title": "Runic Gods: Rituals",
+      "nav_title": "Rituals",
+      "section": "players",
+      "order": 4,
+      "summary": "How monument rituals, previews, offhand workpieces, and Adventurer versus Classic cooldowns work across all 33 built-in rituals."
+    },
+    {
+      "file": "AVATARS_AND_WEAPONS.md",
+      "slug": "runic-gods-avatars-and-weapons",
+      "title": "Runic Gods: Avatars & Divine Weapons",
+      "nav_title": "Avatars & Weapons",
+      "section": "players",
+      "order": 5,
+      "summary": "Finding and summoning avatars via Battletowers or Challenge Rites, encounter mechanics, pity-backed rewards, and all 9 divine weapons."
+    },
+    {
+      "file": "DEPARTURE_AND_RIVALRY.md",
+      "slug": "runic-gods-departure-and-rivalry",
+      "title": "Runic Gods: Departure, Atonement & Rivalry",
+      "nav_title": "Departure & Rivalry",
+      "section": "players",
+      "order": 6,
+      "summary": "Leaving a patron through three-phase trials and finales, curses and scars, atonement, returning via ruined idols, and voluntary rivalries."
+    },
+    {
+      "file": "COMMANDS.md",
+      "slug": "runic-gods-commands",
+      "title": "Runic Gods: Commands",
+      "nav_title": "Commands",
+      "section": "pack-makers",
+      "order": 7,
+      "summary": "Complete reference for every player subcommand, operator /runic_gods admin tool, and legacy 0.2 debug command with permission levels."
+    },
+    {
+      "file": "CONFIGURATION.md",
+      "slug": "runic-gods-configuration",
+      "title": "Runic Gods: Configuration",
+      "nav_title": "Configuration",
+      "section": "pack-makers",
+      "order": 8,
+      "summary": "Common, client, and per-world server TOML paths, defaultconfigs setup, Adventurer versus Classic profile expansion, and every config key."
+    },
+    {
+      "file": "COMPATIBILITY.md",
+      "slug": "runic-gods-compatibility",
+      "title": "Runic Gods: Compatibility & Upgrading",
+      "nav_title": "Compatibility",
+      "section": "pack-makers",
+      "order": 9,
+      "summary": "Required libraries, optional Battletowers/Iron's Spells/JEI/Jade integrations, Forge events, KubeJS API, and 0.2.x save migration."
+    },
+    {
+      "file": "PACK_AUTHORS.md",
+      "slug": "runic-gods-pack-authors",
+      "title": "Runic Gods: Pack Authors",
+      "nav_title": "Pack Authors",
+      "section": "pack-makers",
+      "order": 10,
+      "summary": "Datapack schemas with inline JSON examples for custom gods, devotion, offering rules, bind-rune recipes, VFX profiles, and boss rigs."
+    },
+    {
+      "file": "FAQ.md",
+      "slug": "runic-gods-faq",
+      "title": "Runic Gods: FAQ & Troubleshooting",
+      "nav_title": "FAQ & Troubleshooting",
+      "section": "players",
+      "order": 11,
+      "summary": "Troubleshooting answers for binding runes, offerings, halted blessings, Challenge Rites, reward claims, save upgrades, and bug reports."
+    }
+  ]
+}

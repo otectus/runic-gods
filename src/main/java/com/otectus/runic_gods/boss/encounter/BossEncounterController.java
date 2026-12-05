@@ -1,5 +1,6 @@
 package com.otectus.runic_gods.boss.encounter;
 
+import com.otectus.runic_gods.util.SafeEnums;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.ability.BossAbilityProfile;
@@ -11,6 +12,7 @@ import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -44,8 +46,14 @@ public class BossEncounterController {
     private final GodBossEntity boss;
     private final ActionRunner runner;
     private final EncounterMemory memory = new EncounterMemory();
+    private final EncounterTargeting targeting;
+    private final com.otectus.runic_gods.boss.telemetry.EncounterMetrics metrics =
+            new com.otectus.runic_gods.boss.telemetry.EncounterMetrics();
+    @Nullable private GoalKind committedGoal;
 
     private EncounterState state = EncounterState.DORMANT;
+    /** Ticks spent dormant since the last fight; drives the reset after everyone has gone. */
+    private int dormantTicks;
     private int ticksInState;
     private int phaseIndex;
     private int scaledPlayerCount = 1;
@@ -57,6 +65,7 @@ public class BossEncounterController {
     public BossEncounterController(GodBossEntity boss) {
         this.boss = boss;
         this.runner = new ActionRunner(boss);
+        this.targeting = new EncounterTargeting(boss);
     }
 
     // --- Read-only state ---
@@ -85,6 +94,36 @@ public class BossEncounterController {
     /** The per-fight scratch space the profile's rules keep their state in. */
     public EncounterMemory memory() {
         return memory;
+    }
+
+    public EncounterTargeting targeting() {
+        return targeting;
+    }
+
+    public com.otectus.runic_gods.boss.telemetry.EncounterMetrics metrics() { return metrics; }
+
+    /** One weapon action owns selection until its server contact and recovery have completed. */
+    public boolean tryBeginGoalAction(GoalKind kind) {
+        if (state != EncounterState.ATTACK_SELECT || committedGoal != null) return false;
+        committedGoal = kind;
+        return true;
+    }
+
+    public boolean hasCommittedAction() {
+        return committedGoal != null || state == EncounterState.TELEGRAPH || state == EncounterState.EXECUTE;
+    }
+
+    public void finishGoalAction(GoalKind kind, int recovery) {
+        if (committedGoal != kind) return;
+        committedGoal = null;
+        stateTimer = CombatTiming.recovery(recovery);
+        transitionTo(EncounterState.RECOVERY, boss.getTarget());
+    }
+
+    public void onDamage(DamageSource source, float amount) {
+        runner.onDamage();
+        profile().onDamageTaken(context(), source, amount);
+        if (source.getEntity() instanceof Player player) targeting.recordDamage(player, amount);
     }
 
     /** The snapshot the profile hooks read, built around the boss's live target. */
@@ -128,7 +167,9 @@ public class BossEncounterController {
      * stops running, so an arena is never left with a boss's furniture in it.
      */
     public void clearTemporaryBlocks() {
-        if (boss.level() instanceof ServerLevel level) {
+        if (boss.level() instanceof ServerLevel level
+                && (memory.dimension().isEmpty()
+                    || memory.dimension().equals(level.dimension().location().toString()))) {
             for (BlockPos pos : memory.tempBlocks()) {
                 TemporaryBossBlock.clear(level, pos);
             }
@@ -137,8 +178,39 @@ public class BossEncounterController {
         memory.candlePositions().clear();
     }
 
+    /**
+     * Retires everything this fight called up. A summon that has already gone
+     * is simply forgotten; anything still standing is discarded.
+     */
+    public void discardSummons() {
+        if (boss.level() instanceof ServerLevel level) {
+            for (UUID id : memory.summons()) {
+                Entity summon = level.getEntity(id);
+                if (summon != null) summon.discard();
+            }
+            for (UUID id : memory.hazards()) {
+                Entity hazard = level.getEntity(id);
+                if (hazard != null) hazard.discard();
+            }
+        }
+        memory.summons().clear();
+        memory.hazards().clear();
+    }
+
+    /** Everything the encounter owns and has to hand back when it stops running. */
+    public void releaseOwnedObjects() {
+        com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.CLEANUP,
+                com.otectus.runic_gods.vfx.VfxShape.POINT, "cleanup", boss.position(), boss.position(), 0, 1, false);
+        runner.cancel();
+        committedGoal = null;
+        clearTemporaryBlocks();
+        discardSummons();
+        memory.clear();
+    }
+
     /** Which goals may act right now. Everything outside this table stands down. */
     public boolean permits(GoalKind kind) {
+        if (committedGoal != null) return kind == committedGoal;
         return switch (state) {
             // The soft return goal is the idle partner of the wander goal
             case DORMANT -> kind == GoalKind.WANDER || kind == GoalKind.RETURN;
@@ -173,6 +245,7 @@ public class BossEncounterController {
     // --- Tick ---
 
     public void tick() {
+        if (boss.isEmerging()) return;
         if (state == EncounterState.DEFEATED) return;
         if (boss.isDeadOrDying()) {
             transitionTo(EncounterState.DEFEATED, boss.getTarget());
@@ -180,11 +253,21 @@ public class BossEncounterController {
         }
 
         ticksInState++;
+        if (boss.tickCount % 40 == 0 && boss.level() instanceof ServerLevel level) {
+            memory.hazards().removeIf(id -> level.getEntity(id) == null);
+            memory.summons().removeIf(id -> level.getEntity(id) == null);
+            memory.tempBlocks().removeIf(pos -> level.hasChunkAt(pos)
+                    && !(level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock));
+        }
+        if (state != EncounterState.LEASH_RETURN) targeting.tick(hasCommittedAction());
         LivingEntity target = boss.getTarget();
 
         if (state.isCombat()) {
             if (telemetry != null) telemetry.tick();
-            profile().tickArena(context(target));
+            // Expiry and arena work run only while a participant is present.
+            if (target != null && state != EncounterState.PHASE_TRANSITION && state != EncounterState.ENRAGED) {
+                profile().tickArena(context(target));
+            }
 
             if (boss.isReturningToArena()) {
                 transitionTo(EncounterState.LEASH_RETURN, target);
@@ -203,7 +286,12 @@ public class BossEncounterController {
         switch (state) {
             case DORMANT -> {
                 if (target != null && target.isAlive()) {
+                    dormantTicks = 0;
                     transitionTo(EncounterState.ENGAGE, target);
+                } else if (++dormantTicks >= resetTicks() && needsReset()) {
+                    // Everyone left or fell: after the grace the encounter starts over.
+                    dormantTicks = 0;
+                    boss.resetEncounter();
                 }
             }
             case ENGAGE -> {
@@ -215,7 +303,7 @@ public class BossEncounterController {
             case TELEGRAPH -> tickTelegraph(target);
             case EXECUTE -> {
                 runner.release();
-                stateTimer = scaleTicks(runner.recoveryTicks());
+                stateTimer = CombatTiming.recovery(scaleTicks(runner.recoveryTicks()));
                 runner.finish(scaleTicks(bossDef().spellCooldownTicks()));
                 transitionTo(EncounterState.RECOVERY, target);
             }
@@ -231,7 +319,7 @@ public class BossEncounterController {
             }
             case DEFENSIVE -> {
                 if (!boss.isShielding() && ticksInState >= DEFENSIVE_GRACE_TICKS) {
-                    stateTimer = 0;
+                    stateTimer = CombatTiming.MIN_RECOVERY;
                     transitionTo(EncounterState.RECOVERY, target);
                 }
             }
@@ -249,7 +337,7 @@ public class BossEncounterController {
             case LEASH_RETURN -> {
                 if (!boss.isReturningToArena()) {
                     profile().onLeashReturn(context(target));
-                    transitionTo(EncounterState.ATTACK_SELECT, target);
+                    transitionTo(target == null ? EncounterState.DORMANT : EncounterState.ATTACK_SELECT, target);
                 }
             }
             default -> {
@@ -258,6 +346,8 @@ public class BossEncounterController {
     }
 
     private void tickAttackSelect(@Nullable LivingEntity target) {
+        if (committedGoal != null || target == null || !target.isAlive()) return;
+        if (!boss.getSensing().hasLineOfSight(target)) return;
         if (checkPhaseThreshold(target)) return;
 
         if (boss.wantsDefensive()) {
@@ -280,7 +370,7 @@ public class BossEncounterController {
         switch (runner.tickTelegraph()) {
             case RELEASE -> transitionTo(EncounterState.EXECUTE, target);
             case ABORT -> {
-                stateTimer = 0;
+                stateTimer = CombatTiming.recovery(runner.recoveryTicks());
                 runner.finish(scaleTicks(bossDef().spellCooldownTicks()));
                 transitionTo(EncounterState.RECOVERY, target);
             }
@@ -294,9 +384,10 @@ public class BossEncounterController {
      * controller's own selection and by {@code SpellcastingGoal}.
      */
     public void beginAction(BossAction action) {
+        if (committedGoal != null || state != EncounterState.ATTACK_SELECT) return;
         LivingEntity target = boss.getTarget();
         if (!transitionTo(EncounterState.TELEGRAPH, target)) return;
-        runner.begin(action, target, scaleTicks(action.telegraphTicks()));
+        runner.begin(action, target, CombatTiming.telegraph(scaleTicks(action.telegraphTicks())));
         if (telemetry != null) {
             telemetry.recordCast(action.id().toString());
         }
@@ -336,6 +427,8 @@ public class BossEncounterController {
                 beginTelemetry();
                 applyScaling(countPlayersInArena());
                 profile().onEngage(context(target));
+                com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.AGGRO,
+                        com.otectus.runic_gods.vfx.VfxShape.POINT, "engage", boss.position(), boss.position(), 2, 25, false);
             }
             case PHASE_TRANSITION -> {
                 stateTimer = bossDef().phaseTransitionTicks();
@@ -346,19 +439,23 @@ public class BossEncounterController {
                 profile().onPhaseTransition(context(target));
             }
             case LEASH_RETURN -> {
-                clearTemporaryBlocks();
+                releaseOwnedObjects();
+                boss.setTarget(null);
                 if (telemetry != null) telemetry.recordLeashReset();
             }
             case DORMANT -> {
                 targetLostTicks = 0;
-                clearTemporaryBlocks();
+                releaseOwnedObjects();
+                targeting.clear();
                 endTelemetry(telemetry != null && telemetry.playerDeaths() > 0
                         ? EncounterTelemetry.OUTCOME_WIPE
                         : EncounterTelemetry.OUTCOME_DISENGAGE);
             }
             case DEFEATED -> {
                 profile().onDefeated(context(target));
-                clearTemporaryBlocks();
+                releaseOwnedObjects();
+                com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.DEFEAT,
+                        com.otectus.runic_gods.vfx.VfxShape.RING, "defeat", boss.position(), boss.position(), 5, 50, false);
                 endTelemetry(EncounterTelemetry.OUTCOME_KILL);
             }
             default -> {
@@ -369,9 +466,37 @@ public class BossEncounterController {
     // --- Multiplayer scaling ---
 
     /** Every player inside the leash radius, never fewer than one. */
+    /** Players inside the arena who count: alive, not spectating, not in creative. */
+    public List<Player> playersInArena() {
+        return boss.level().getEntitiesOfClass(
+                Player.class, new net.minecraft.world.phys.AABB(targeting.anchor(), targeting.anchor())
+                        .inflate(targeting.radius()), targeting::valid);
+    }
+
+    private boolean needsReset() {
+        return boss.getHealth() < boss.getMaxHealth() || phaseIndex == 1 || !boss.participation().isEmpty();
+    }
+
+    private static int resetTicks() {
+        try {
+            return RunicGodsConfig.COMMON.resetAfterSeconds.get() * 20;
+        } catch (RuntimeException e) {
+            return 2400;
+        }
+    }
+
+    /** Back to the first phase; the boss restores its own attributes and health. */
+    public void resetPhase() {
+        phaseIndex = 0;
+        targetLostTicks = 0;
+        releaseOwnedObjects();
+        targeting.clear();
+    }
+
     public int countPlayersInArena() {
         List<Player> players = boss.level().getEntitiesOfClass(
-                Player.class, boss.getBoundingBox().inflate(bossDef().leashRadius()));
+                Player.class, new net.minecraft.world.phys.AABB(targeting.anchor(), targeting.anchor())
+                        .inflate(targeting.radius()), targeting::valid);
         return Math.max(1, players.size());
     }
 
@@ -381,7 +506,7 @@ public class BossEncounterController {
      * the load reconcile can drive it directly.
      */
     public void applyScaling(int playerCount) {
-        if (!RunicGodsConfig.COMMON.multiplayerScalingEnabled.get()) return;
+        if (!RunicGodsConfig.COMMON.multiplayerScalingEnabled.get()) playerCount = 1;
 
         scaledPlayerCount = Math.max(1, playerCount);
         double healthMul = EncounterScaling.healthMultiplier(scaledPlayerCount,
@@ -442,6 +567,7 @@ public class BossEncounterController {
         tag.putInt("EncounterTicks", ticksInState);
         tag.putInt("PhaseIndex", phaseIndex);
         tag.putInt("ScaledPlayerCount", scaledPlayerCount);
+        targeting.save(tag);
         memory.save(tag);
     }
 
@@ -450,24 +576,33 @@ public class BossEncounterController {
      * ATTACK_SELECT, because the action itself was never saved.
      */
     public void load(CompoundTag tag) {
-        EncounterState restored = EncounterState.DORMANT;
-        try {
-            restored = EncounterState.valueOf(tag.getString("EncounterState"));
-        } catch (IllegalArgumentException e) {
-            // absent or unknown state: start dormant
-        }
+        // absent or unknown state: start dormant
+        EncounterState restored = SafeEnums.parse(
+                EncounterState.class, tag.getString("EncounterState"), EncounterState.DORMANT);
         if (restored == EncounterState.TELEGRAPH || restored == EncounterState.EXECUTE
                 || restored == EncounterState.RECOVERY || restored == EncounterState.PHASE_TRANSITION
                 || restored == EncounterState.ENRAGED) {
             restored = EncounterState.ATTACK_SELECT;
         }
         state = restored;
-        ticksInState = tag.getInt("EncounterTicks");
-        phaseIndex = tag.getInt("PhaseIndex");
-        scaledPlayerCount = Math.max(1, tag.getInt("ScaledPlayerCount"));
+        ticksInState = Math.max(0, Math.min(12000, tag.getInt("EncounterTicks")));
+        phaseIndex = Math.max(0, Math.min(1, tag.getInt("PhaseIndex")));
+        scaledPlayerCount = Math.max(1, Math.min(256, tag.getInt("ScaledPlayerCount")));
         stateTimer = 0;
         targetLostTicks = 0;
         memory.load(tag);
+        // The original clients' telegraphs do not survive a save/load. Preserve
+        // owned objects for cleanup, but never resume invisible delayed damage.
+        memory.clearTimedMarks();
+        targeting.load(tag);
+        runner.cancel();
+        committedGoal = null;
+        // The owner index is memory-only, so the saved positions rebuild it
+        if (boss.level() instanceof ServerLevel level
+                && (memory.dimension().isEmpty()
+                    || memory.dimension().equals(level.dimension().location().toString()))) {
+            TemporaryBossBlock.reindex(level, memory.tempBlocks(), boss.getUUID());
+        }
     }
 
     // --- Helpers ---

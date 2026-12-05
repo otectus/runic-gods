@@ -1,0 +1,27 @@
+{
+  "parent": "runic_gods:bound",
+  "display": {
+    "icon": {
+      "item": "runic_gods:deity_sigil"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.tier_devout.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.tier_devout.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "tier",
+        "tier": "devout"
+      }
+    }
+  }
+}

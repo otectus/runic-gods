@@ -17,8 +17,16 @@ public record GodRenderData(
         String displayName,
         String gender,
         ResourceLocation modelResource,
-        ResourceLocation animationResource
+        ResourceLocation animationResource,
+        @Nullable ResourceLocation vfxProfile
 ) {
+    public GodRenderData { accessories = List.copyOf(accessories); }
+    public GodRenderData(ResourceLocation skinTexture, @Nullable ResourceLocation enragedSkinTexture,
+                         List<String> accessories, String divineDomain, String displayName, String gender,
+                         ResourceLocation modelResource, ResourceLocation animationResource) {
+        this(skinTexture, enragedSkinTexture, List.copyOf(accessories), divineDomain, displayName, gender,
+                modelResource, animationResource, null);
+    }
     public static GodRenderData from(GodDefinition god) {
         return new GodRenderData(
                 god.boss().skinTexture(),
@@ -28,7 +36,8 @@ public record GodRenderData(
                 god.displayName(),
                 god.gender(),
                 god.modelResource(),
-                god.animationResource()
+                god.animationResource(),
+                god.vfxProfile()
         );
     }
 }

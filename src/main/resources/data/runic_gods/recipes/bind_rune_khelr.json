@@ -1,0 +1,20 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:khelr",
+  "ingredients": [
+    {
+      "item": "runic_gods:war_horn_shard"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:iron_sword"
+    }
+  ],
+  "result": {
+    "item": "runic_gods:rune",
+    "count": 1,
+    "nbt": "{GodId:\"runic_gods:khelr\"}"
+  }
+}

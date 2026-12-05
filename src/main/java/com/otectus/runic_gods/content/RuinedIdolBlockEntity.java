@@ -15,6 +15,7 @@ import java.util.UUID;
 public class RuinedIdolBlockEntity extends BlockEntity {
 
     private UUID originalOwner;
+    private String originalOwnerName = "";
     private String originalGodId;
     private long desecrationTimeMs;
 
@@ -28,6 +29,15 @@ public class RuinedIdolBlockEntity extends BlockEntity {
 
     public void setOriginalOwner(UUID originalOwner) {
         this.originalOwner = originalOwner;
+        setChanged();
+    }
+
+    public String getOriginalOwnerName() {
+        return originalOwnerName;
+    }
+
+    public void setOriginalOwnerName(String name) {
+        this.originalOwnerName = name == null ? "" : name.substring(0, Math.min(64, name.length()));
         setChanged();
     }
 
@@ -71,6 +81,22 @@ public class RuinedIdolBlockEntity extends BlockEntity {
         if (tag.contains("DesecrationTime")) {
             desecrationTimeMs = tag.getLong("DesecrationTime");
         }
+        originalOwnerName = tag.getString("OriginalOwnerName");
+    }
+
+    /** What any passer-by may know: whose idol it was and to which god. Sent to watching clients. */
+    @Override
+    public CompoundTag getUpdateTag() {
+        CompoundTag tag = new CompoundTag();
+        if (originalOwner != null) tag.putUUID("OriginalOwner", originalOwner);
+        if (originalGodId != null) tag.putString("OriginalGodId", originalGodId);
+        if (!originalOwnerName.isEmpty()) tag.putString("OriginalOwnerName", originalOwnerName);
+        return tag;
+    }
+
+    @Override
+    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
@@ -84,6 +110,9 @@ public class RuinedIdolBlockEntity extends BlockEntity {
         }
         if (desecrationTimeMs > 0L) {
             tag.putLong("DesecrationTime", desecrationTimeMs);
+        }
+        if (!originalOwnerName.isEmpty()) {
+            tag.putString("OriginalOwnerName", originalOwnerName);
         }
     }
 }

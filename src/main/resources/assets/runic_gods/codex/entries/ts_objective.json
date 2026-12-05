@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 50,
+  "icon": "minecraft:writable_book",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_objective.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:objectives",
+    "runic_gods:contracts"
+  ]
+}

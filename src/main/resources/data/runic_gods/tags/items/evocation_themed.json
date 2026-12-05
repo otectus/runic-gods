@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:totem_of_undying",
+    "minecraft:emerald",
+    "minecraft:book",
+    "minecraft:amethyst_shard"
+  ]
+}

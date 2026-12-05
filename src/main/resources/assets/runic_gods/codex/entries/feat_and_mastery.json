@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:devotion",
+  "sort": 40,
+  "icon": "minecraft:nether_star",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.feat_and_mastery.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.feat_and_mastery.2.title",
+      "text": "runic_gods.codex.entry.feat_and_mastery.2"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.feat_and_mastery.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:objectives",
+    "runic_gods:vows",
+    "runic_gods:rewards"
+  ]
+}

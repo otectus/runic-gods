@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 50,
+  "icon": "minecraft:ghast_tear",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.atonement.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:objectives",
+    "runic_gods:vows",
+    "runic_gods:curse_and_scars"
+  ]
+}

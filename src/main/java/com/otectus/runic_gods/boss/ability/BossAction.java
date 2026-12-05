@@ -40,8 +40,9 @@ public record BossAction(
     /** Returns a copy whose timing fields come from the spell entry that selected it. */
     public BossAction withTiming(GodDefinition.SpellEntry entry) {
         if (entry == null) return this;
-        return new BossAction(id, entry.telegraphTicks(), entry.recoveryTicks(), entry.tracking(),
-                entry.requiresLosAtRelease(), entry.interruptible(), execute, animation);
+        String aim = GodDefinition.SpellEntry.TRACKING_TARGET.equals(tracking) ? entry.tracking() : tracking;
+        return new BossAction(id, entry.telegraphTicks(), entry.recoveryTicks(), aim,
+                requiresLosAtRelease || entry.requiresLosAtRelease(), interruptible || entry.interruptible(), execute, animation);
     }
 
     /** Returns a copy that plays {@code clip} when its telegraph opens. */

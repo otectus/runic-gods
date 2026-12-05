@@ -87,8 +87,9 @@ public class TimeProfile implements BossAbilityProfile {
     public void onActionExecuted(EncounterContext ctx, BossAction action, Vec3 impactPos) {
         ServerLevel level = ctx.level();
         if (level == null) return;
-        ctx.boss().getEncounterController().memory().marks(EncounterMemory.ECHOES)
-                .add(new EncounterMemory.TimedMark(impactPos, level.getGameTime() + echoDelay(ctx)));
+        var echoes = ctx.boss().getEncounterController().memory().marks(EncounterMemory.ECHOES);
+        if (echoes.size() < 8) echoes.add(new EncounterMemory.TimedMark(impactPos,
+                level.getGameTime() + Math.max(20, Math.min(1200, echoDelay(ctx)))));
     }
 
     @Override
@@ -162,12 +163,16 @@ public class TimeProfile implements BossAbilityProfile {
         while (echoes.hasNext()) {
             EncounterMemory.TimedMark echo = echoes.next();
             long remaining = echo.due() - now;
+            if (remaining < -5 || !level.hasChunkAt(BlockPos.containing(echo.pos()))) {
+                echoes.remove();
+                continue;
+            }
             if (remaining > tell) continue;
 
             if (remaining > 0) {
                 // The ring is the whole counterplay: it says where, and when
                 if (remaining % TELL_RING_INTERVAL == 0) {
-                    ProfileSupport.ring(level, echo.pos(), radius,
+                    ProfileSupport.ring(ctx, echo.pos(), radius,
                             ProfileSupport.dust(domain(ctx), 1.4f), TELL_RING_POINTS);
                     DivineGlyphs.spawn(level, echo.pos().add(0.0, 0.2, 0.0), godId(ctx), 3, 0.4);
                 }
@@ -190,9 +195,9 @@ public class TimeProfile implements BossAbilityProfile {
             player.hurt(ctx.boss().damageSources().magic(), damage);
         }
 
-        ProfileSupport.ring(level, center, radius, ProfileSupport.dust(domain(ctx), 1.8f), 32);
+        ProfileSupport.ring(ctx, center, radius, ProfileSupport.dust(domain(ctx), 1.8f), 32);
         DivineGlyphs.spawn(level, center.add(0.0, 0.5, 0.0), godId(ctx), 8, 0.6);
-        ctx.boss().playAction("chronyx_echo_cast");
+        // Delayed impacts must not replace the boss's current action animation.
         level.playSound(null, BlockPos.containing(center), ModSounds.telegraph(godId(ctx)),
                 SoundSource.HOSTILE, 0.8F, 1.5F);
     }
@@ -204,6 +209,7 @@ public class TimeProfile implements BossAbilityProfile {
         if (zones.isEmpty()) return;
 
         zones.removeIf(zone -> zone.due() <= now);
+        if (ctx.boss().tickCount % 4 != 0) return;
         double radius = ProfileSupport.encounterDouble(ctx, "slow_zone_radius", ZONE_RADIUS);
         double factor = ProfileSupport.encounterDouble(ctx, "projectile_slow_factor", 0.5);
 
@@ -213,7 +219,9 @@ public class TimeProfile implements BossAbilityProfile {
                 if (projectile.getOwner() == ctx.boss()) continue;
                 Vec3 motion = projectile.getDeltaMovement();
                 if (motion.length() <= MIN_SLOWED_SPEED) continue;
-                projectile.setDeltaMovement(motion.scale(factor));
+                if (projectile.position().distanceToSqr(zone.pos()) > radius * radius) continue;
+                double slowedSpeed = Math.max(MIN_SLOWED_SPEED, motion.length() * Math.pow(factor, 4));
+                projectile.setDeltaMovement(motion.normalize().scale(slowedSpeed));
                 projectile.hurtMarked = true;
             }
         }
@@ -248,7 +256,7 @@ public class TimeProfile implements BossAbilityProfile {
 
         ProfileSupport.spawnZone(ctx, center, radius, duration,
                 new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, duration, 1));
-        ProfileSupport.ring(level, center, radius, ProfileSupport.dust(ctx.domain(), 1.6f), 32);
+        ProfileSupport.ring(ctx, center, radius, ProfileSupport.dust(ctx.domain(), 1.6f), 32);
 
         ctx.boss().getEncounterController().memory().marks(EncounterMemory.SLOW_ZONES)
                 .add(new EncounterMemory.TimedMark(center, level.getGameTime() + duration));
@@ -277,7 +285,7 @@ public class TimeProfile implements BossAbilityProfile {
         if (hit != null) {
             hit.hurt(ctx.boss().damageSources().magic(), ProfileSupport.damage(ctx, BOLT_DAMAGE_FRACTION));
             hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, BOLT_SLOW_TICKS, 1));
-            ProfileSupport.burst(level, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
+            ProfileSupport.burst(ctx, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),
@@ -291,7 +299,7 @@ public class TimeProfile implements BossAbilityProfile {
 
         ProfileSupport.spawnZone(ctx, center, ZONE_RADIUS, ZONE_DURATION,
                 new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ZONE_DURATION, 1));
-        ProfileSupport.ring(level, center, ZONE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 32);
+        ProfileSupport.ring(ctx, center, ZONE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 32);
 
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.8F, 0.7F);

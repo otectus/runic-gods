@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:avatars",
+  "sort": 50,
+  "icon": "runic_gods:deity_sigil",
+  "pages": [
+    {
+      "type": "spotlight",
+      "item": "runic_gods:deity_sigil",
+      "text": "runic_gods.codex.entry.deity_sigils.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.deity_sigils.2"
+    },
+    {
+      "type": "crafting",
+      "recipes": [
+        "runic_gods:deity_sigil_aurex",
+        "runic_gods:deity_sigil_chronyx",
+        "runic_gods:deity_sigil_khelr",
+        "runic_gods:deity_sigil_meridian",
+        "runic_gods:deity_sigil_mortyss",
+        "runic_gods:deity_sigil_nyxara",
+        "runic_gods:deity_sigil_umbriel",
+        "runic_gods:deity_sigil_viren"
+      ],
+      "text": "runic_gods.codex.entry.deity_sigils.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rewards",
+    "runic_gods:performing_rituals",
+    "runic_gods:ts_rematch"
+  ]
+}

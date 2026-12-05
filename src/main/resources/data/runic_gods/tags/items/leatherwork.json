@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:saddle",
+    "minecraft:leather_horse_armor",
+    { "id": "#immersive_tanning:leatherwork_equipment", "required": false }
+  ]
+}

@@ -38,7 +38,7 @@ public class EventScheduler {
      */
     public static void tick(MinecraftServer server) {
         // Clean up expired events
-        cleanupExpiredEvents();
+        cleanupExpiredEvents(server);
 
         // Process ready events
         processReadyEvents(server);
@@ -172,11 +172,11 @@ public class EventScheduler {
         }
     }
 
-    private static void cleanupExpiredEvents() {
+    private static void cleanupExpiredEvents(MinecraftServer server) {
         pendingEvents.removeIf(DivineEvent::isExpired);
         activeEvents.removeIf(event -> {
             if (event.isExpired()) {
-                EventExecutor.cleanup(event);
+                EventExecutor.cleanup(server, event);
                 return true;
             }
             return false;

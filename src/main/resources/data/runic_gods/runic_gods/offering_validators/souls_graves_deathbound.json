@@ -1,9 +1,15 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "souls_graves_deathbound",
   "type": "item_rule",
+  "comment": "Mortyss accepts relics of the dead taken from undead the player laid to rest.",
   "rules": {
     "requires_deathbound": true,
-    "allow_items": ["#runic_gods:offerings/rare"]
+    "accept_tags": ["runic_gods:deathbound_relics"]
+  },
+  "value_scoring": {
+    "base_value": 0.6,
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

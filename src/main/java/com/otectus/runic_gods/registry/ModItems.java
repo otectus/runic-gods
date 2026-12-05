@@ -4,6 +4,7 @@ import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.content.RuneItem;
 import com.otectus.runic_gods.item.DeitySigilItem;
 import com.otectus.runic_gods.item.DivineBowItem;
+import com.otectus.runic_gods.item.DivineCrossbowItem;
 import com.otectus.runic_gods.item.DivineWeaponItem;
 import com.otectus.runic_gods.item.GodLocatorItem;
 import com.otectus.runic_gods.item.RunicFragmentItem;
@@ -23,6 +24,10 @@ public final class ModItems {
     public static final RegistryObject<Item> RUINED_IDOL = ITEMS.register("ruined_idol", () -> new BlockItem(ModBlocks.RUINED_IDOL.get(), new Item.Properties()));
     public static final RegistryObject<Item> RUNIC_FRAGMENT = ITEMS.register("runic_fragment", () -> new RunicFragmentItem(new Item.Properties()));
     public static final RegistryObject<Item> DEITY_SIGIL = ITEMS.register("deity_sigil", () -> new DeitySigilItem(new Item.Properties()));
+    public static final RegistryObject<Item> CHALLENGE_TOKEN = ITEMS.register("challenge_token",
+            () -> new com.otectus.runic_gods.item.ChallengeTokenItem(new Item.Properties()));
+    public static final RegistryObject<Item> DIVINE_CODEX = ITEMS.register("divine_codex",
+            () -> new com.otectus.runic_gods.item.DivineCodexItem(new Item.Properties()));
 
     // ── Runecraft Pantheon Temple Locators ──
 
@@ -59,7 +64,7 @@ public final class ModItems {
     public static final RegistryObject<Item> STAFF_OF_THE_VEIL = ITEMS.register("staff_of_the_veil",
             () -> new DivineWeaponItem("nyxara", 6, 1.0f, 280,
                     "Eldritch Barrage",
-                    "Fire 5 homing projectiles (25 total magic dmg)",
+                    "Five aimed magic pulses; cover blocks individual hits",
                     "+15% XP from kills"));
 
     public static final RegistryObject<Item> WARBLADE_OF_KHELR = ITEMS.register("warblade_of_khelr",
@@ -70,6 +75,9 @@ public final class ModItems {
 
     public static final RegistryObject<Item> LIFEWOOD_BOW = ITEMS.register("lifewood_bow",
             DivineBowItem::new);
+
+    public static final RegistryObject<Item> LIFEWOOD_CROSSBOW = ITEMS.register("lifewood_crossbow",
+            DivineCrossbowItem::new);
 
     public static final RegistryObject<Item> SOUL_SCYTHE = ITEMS.register("soul_scythe",
             () -> new DivineWeaponItem("mortyss", 7, 2.2f, 360,
@@ -97,7 +105,7 @@ public final class ModItems {
 
     public static List<RegistryObject<Item>> getAllDivineWeapons() {
         return List.of(WORLDSHAPER_HAMMER, STAFF_OF_THE_VEIL, WARBLADE_OF_KHELR,
-                LIFEWOOD_BOW, SOUL_SCYTHE, CHRONO_RAPIER,
+                LIFEWOOD_BOW, LIFEWOOD_CROSSBOW, SOUL_SCYTHE, CHRONO_RAPIER,
                 GAVEL_OF_ORDER, ENTROPY_BLADE);
     }
 

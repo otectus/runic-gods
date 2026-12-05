@@ -1,9 +1,25 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "systemic_trade_and_tithe",
-  "type": "action_rule",
+  "type": "item_rule",
   "rules": {
-    "requires_trade_cycle": true,
-    "allow_items": ["#runic_gods:offerings/common"]
+    "accept_tags": [
+      "runic_gods:offerings/common"
+    ],
+    "accept_items": [
+      "minecraft:emerald",
+      "minecraft:emerald_block",
+      "minecraft:gold_ingot",
+      "minecraft:bell",
+      "minecraft:written_book"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.6,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

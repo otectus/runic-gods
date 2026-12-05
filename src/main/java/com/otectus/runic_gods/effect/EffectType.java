@@ -31,6 +31,10 @@ public enum EffectType {
     DROP_BONUS,
     PROC_RULE,
 
+    // Viren - Sustainability
+    NOURISHMENT,
+    HARVEST_BONUS,
+
     // Misc
     COOLDOWN_MULTIPLIER,
     MANA_COST_MULTIPLIER,

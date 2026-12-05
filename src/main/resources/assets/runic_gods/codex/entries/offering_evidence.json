@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:worship",
+  "sort": 50,
+  "icon": "minecraft:shield",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.offering_evidence.1.title",
+      "text": "runic_gods.codex.entry.offering_evidence.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.offering_evidence.2.title",
+      "text": "runic_gods.codex.entry.offering_evidence.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:offerings",
+    "runic_gods:ts_offering"
+  ]
+}

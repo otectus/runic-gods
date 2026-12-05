@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "meridian",
   "display_name": "Meridian",
   "gender": "male",
@@ -11,8 +11,8 @@
   "philosophy": "Systems outlive heroes.",
   "divine_domain": "order",
   "rivals": {
-    "primary": "umbriel",
-    "secondary": "nyxara"
+    "primary": "runic_gods:umbriel",
+    "secondary": "runic_gods:nyxara"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.0
   },
   "worship": {
     "prayer": {
       "min_seconds": 12,
-      "cooldown_seconds": 300
+      "cooldown_seconds": 300,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 72,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "systemic_trade_and_tithe"
+      "validator": "runic_gods:systemic_trade_and_tithe"
     }
   },
   "blessings": {
@@ -48,7 +51,7 @@
       "effects": [
         {
           "type": "trade_efficiency",
-          "discount": 0.1
+          "trade_discount": 0.1
         },
         {
           "type": "attribute_modifier",
@@ -59,50 +62,40 @@
       ],
       "monument_ability": {
         "type": "civic_tithe",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
       "effects": [
         {
           "type": "trade_efficiency",
-          "discount": 0.2
+          "trade_discount": 0.2
         },
         {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.armor",
           "amount": 2.0,
           "operation": "addition"
-        },
-        {
-          "type": "potion_effect",
-          "effect_id": "minecraft:hero_of_the_village",
-          "amplifier": 0,
-          "ambient": true
         }
       ],
       "monument_ability": {
         "type": "edict",
-        "cooldown": 172800
+        "cooldown": "2d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
       "effects": [
         {
           "type": "trade_efficiency",
-          "discount": 0.3
+          "trade_discount": 0.3
         },
         {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.armor",
           "amount": 4.0,
           "operation": "addition"
-        },
-        {
-          "type": "potion_effect",
-          "effect_id": "minecraft:hero_of_the_village",
-          "amplifier": 0,
-          "ambient": false
         },
         {
           "type": "attribute_modifier",
@@ -113,14 +106,15 @@
       ],
       "monument_ability": {
         "type": "census",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
       "effects": [
         {
           "type": "trade_efficiency",
-          "discount": 0.4
+          "trade_discount": 0.4
         },
         {
           "type": "attribute_modifier",
@@ -133,17 +127,12 @@
           "attribute": "minecraft:generic.max_health",
           "amount": 6.0,
           "operation": "addition"
-        },
-        {
-          "type": "potion_effect",
-          "effect_id": "minecraft:hero_of_the_village",
-          "amplifier": 1,
-          "ambient": false
         }
       ],
       "monument_ability": {
         "type": "decree_of_silence",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -197,6 +186,7 @@
       "durability_penalty": 0.1
     },
     "trials": {
+      "finale": "edict",
       "phase_1": {
         "duration_seconds": 60
       },
@@ -213,7 +203,9 @@
   },
   "boss": {
     "rig": "meridian",
-    "accessories": ["crown"],
+    "accessories": [
+      "crown"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -336,6 +328,28 @@
       "suppression_resist": 0.5,
       "suppression_duration_ticks": 100,
       "phase2_quadrant_count": 2
+    }
+  },
+  "weapon_ability": {
+    "type": "summon",
+    "name": "Prophet's Judgment",
+    "description": "Call three owned spirits that fight only your enemies for 15 seconds and drop nothing.",
+    "cooldown_ticks": 600,
+    "parameters": {
+      "entity_type": "minecraft:vex",
+      "count": 3,
+      "lifetime_ticks": 300,
+      "spread": 2,
+      "self_effects": [
+        {
+          "id": "minecraft:luck",
+          "duration": 300
+        },
+        {
+          "id": "minecraft:resistance",
+          "duration": 300
+        }
+      ]
     }
   },
   "localization": {

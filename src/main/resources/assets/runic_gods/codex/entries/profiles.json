@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:start",
+  "sort": 30,
+  "icon": "minecraft:clock",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.profiles.1.title",
+      "text": "runic_gods.codex.entry.profiles.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.profiles.2.title",
+      "text": "runic_gods.codex.entry.profiles.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:world_rules",
+    "runic_gods:grace_and_decay"
+  ]
+}

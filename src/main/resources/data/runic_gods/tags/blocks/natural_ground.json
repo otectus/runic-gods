@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:dirt",
+    "#minecraft:nylium",
+    "minecraft:grass_block",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:rooted_dirt",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:farmland",
+    "minecraft:moss_block",
+    "minecraft:moss_carpet",
+    "minecraft:mud",
+    "minecraft:muddy_mangrove_roots",
+    "#minecraft:leaves",
+    "#minecraft:logs",
+    "#minecraft:flowers",
+    "#minecraft:saplings",
+    "#minecraft:crops",
+    { "id": "deeperdarker:echo_soil", "required": false },
+    { "id": "deeperdarker:blooming_moss_block", "required": false },
+    { "id": "deeperdarker:gloomy_sculk", "required": false },
+    { "id": "sculks_of_arda:sculk_grass_block", "required": false },
+    { "id": "sculks_of_arda:sculk_moss_block", "required": false }
+  ]
+}

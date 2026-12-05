@@ -1,9 +1,26 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "sustainable_harvest_and_replant",
-  "type": "action_rule",
+  "type": "item_rule",
   "rules": {
-    "requires_replant": true,
-    "allow_items": ["#runic_gods:offerings/common"]
+    "accept_tags": [
+      "runic_gods:offerings/common"
+    ],
+    "accept_items": [
+      "minecraft:oak_sapling",
+      "minecraft:bone_meal",
+      "minecraft:wheat",
+      "minecraft:carrot",
+      "minecraft:potato",
+      "minecraft:honeycomb"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.4,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

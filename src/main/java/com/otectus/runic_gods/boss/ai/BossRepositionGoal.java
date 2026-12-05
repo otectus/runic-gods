@@ -82,6 +82,7 @@ public class BossRepositionGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return ticksActive < REPOSITION_DURATION
+                && boss.getEncounterController().permits(GoalKind.REPOSITION)
                 && !boss.getNavigation().isDone()
                 && target != null && target.isAlive();
     }
@@ -92,4 +93,7 @@ public class BossRepositionGoal extends Goal {
         repositionTarget = null;
         boss.getNavigation().stop();
     }
+
+    @Override
+    public boolean requiresUpdateEveryTick() { return true; }
 }

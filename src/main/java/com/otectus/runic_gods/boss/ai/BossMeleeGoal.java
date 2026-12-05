@@ -2,6 +2,8 @@ package com.otectus.runic_gods.boss.ai;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.encounter.GoalKind;
+import com.otectus.runic_gods.boss.encounter.CombatTiming;
+import com.otectus.runic_gods.boss.archetype.BossArchetypes;
 import com.otectus.runic_gods.compat.ModCompatHandler;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,6 +31,8 @@ public class BossMeleeGoal extends Goal {
     // Path recalculation control
     private Vec3 lastPathTarget;
     private int pathRecalcCooldown;
+    private Vec3 lastProgressPos;
+    private int stuckTicks;
     private static final double REPATH_THRESHOLD_SQ = 4.0; // repath if target moves >2 blocks
     private static final int REPATH_MIN_INTERVAL = 8;
 
@@ -62,8 +66,25 @@ public class BossMeleeGoal extends Goal {
         if (!boss.getEncounterController().permits(GoalKind.MELEE)) return false;
         target = boss.getTarget();
         if (target == null || !target.isAlive()) return false;
-        return boss.getCurrentPhase().isInCombat();
+        return boss.getCurrentPhase().isInCombat() && shouldPursue(target);
     }
+
+    private boolean shouldPursue(LivingEntity target) {
+        GodDefinition god = boss.getGodDefinition();
+        boolean melee = god == null || BossArchetypes.MELEE.equals(god.boss().combatArchetype());
+        // Casters and archers hand medium range to their spacing goal. They still
+        // pursue beyond that window, close behind cover, and defend point blank.
+        return melee || boss.distanceToSqr(target) <= 9 || boss.distanceToSqr(target) >= 256
+                || Math.abs(target.getY() - boss.getY()) > 2 || !boss.getSensing().hasLineOfSight(target);
+    }
+
+    @Override
+    public boolean isInterruptable() {
+        return comboAnimTick < 0;
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() { return true; }
 
     @Override
     public void start() {
@@ -72,20 +93,22 @@ public class BossMeleeGoal extends Goal {
         decisionPauseTicks = 0;
         lastPathTarget = null;
         pathRecalcCooldown = 0;
-        attackCooldown = 0;
         comboAnimTick = -1;
+        lastProgressPos = boss.position();
+        stuckTicks = 0;
         navigateToTargetWithOffset(0.7); // Start with momentum
     }
 
     @Override
     public boolean canContinueToUse() {
         return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat()
-                && boss.getEncounterController().permits(GoalKind.MELEE);
+                && boss.getEncounterController().permits(GoalKind.MELEE)
+                && (comboAnimTick >= 0 || shouldPursue(target));
     }
 
     @Override
     public void tick() {
-        target = boss.getTarget();
+        if (comboAnimTick < 0) target = boss.getTarget();
         if (target == null) return;
 
         boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
@@ -94,6 +117,12 @@ public class BossMeleeGoal extends Goal {
         if (pathRecalcCooldown > 0) pathRecalcCooldown--;
         if (attackCooldown > 0) attackCooldown--;
         moveTicksElapsed++;
+        if (boss.position().distanceToSqr(lastProgressPos) > 0.25) {
+            stuckTicks = 0;
+            lastProgressPos = boss.position();
+        } else {
+            stuckTicks++;
+        }
 
         // Speed ramp: 0.7 → BASE_SPEED_MULT over RAMP_UP_TICKS
         double speedFraction = Math.min(1.0, (double) moveTicksElapsed / RAMP_UP_TICKS);
@@ -105,17 +134,16 @@ public class BossMeleeGoal extends Goal {
             return;
         }
 
-        if (distSq > ATTACK_REACH_SQ) {
+        if (distSq > ATTACK_REACH_SQ || !boss.getSensing().hasLineOfSight(target)) {
             hasEnteredRange = false;
 
-            boolean shouldRepath = lastPathTarget == null
-                    || boss.getNavigation().isDone()
-                    || (pathRecalcCooldown <= 0
-                        && target.position().distanceToSqr(lastPathTarget) > REPATH_THRESHOLD_SQ);
+            boolean shouldRepath = CombatTiming.shouldRepath(pathRecalcCooldown,
+                    boss.getNavigation().isDone(), lastPathTarget == null
+                        || target.position().distanceToSqr(lastPathTarget) > REPATH_THRESHOLD_SQ,
+                    stuckTicks >= 40);
 
             if (shouldRepath) {
                 navigateToTargetWithOffset(currentSpeedMult);
-                pathRecalcCooldown = REPATH_MIN_INTERVAL;
             }
         } else {
             // In melee range
@@ -132,7 +160,7 @@ public class BossMeleeGoal extends Goal {
                 return;
             }
 
-            if (attackCooldown <= 0) {
+            if (attackCooldown <= 0 && boss.getEncounterController().tryBeginGoalAction(GoalKind.MELEE)) {
                 startComboAttack();
             }
         }
@@ -160,7 +188,8 @@ public class BossMeleeGoal extends Goal {
 
         // Deal damage at the strike keyframe, if still in generous reach
         if (comboAnimTick == currentStrikeTick && !damageDealt) {
-            if (distSq <= GENEROUS_REACH_SQ && target != null && target.isAlive()) {
+            if (distSq <= ATTACK_REACH_SQ && target != null && target.isAlive()
+                    && boss.getSensing().hasLineOfSight(target)) {
                 boss.doHurtTarget(target);
             }
             damageDealt = true;
@@ -183,6 +212,8 @@ public class BossMeleeGoal extends Goal {
             if (ModCompatHandler.BETTER_COMBAT_LOADED) {
                 attackCooldown = (int) (attackCooldown * 0.85);
             }
+            boss.getEncounterController().finishGoalAction(GoalKind.MELEE, attackCooldown);
+            attackCooldown = 0; // The controller now owns this recovery duration.
         }
     }
 
@@ -194,14 +225,26 @@ public class BossMeleeGoal extends Goal {
         double offsetZ = (rng.nextDouble() - 0.5) * 2.0;
         Vec3 targetPos = target.position().add(offsetX, 0, offsetZ);
         lastPathTarget = target.position();
-        boss.getNavigation().moveTo(targetPos.x, targetPos.y, targetPos.z, speed);
+        // Failed paths must also obey the budget; stationary/inaccessible targets
+        // used to bypass the cooldown through navigation.isDone() every tick.
+        if (stuckTicks >= 40) {
+            Vec3 approach = target.position().subtract(boss.position());
+            targetPos = boss.position().add(-Math.signum(approach.z) * 2, 0, Math.signum(approach.x) * 2);
+            stuckTicks = 0;
+        }
+        boolean moved = boss.level().hasChunkAt(net.minecraft.core.BlockPos.containing(targetPos))
+                && boss.getEncounterController().targeting().inside(targetPos)
+                && boss.getNavigation().moveTo(targetPos.x, targetPos.y, targetPos.z, speed);
+        boss.getEncounterController().metrics().path(moved);
+        pathRecalcCooldown = moved ? CombatTiming.MIN_REPATH : CombatTiming.FAILED_REPATH;
     }
 
     @Override
     public void stop() {
+        boss.getEncounterController().finishGoalAction(GoalKind.MELEE, CombatTiming.MIN_RECOVERY);
         target = null;
         comboAnimTick = -1;
-        boss.resetCombo();
+        boss.clearComboAnimation(); // Preserve the chain cursor through its own recovery window.
         boss.getNavigation().stop();
     }
 }

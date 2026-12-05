@@ -1,5 +1,6 @@
 package com.otectus.runic_gods.effect;
 
+import com.otectus.runic_gods.util.SafeEnums;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,39 +24,83 @@ public class EffectParser {
     public static List<TierEffect> parseEffectsForTier(GodDefinition god, DivineTier tier) {
         List<TierEffect> effects = new ArrayList<>();
 
-        JsonObject blessings = god.blessings();
-        if (blessings == null) {
-            return effects;
-        }
-
-        String tierKey = tier.getTierKey();
-        if (!blessings.has(tierKey)) {
-            return effects;
-        }
-
-        JsonObject tierData = blessings.getAsJsonObject(tierKey);
-        if (!tierData.has("effects")) {
-            return effects;
-        }
-
-        JsonElement effectsElement = tierData.get("effects");
-        if (!effectsElement.isJsonArray()) {
-            return effects;
-        }
-
-        JsonArray effectsArray = effectsElement.getAsJsonArray();
-        for (JsonElement elem : effectsArray) {
-            if (!elem.isJsonObject()) {
-                continue;
-            }
-
-            TierEffect effect = parseEffect(elem.getAsJsonObject());
+        for (JsonObject entry : effectEntriesForTier(god, tier)) {
+            TierEffect effect = parseEffect(entry);
             if (effect != null) {
                 effects.add(effect);
             }
         }
 
         return effects;
+    }
+
+    /**
+     * The authored entries that are in force at one tier. A tier is a full
+     * replacement snapshot, not a layer: only the entries the player's own tier
+     * declares apply, plus any lower-tier entry explicitly marked
+     * {@code always_on}. Stacking the tiers instead multiplied every authored
+     * multiplier by the ones below it, so Aurex's authored 0.5 arrived as 0.234.
+     */
+    public static List<JsonObject> effectEntriesForTier(GodDefinition god, DivineTier tier) {
+        List<JsonObject> entries = new ArrayList<>();
+        if (tier.getLevel() <= 0) {
+            return entries;
+        }
+
+        entries.addAll(authoredEntries(god, tier));
+
+        for (DivineTier lower : DivineTier.values()) {
+            if (lower.getLevel() <= 0 || lower.getLevel() >= tier.getLevel()) {
+                continue;
+            }
+            for (JsonObject entry : authoredEntries(god, lower)) {
+                if (isAlwaysOn(entry)) {
+                    entries.add(entry);
+                }
+            }
+        }
+
+        return entries;
+    }
+
+    private static boolean isAlwaysOn(JsonObject entry) {
+        JsonElement flag = entry.get("always_on");
+        return flag != null && flag.isJsonPrimitive() && flag.getAsJsonPrimitive().isBoolean()
+                && flag.getAsBoolean();
+    }
+
+    /** The raw entries one tier declares, in authored order. */
+    private static List<JsonObject> authoredEntries(GodDefinition god, DivineTier tier) {
+        List<JsonObject> entries = new ArrayList<>();
+
+        JsonObject blessings = god.blessings();
+        if (blessings == null) {
+            return entries;
+        }
+
+        String tierKey = tier.getTierKey();
+        if (!blessings.has(tierKey) || !blessings.get(tierKey).isJsonObject()) {
+            return entries;
+        }
+
+        JsonObject tierData = blessings.getAsJsonObject(tierKey);
+        if (!tierData.has("effects")) {
+            return entries;
+        }
+
+        JsonElement effectsElement = tierData.get("effects");
+        if (!effectsElement.isJsonArray()) {
+            return entries;
+        }
+
+        JsonArray effectsArray = effectsElement.getAsJsonArray();
+        for (JsonElement elem : effectsArray) {
+            if (elem.isJsonObject()) {
+                entries.add(elem.getAsJsonObject());
+            }
+        }
+
+        return entries;
     }
 
     public static TierEffect parseEffect(JsonObject obj) {
@@ -155,7 +200,7 @@ public class EffectParser {
 
     private static TierEffect parseConditionalCombat(JsonObject obj) {
         String conditionStr = obj.has("condition") ? obj.get("condition").getAsString() : "LOW_HEALTH";
-        Condition condition = Condition.valueOf(conditionStr.toUpperCase());
+        Condition condition = SafeEnums.parse(Condition.class, conditionStr, Condition.LOW_HEALTH);
         float damageBonus = obj.has("damage_bonus") ? obj.get("damage_bonus").getAsFloat() : 0f;
         float damageResistance = obj.has("damage_resistance") ? obj.get("damage_resistance").getAsFloat() : 0f;
         float speedBonus = obj.has("speed_bonus") ? obj.get("speed_bonus").getAsFloat() : 0f;
@@ -163,11 +208,22 @@ public class EffectParser {
     }
 
     private static TierEffect parsePassiveRegen(JsonObject obj) {
-        float baseRate;
-        if (obj.has("heal_per_second")) {
-            baseRate = obj.get("heal_per_second").getAsFloat();
-        } else {
-            baseRate = obj.has("base_rate") ? obj.get("base_rate").getAsFloat() : 1f;
+        String rateKey = obj.has("heal_per_second") ? "heal_per_second" : "base_rate";
+        JsonElement rate = obj.get(rateKey);
+        if (rate != null && (!rate.isJsonPrimitive() || !rate.getAsJsonPrimitive().isNumber())) {
+            RunicGodsMod.LOGGER.warn("Ignoring passive_regen with nonnumeric {}", rateKey);
+            return null;
+        }
+        float baseRate = rate == null ? 1f : rate.getAsFloat();
+        if (!Float.isFinite(baseRate) || baseRate < 0 || baseRate > PassiveRegenEffect.MAX_HEAL_PER_SECOND) {
+            RunicGodsMod.LOGGER.warn("Ignoring passive_regen: {} must be finite and within 0..20", rateKey);
+            return null;
+        }
+        for (String flag : new String[]{"scales_with_environment", "requires_satiation"}) {
+            if (obj.has(flag) && (!obj.get(flag).isJsonPrimitive() || !obj.getAsJsonPrimitive(flag).isBoolean())) {
+                RunicGodsMod.LOGGER.warn("Ignoring passive_regen with nonboolean {}", flag);
+                return null;
+            }
         }
         boolean scalesWithEnv = obj.has("scales_with_environment") && obj.get("scales_with_environment").getAsBoolean();
         boolean requiresSatiation = obj.has("requires_satiation") && obj.get("requires_satiation").getAsBoolean();
@@ -208,7 +264,7 @@ public class EffectParser {
 
     private static TierEffect parseTransgression(JsonObject obj) {
         String typeStr = obj.has("transgression_type") ? obj.get("transgression_type").getAsString() : "SHADOW_SIGHT";
-        TransgressionType type = TransgressionType.valueOf(typeStr.toUpperCase());
+        TransgressionType type = SafeEnums.parse(TransgressionType.class, typeStr, TransgressionType.SHADOW_SIGHT);
         int amplifier = obj.has("amplifier") ? obj.get("amplifier").getAsInt() : 0;
         float sideEffect = obj.has("side_effect_intensity") ? obj.get("side_effect_intensity").getAsFloat() : 0.5f;
         return new TransgressionEffect(type, amplifier, sideEffect);

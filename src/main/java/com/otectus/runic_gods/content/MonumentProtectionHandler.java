@@ -2,6 +2,7 @@ package com.otectus.runic_gods.content;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
+import com.otectus.runic_gods.monument.MonumentGestures;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.level.BlockEvent;
@@ -10,7 +11,9 @@ import net.minecraftforge.fml.common.Mod;
 
 /**
  * Keeps monuments standing when the pack forbids breaking them. Creative and
- * operator players are always allowed through so a stuck monument can be cleaned up.
+ * operator players are always allowed through so a stuck monument can be
+ * cleaned up, and an owner who sneaks while breaking their own monument is
+ * relocating it: the loot table hands the whole altar back as one item.
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MonumentProtectionHandler {
@@ -31,8 +34,16 @@ public final class MonumentProtectionHandler {
         if (player == null || player.isCreative() || player.hasPermissions(2)) {
             return;
         }
+        if (event.getLevel().getBlockEntity(event.getPos()) instanceof MonumentBlockEntity monument
+                && MonumentGestures.isRelocation(player, monument)) {
+            return;
+        }
 
         event.setCanceled(true);
-        player.displayClientMessage(Component.translatable("message.runic_gods.monument.protected"), true);
+        boolean owner = event.getLevel().getBlockEntity(event.getPos()) instanceof MonumentBlockEntity monument
+                && monument.isOwner(player.getUUID());
+        player.displayClientMessage(Component.translatable(owner
+                ? "message.runic_gods.monument.protected_owner"
+                : "message.runic_gods.monument.protected"), true);
     }
 }

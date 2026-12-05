@@ -23,6 +23,7 @@ public class DivineAbilityRegistry {
         register(new ProjectileBarrageAbility());
         register(new SelfBuffAbility());
         register(new TargetedDebuffAbility());
+        register(new EntropyRotationAbility());
 
         RunicGodsMod.LOGGER.info("Registered {} divine ability types", ABILITIES.size());
     }

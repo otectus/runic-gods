@@ -4,10 +4,8 @@ import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -47,17 +45,12 @@ public final class ClientBossTracker {
         if (!event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof GodBossEntity boss) {
             TRACKED.remove(boss);
+            com.otectus.runic_gods.client.vfx.DivineVfxEngine.ownerLeft(boss.getId());
         }
     }
 
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        TRACKED.clear();
-    }
-
-    @SubscribeEvent
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        if (!event.getLevel().isClientSide()) return;
+    /** Session reset only; {@link ClientSessionState} owns when this happens. */
+    public static void clear() {
         TRACKED.clear();
     }
 }

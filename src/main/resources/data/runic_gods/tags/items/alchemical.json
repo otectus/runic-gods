@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:glass_bottle",
+    "minecraft:nether_wart",
+    "minecraft:brewing_stand",
+    "minecraft:blaze_powder",
+    "minecraft:fermented_spider_eye",
+    { "id": "irons_spellbooks:blood_vial", "required": false },
+    { "id": "irons_spellbooks:ice_venom_vial", "required": false },
+    { "id": "irons_spellbooks:common_ink", "required": false },
+    { "id": "irons_spellbooks:rare_ink", "required": false },
+    { "id": "irons_spellbooks:epic_ink", "required": false },
+    { "id": "irons_spellbooks:legendary_ink", "required": false },
+    { "id": "ars_nouveau:magebloom", "required": false }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:blessings",
+  "sort": 10,
+  "icon": "minecraft:golden_apple",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.how_blessings_work.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.how_blessings_work.2.title",
+      "text": "runic_gods.codex.entry.how_blessings_work.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:blessing_kinds",
+    "runic_gods:favor_and_tiers",
+    "runic_gods:ts_blessings"
+  ]
+}

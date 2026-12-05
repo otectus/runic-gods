@@ -105,7 +105,7 @@ public class WarProfile implements BossAbilityProfile {
         if (memory.getInt(EncounterMemory.PENDING_ACTION) == 1) {
             memory.putInt(EncounterMemory.PENDING_ACTION, 0);
             // The stomp ring is the tell: everyone gets one beat to back out of it
-            ProfileSupport.ring(level, ctx.boss().position(), SHOUT_RADIUS,
+            ProfileSupport.ring(ctx, ctx.boss().position(), SHOUT_RADIUS,
                     ProfileSupport.dust(domain(ctx), 1.8f), 40);
             DivineGlyphs.spawn(level, ctx.boss().position(), godId(ctx.boss()), 8, 1.0);
             return shout;
@@ -165,7 +165,7 @@ public class WarProfile implements BossAbilityProfile {
             if (flatBearing.lengthSqr() < 1.0E-4
                     || flatBearing.normalize().dot(flat) >= FINISHER_CONE_DOT) {
                 victim.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);
-                ProfileSupport.burst(level, victim.position(),
+                ProfileSupport.burst(ctx, victim.position(),
                         ProfileSupport.dust(ctx.domain(), 1.6f), 14);
             }
         }
@@ -188,7 +188,7 @@ public class WarProfile implements BossAbilityProfile {
         }
         ctx.boss().addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, SHOUT_STRENGTH_TICKS, 0));
 
-        ProfileSupport.ring(level, center, SHOUT_RADIUS, ProfileSupport.dust(ctx.domain(), 2.0f), 48);
+        ProfileSupport.ring(ctx, center, SHOUT_RADIUS, ProfileSupport.dust(ctx.domain(), 2.0f), 48);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.0F, 0.8F);
     }
@@ -212,9 +212,7 @@ public class WarProfile implements BossAbilityProfile {
         ctx.boss().addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, STRENGTH_TICKS, 0));
         ctx.boss().addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, SPEED_TICKS, 0));
 
-        level.sendParticles(ProfileSupport.dust(ctx.domain(), 1.8f),
-                ctx.boss().getX(), ctx.boss().getY() + 1.2, ctx.boss().getZ(),
-                24, 0.6, 0.8, 0.6, 0.05);
+        ProfileSupport.burst(ctx, ctx.boss().position(), ProfileSupport.dust(ctx.domain(), 1.8f), 24);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.HOSTILE, 0.8F, 0.6F);
     }
@@ -231,7 +229,7 @@ public class WarProfile implements BossAbilityProfile {
             victim.knockback(1.4, -push.x, -push.z);
         }
 
-        ProfileSupport.ring(level, center, SHOCKWAVE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 48);
+        ProfileSupport.ring(ctx, center, SHOCKWAVE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 48);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.2F);
     }

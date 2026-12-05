@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "MLM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "minecraft:wheat"
+    },
+    "L": {
+      "item": "runic_gods:verdant_seed"
+    }
+  },
+  "result": {
+    "item": "runic_gods:challenge_token",
+    "count": 1,
+    "nbt": "{GodId:\"runic_gods:viren\"}"
+  }
+}

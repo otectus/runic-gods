@@ -129,8 +129,12 @@ public class ArcanaProfile implements BossAbilityProfile {
                         .equals("true")
                 && ArcanaSequenceTable.BOLT.equals(school)
                 && step + 1 < row.size() && ArcanaSequenceTable.ORB.equals(row.get(step + 1))) {
-            launchOrb(ctx, level, memory);
             memory.putInt(SEQUENCE_STEP, step + 2);
+            return new BossAction(BOLT, 18, 16, GodDefinition.SpellEntry.TRACKING_TARGET,
+                    false, false, action -> {
+                        castBolt(action);
+                        castOrb(action);
+                    }, "nyxara_glyph_bolt");
         } else {
             memory.putInt(SEQUENCE_STEP, step + 1);
         }
@@ -153,7 +157,7 @@ public class ArcanaProfile implements BossAbilityProfile {
 
         List<String> row = currentRow(ctx, memory);
         Vec3 above = ctx.boss().position().add(0.0, ctx.boss().getBbHeight() + 0.6, 0.0);
-        int color = DomainColors.getDomainColorARGB(domain(ctx)) & 0xFFFFFF;
+        int color = DomainColors.getVfxShadeRGB(domain(ctx));
         for (int i = 0; i < row.size(); i++) {
             Vec3 at = above.add((i - 1) * REVEAL_SPACING, 0.0, 0.0);
             DivineGlyphs.spawn(level, at,
@@ -181,12 +185,12 @@ public class ArcanaProfile implements BossAbilityProfile {
                 // The marker is the counterplay: it says where Nyxara will land
                 DivineGlyphs.spawn(level, spot.add(0.0, 0.3, 0.0),
                         new DivineGlyphOptions(RIFT_GLYPH,
-                                DomainColors.getDomainColorARGB(domain(ctx)) & 0xFFFFFF), 6, 0.3);
+                                DomainColors.getVfxShadeRGB(domain(ctx))), 6, 0.3);
             }
             return new BossAction(RIFT,
                     ProfileSupport.encounterInt(ctx, "rift_telegraph_ticks", 20), 0,
-                    GodDefinition.SpellEntry.TRACKING_TARGET, false, false,
-                    ArcanaProfile::castRift, "nyxara_glyph_rift");
+                    GodDefinition.SpellEntry.TRACKING_LOCKED_POSITION, false, false,
+                    action -> castRift(action, spot), "nyxara_glyph_rift");
         }
         return bolt;
     }
@@ -208,7 +212,7 @@ public class ArcanaProfile implements BossAbilityProfile {
 
         Vec3 behind = target.position().subtract(flat.normalize().scale(RIFT_BEHIND_DISTANCE));
         Vec3 safe = ProfileSupport.findSafeSpot(level, behind.x, target.getY(), behind.z);
-        return safe != null ? safe : behind;
+        return safe;
     }
 
     /** Sends an orb after the target from Nyxara's own hands. */
@@ -248,14 +252,22 @@ public class ArcanaProfile implements BossAbilityProfile {
         Vec3 aim = target.getEyePosition();
         Vec3 heading = aim.subtract(orb.pos());
         if (heading.lengthSqr() > 1.0E-6) {
-            orb.setPos(orb.pos().add(heading.normalize().scale(speed)));
+            Vec3 next = orb.pos().add(heading.normalize().scale(Math.min(speed, heading.length())));
+            if (!level.hasChunkAt(net.minecraft.core.BlockPos.containing(next))
+                    || level.clip(new ClipContext(orb.pos(), next, ClipContext.Block.COLLIDER,
+                        ClipContext.Fluid.NONE, ctx.boss())).getType() != HitResult.Type.MISS) return true;
+            orb.setPos(next);
         }
-        level.sendParticles(ParticleTypes.ENCHANT,
-                orb.pos().x, orb.pos().y, orb.pos().z, 4, 0.1, 0.1, 0.1, 0.0);
+        if (ctx.boss().tickCount % 5 == 0) {
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.POINT,
+                    "orb", orb.pos(), aim, hitRadius, 6, false);
+        }
 
-        if (orb.pos().distanceTo(aim) <= hitRadius) {
+        if (orb.pos().distanceTo(aim) <= hitRadius && level.clip(new ClipContext(orb.pos(), aim,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, ctx.boss())).getType() == HitResult.Type.MISS) {
             target.hurt(ctx.boss().damageSources().magic(), damage);
-            ProfileSupport.burst(level, orb.pos(), ParticleTypes.ENCHANT, 16);
+            ProfileSupport.burst(ctx, orb.pos(), ParticleTypes.ENCHANT, 16);
             return true;
         }
 
@@ -288,7 +300,7 @@ public class ArcanaProfile implements BossAbilityProfile {
         LivingEntity hit = ProfileSupport.hitScan(ctx, 1.4f);
         if (hit != null) {
             hit.hurt(ctx.boss().damageSources().magic(), ProfileSupport.damage(ctx, fraction));
-            ProfileSupport.burst(level, hit.position(), ParticleTypes.ENCHANT, 20);
+            ProfileSupport.burst(ctx, hit.position(), ParticleTypes.ENCHANT, 20);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),
@@ -298,6 +310,7 @@ public class ArcanaProfile implements BossAbilityProfile {
     /** The orb school: a slow chaser that only a broken line of sight stops. */
     private static void castOrb(ActionContext ctx) {
         ServerLevel level = ctx.level();
+        if (ctx.boss().getEncounterController().memory().marks(EncounterMemory.ORBS).size() >= 8) return;
         int lifetime = ctx.god() != null
                 ? ctx.god().boss().getEncounterInt("orb_lifetime_ticks", 120) : 120;
 
@@ -305,26 +318,28 @@ public class ArcanaProfile implements BossAbilityProfile {
                 .add(new EncounterMemory.TimedMark(ctx.boss().getEyePosition(),
                         level.getGameTime() + lifetime));
 
-        ProfileSupport.burst(level, ctx.boss().getEyePosition(), ParticleTypes.ENCHANT, 20);
+        ProfileSupport.burst(ctx, ctx.boss().getEyePosition(), ParticleTypes.ENCHANT, 20);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.9F, 1.1F);
     }
 
     /** The rift school: Nyxara steps out behind its mark and cuts on arrival. */
-    private static void castRift(ActionContext ctx) {
+    private static void castRift(ActionContext ctx, @Nullable Vec3 spot) {
         LivingEntity target = ctx.target();
         if (target == null) return;
 
         ServerLevel level = ctx.level();
-        Vec3 spot = riftSpot(level, target);
-        if (spot == null) return;
+        if (spot == null || !ctx.boss().getEncounterController().targeting().inside(spot)
+                || !level.hasChunkAt(net.minecraft.core.BlockPos.containing(spot))
+                || !level.noCollision(ctx.boss(), ctx.boss().getBoundingBox().move(spot.subtract(ctx.boss().position())))) return;
 
-        ProfileSupport.burst(level, ctx.boss().position(), ParticleTypes.PORTAL, 20);
+        ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.PORTAL, 20);
         ctx.boss().teleportTo(spot.x, spot.y, spot.z);
         ctx.boss().lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-        ProfileSupport.burst(level, spot, ParticleTypes.PORTAL, 20);
+        ProfileSupport.burst(ctx, spot, ParticleTypes.PORTAL, 20);
 
-        if (ctx.boss().position().distanceTo(target.position()) <= RIFT_SLASH_RANGE) {
+        if (ctx.boss().position().distanceTo(target.position()) <= RIFT_SLASH_RANGE
+                && ctx.boss().getSensing().hasLineOfSight(target)) {
             double fraction = ctx.god() != null
                     ? ctx.god().boss().getEncounterDouble("rift_slash_mult", 0.9) : 0.9;
             target.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()),
@@ -341,7 +356,7 @@ public class ArcanaProfile implements BossAbilityProfile {
         LivingEntity hit = ProfileSupport.hitScan(ctx, 1.4f);
         if (hit != null) {
             hit.hurt(ctx.boss().damageSources().magic(), ProfileSupport.damage(ctx, BOLT_DAMAGE_FRACTION));
-            ProfileSupport.burst(level, hit.position(), ParticleTypes.ENCHANT, 20);
+            ProfileSupport.burst(ctx, hit.position(), ParticleTypes.ENCHANT, 20);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),
@@ -362,9 +377,9 @@ public class ArcanaProfile implements BossAbilityProfile {
         Vec3 destination = ProfileSupport.findSafeSpot(level, x, target.getY(), z);
         if (destination == null) return;
 
-        ProfileSupport.burst(level, target.position(), ParticleTypes.PORTAL, 24);
+        ProfileSupport.burst(ctx, target.position(), ParticleTypes.PORTAL, 24);
         target.teleportTo(destination.x, destination.y, destination.z);
-        ProfileSupport.burst(level, destination, ParticleTypes.PORTAL, 24);
+        ProfileSupport.burst(ctx, destination, ParticleTypes.PORTAL, 24);
 
         level.playSound(null, target.blockPosition(),
                 SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.0F, 1.0F);

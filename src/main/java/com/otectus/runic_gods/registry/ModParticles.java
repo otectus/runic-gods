@@ -3,6 +3,7 @@ package com.otectus.runic_gods.registry;
 import com.mojang.serialization.Codec;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.particle.DivineGlyphOptions;
+import com.otectus.runic_gods.particle.DomainMoteOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraftforge.registries.DeferredRegister;
@@ -30,6 +31,16 @@ public class ModParticles {
                         @Override
                         public Codec<DivineGlyphOptions> codec() {
                             return DivineGlyphOptions.CODEC;
+                        }
+                    });
+
+    /** An effect cloud's mote, tinted with the domain's VFX shade carried in its options. */
+    public static final RegistryObject<ParticleType<DomainMoteOptions>> DOMAIN_MOTE =
+            PARTICLE_TYPES.register("domain_mote", () ->
+                    new ParticleType<DomainMoteOptions>(false, DomainMoteOptions.DESERIALIZER) {
+                        @Override
+                        public Codec<DomainMoteOptions> codec() {
+                            return DomainMoteOptions.CODEC;
                         }
                     });
 }

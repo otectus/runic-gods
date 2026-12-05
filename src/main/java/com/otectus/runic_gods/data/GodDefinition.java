@@ -34,7 +34,8 @@ public record GodDefinition(
         BossDefinition boss,
         StructureDefinition structure,
         JsonObject localization,
-        DivineAbilityDefinition weaponAbility
+        DivineAbilityDefinition weaponAbility,
+        @Nullable ResourceLocation vfxProfile
 ) {
     public static Optional<GodDefinition> fromJson(ResourceLocation location, JsonObject json) {
         int schema = RunicGodsJsonUtil.getInt(json, "schema", 1);
@@ -78,6 +79,11 @@ public record GodDefinition(
 
         JsonObject weaponAbilityObj = RunicGodsJsonUtil.getObject(json, "weapon_ability");
         DivineAbilityDefinition weaponAbility = DivineAbilityDefinition.fromJson(weaponAbilityObj);
+        String vfxRaw = RunicGodsJsonUtil.getString(json, "vfx_profile", "");
+        ResourceLocation vfxProfile = vfxRaw.isBlank() ? null : ResourceLocation.tryParse(vfxRaw);
+        if (!vfxRaw.isBlank() && (vfxProfile == null || vfxRaw.length() > 256)) {
+            throw new JsonParseException("Invalid key 'vfx_profile': expected a resource id of at most 256 characters");
+        }
 
         return Optional.of(new GodDefinition(
                 schema,
@@ -97,21 +103,28 @@ public record GodDefinition(
                 boss,
                 structure,
                 localization != null ? localization.deepCopy() : new JsonObject(),
-                weaponAbility
+                weaponAbility,
+                vfxProfile
         ));
     }
 
     /**
      * The GeckoLib geometry file for this god's boss rig, in the god's own namespace.
-     * Gods that name no {@code boss.rig} land on the shared {@code god_boss} rig.
+     * Gods that name no {@code boss.rig} land on the shared {@code god_boss} rig,
+     * which ships in this mod's namespace, so a datapack god without a resource
+     * pack resolves a rig that exists rather than one the client must fall back from.
      */
     public ResourceLocation modelResource() {
-        return new ResourceLocation(id.getNamespace(), "geo/" + boss.rig() + ".geo.json");
+        return new ResourceLocation(rigNamespace(), "geo/" + boss.rig() + ".geo.json");
     }
 
     /** The GeckoLib animation file paired with {@link #modelResource()}. */
     public ResourceLocation animationResource() {
-        return new ResourceLocation(id.getNamespace(), "animations/" + boss.rig() + ".animation.json");
+        return new ResourceLocation(rigNamespace(), "animations/" + boss.rig() + ".animation.json");
+    }
+
+    private String rigNamespace() {
+        return BossDefinition.DEFAULT_RIG.equals(boss.rig()) ? "runic_gods" : id.getNamespace();
     }
 
     // --- Existing sub-records (unchanged) ---
@@ -153,14 +166,28 @@ public record GodDefinition(
         }
     }
 
-    public record FavorDefinition(Thresholds thresholds, double decayPerDay) {
+    /**
+     * @param cap the most favor a player can hold; validated to be at least the
+     *            ascendant threshold. Absent means {@link #DEFAULT_CAP}, or the
+     *            ascendant threshold when a pack authored a higher one.
+     */
+    public record FavorDefinition(Thresholds thresholds, double decayPerDay, double cap) {
+        public static final double DEFAULT_CAP = 100.0;
+
+        public FavorDefinition(Thresholds thresholds, double decayPerDay) {
+            this(thresholds, decayPerDay, Math.max(DEFAULT_CAP, thresholds.ascendant()));
+        }
+
         public static FavorDefinition fromJson(JsonObject json) {
             if (json == null) {
                 return new FavorDefinition(new Thresholds(10, 35, 70, 95), 2.0);
             }
             JsonObject thresholdsObj = RunicGodsJsonUtil.getObject(json, "thresholds");
+            Thresholds thresholds = Thresholds.fromJson(thresholdsObj);
             double decay = RunicGodsJsonUtil.getDouble(json, "decay_per_day", 2.0);
-            return new FavorDefinition(Thresholds.fromJson(thresholdsObj), decay);
+            double cap = RunicGodsJsonUtil.getDouble(json, "cap",
+                    Math.max(DEFAULT_CAP, thresholds.ascendant()));
+            return new FavorDefinition(thresholds, decay, cap);
         }
     }
 
@@ -189,19 +216,34 @@ public record GodDefinition(
         }
     }
 
-    public record PrayerDefinition(int minSeconds, int cooldownSeconds) {
+    /** @param favor favor granted by one completed prayer (schema 3; 1.0 before) */
+    public record PrayerDefinition(int minSeconds, int cooldownSeconds, float favor) {
+        public PrayerDefinition(int minSeconds, int cooldownSeconds) {
+            this(minSeconds, cooldownSeconds, 1.0f);
+        }
+
         public static PrayerDefinition fromJson(JsonObject json) {
             if (json == null) {
                 return new PrayerDefinition(10, 300);
             }
             return new PrayerDefinition(
                     RunicGodsJsonUtil.getInt(json, "min_seconds", 10),
-                    RunicGodsJsonUtil.getInt(json, "cooldown_seconds", 300)
+                    RunicGodsJsonUtil.getInt(json, "cooldown_seconds", 300),
+                    (float) RunicGodsJsonUtil.getDouble(json, "favor", 1.0)
             );
         }
     }
 
-    public record OfferingDefinition(int graceHours, boolean diminishingReturns, String validator) {
+    /**
+     * @param graceHours       Classic: real hours an offering keeps blessings active
+     * @param adventurerGrace  Adventurer: online play time the same, e.g. {@code "8h"}; null for the default
+     */
+    public record OfferingDefinition(int graceHours, boolean diminishingReturns, String validator,
+                                     @Nullable JsonElement adventurerGrace) {
+        public OfferingDefinition(int graceHours, boolean diminishingReturns, String validator) {
+            this(graceHours, diminishingReturns, validator, null);
+        }
+
         public static OfferingDefinition fromJson(JsonObject json) {
             if (json == null) {
                 return new OfferingDefinition(72, true, "");
@@ -209,7 +251,8 @@ public record GodDefinition(
             return new OfferingDefinition(
                     Math.max(0, RunicGodsJsonUtil.getInt(json, "grace_hours", 72)),
                     json.has("diminishing_returns") && json.get("diminishing_returns").getAsBoolean(),
-                    RunicGodsJsonUtil.getString(json, "validator", "")
+                    RunicGodsJsonUtil.getString(json, "validator", ""),
+                    json.has("adventurer_grace") ? json.get("adventurer_grace").deepCopy() : null
             );
         }
     }
@@ -421,19 +464,11 @@ public record GodDefinition(
         // --- Phase config helpers for per-god combat tuning ---
 
         private int getPhaseInt(String key, int defaultValue) {
-            if (phaseConfig != null && phaseConfig.has(key)) {
-                try { return phaseConfig.get(key).getAsInt(); }
-                catch (Exception e) { return defaultValue; }
-            }
-            return defaultValue;
+            return (int) CombatParameters.read(phaseConfig, key, defaultValue);
         }
 
         private double getPhaseDouble(String key, double defaultValue) {
-            if (phaseConfig != null && phaseConfig.has(key)) {
-                try { return phaseConfig.get(key).getAsDouble(); }
-                catch (Exception e) { return defaultValue; }
-            }
-            return defaultValue;
+            return CombatParameters.read(phaseConfig, key, defaultValue);
         }
 
         private String getPhaseString(String key, String defaultValue) {
@@ -484,20 +519,12 @@ public record GodDefinition(
 
         /** An integer from the boss's {@code encounter} block, or the rule's own default. */
         public int getEncounterInt(String key, int defaultValue) {
-            if (encounterConfig != null && encounterConfig.has(key)) {
-                try { return encounterConfig.get(key).getAsInt(); }
-                catch (Exception e) { return defaultValue; }
-            }
-            return defaultValue;
+            return (int) CombatParameters.read(encounterConfig, key, defaultValue);
         }
 
         /** A double from the boss's {@code encounter} block, or the rule's own default. */
         public double getEncounterDouble(String key, double defaultValue) {
-            if (encounterConfig != null && encounterConfig.has(key)) {
-                try { return encounterConfig.get(key).getAsDouble(); }
-                catch (Exception e) { return defaultValue; }
-            }
-            return defaultValue;
+            return CombatParameters.read(encounterConfig, key, defaultValue);
         }
 
         /** A string from the boss's {@code encounter} block, or the rule's own default. */

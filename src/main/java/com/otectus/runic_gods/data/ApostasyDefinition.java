@@ -160,8 +160,13 @@ public record ApostasyDefinition(
     public record TrialDefinition(
             PhaseConfig phase1,
             PhaseConfig phase2,
-            PhaseConfig phase3
+            PhaseConfig phase3,
+            @org.jetbrains.annotations.Nullable String finale
     ) {
+        public TrialDefinition(PhaseConfig phase1, PhaseConfig phase2, PhaseConfig phase3) {
+            this(phase1, phase2, phase3, null);
+        }
+
         public static TrialDefinition defaultTrials() {
             return new TrialDefinition(
                     new PhaseConfig(60, "marked_for_wrath", null, 0, false),
@@ -179,10 +184,12 @@ public record ApostasyDefinition(
             JsonObject phase2Obj = RunicGodsJsonUtil.getObject(json, "phase_2");
             JsonObject phase3Obj = RunicGodsJsonUtil.getObject(json, "phase_3");
 
+            String finale = RunicGodsJsonUtil.getString(json, "finale", "");
             return new TrialDefinition(
                     PhaseConfig.fromJson(phase1Obj, 1),
                     PhaseConfig.fromJson(phase2Obj, 2),
-                    PhaseConfig.fromJson(phase3Obj, 3)
+                    PhaseConfig.fromJson(phase3Obj, 3),
+                    finale.isEmpty() ? null : finale
             );
         }
 

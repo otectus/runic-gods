@@ -45,30 +45,48 @@ public class GodLocatorItem extends Item {
         }
 
         ServerPlayer serverPlayer = (ServerPlayer) player;
+        // Sneak-use in the air: a ritual's return or a pact's early end, when one is waiting.
+        if (serverPlayer.isShiftKeyDown()
+                && com.otectus.runic_gods.monument.ritual.RitualRecall.tryUse(serverPlayer)) {
+            return InteractionResultHolder.consume(stack);
+        }
         GodWorldState state = GodWorldState.get(serverPlayer.getServer());
         String dimKey = level.dimension().location().toString();
         BlockPos playerPos = serverPlayer.blockPosition();
-
-        // Resolve god display name
         String godName = resolveGodName();
 
-        Optional<TowerAssignment> recordOpt = state.findTowerForGod(this.godId, dimKey);
-
-        if (recordOpt.isPresent()) {
-            TowerAssignment record = recordOpt.get();
-            double distance = Math.sqrt(record.center().distSqr(playerPos));
-            String direction = getCardinalDirection(
-                    record.center().getX() - playerPos.getX(),
-                    record.center().getZ() - playerPos.getZ()
-            );
-
-            serverPlayer.sendSystemMessage(
-                    Component.translatable("runic_gods.locator.found", godName, (int) distance, direction)
-                            .withStyle(ChatFormatting.GOLD));
+        // The locator reads the world's arena records. It never searches for, or
+        // claims to have found, a structure nobody has reached yet.
+        Optional<TowerAssignment> nearest = state.nearestArena(this.godId, dimKey, playerPos);
+        if (nearest.isPresent()) {
+            TowerAssignment record = nearest.get();
+            BlockPos at = record.center();
+            int distance = (int) Math.sqrt(at.distSqr(playerPos));
+            Component direction = direction(at.getX() - playerPos.getX(), at.getZ() - playerPos.getZ());
+            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.found", godName, distance,
+                    direction, at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.GOLD));
+            long now = level.getGameTime();
+            Component status;
+            if (record.bossAlive()) {
+                status = Component.translatable("runic_gods.locator.status.present");
+            } else if (record.awaitingPlayerSpawn()) {
+                status = Component.translatable("runic_gods.locator.status.waiting");
+            } else {
+                status = Component.translatable("runic_gods.locator.status.cooldown",
+                        com.otectus.runic_gods.worship.FaithClock.describeTicks(record.respawnDueTime() - now));
+            }
+            serverPlayer.sendSystemMessage(status.copy().withStyle(ChatFormatting.GRAY));
+        } else if (!state.arenasFor(this.godId).isEmpty()) {
+            TowerAssignment elsewhere = state.arenasFor(this.godId).get(0);
+            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.other_dimension", godName,
+                    elsewhere.dimension()).withStyle(ChatFormatting.GRAY));
+        } else if (com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.status()
+                == com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.AdapterStatus.ACTIVE) {
+            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.undiscovered", godName, godName)
+                    .withStyle(ChatFormatting.GRAY));
         } else {
-            serverPlayer.sendSystemMessage(
-                    Component.translatable("runic_gods.locator.none_found_god", godName)
-                            .withStyle(ChatFormatting.GRAY));
+            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.no_provider", godName, godName)
+                    .withStyle(ChatFormatting.GRAY));
         }
 
         player.getCooldowns().addCooldown(this, RunicGodsConfig.COMMON.locatorCooldownTicks.get());
@@ -84,17 +102,11 @@ public class GodLocatorItem extends Item {
         return god != null ? god.displayName() : this.godId;
     }
 
-    private static String getCardinalDirection(int dx, int dz) {
-        double angle = Math.toDegrees(Math.atan2(-dx, dz));
-        if (angle < 0) angle += 360;
-        if (angle >= 337.5 || angle < 22.5) return "South";
-        if (angle < 67.5) return "Southwest";
-        if (angle < 112.5) return "West";
-        if (angle < 157.5) return "Northwest";
-        if (angle < 202.5) return "North";
-        if (angle < 247.5) return "Northeast";
-        if (angle < 292.5) return "East";
-        return "Southeast";
+    /** A localized compass direction; +X is east and +Z is south. */
+    private static Component direction(int dx, int dz) {
+        String[] names = {"east", "south_east", "south", "south_west", "west", "north_west", "north", "north_east"};
+        int index = (int) Math.round(Math.atan2(dz, dx) / (Math.PI / 4.0)) & 7;
+        return Component.translatable("runic_gods.direction." + names[index]);
     }
 
     @Override
@@ -106,8 +118,8 @@ public class GodLocatorItem extends Item {
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         // Functional hint
         String godName = resolveGodName();
-        tooltip.add(Component.translatable("runic_gods.locator.tooltip.god", godName)
-                .withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("runic_gods.locator.tooltip.god", godName, godName)
+                .withStyle(ChatFormatting.GRAY));
     }
 
     @Override

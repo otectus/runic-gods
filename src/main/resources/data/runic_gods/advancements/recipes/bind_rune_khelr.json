@@ -1,0 +1,22 @@
+{
+  "parent": "runic_gods:root",
+  "criteria": {
+    "locator": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "runic_gods:war_horn_shard"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "runic_gods:bind_rune_khelr"
+    ]
+  }
+}

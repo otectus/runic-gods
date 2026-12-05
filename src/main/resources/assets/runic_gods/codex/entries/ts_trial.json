@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:troubleshooting",
+  "sort": 110,
+  "icon": "minecraft:clock",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.ts_trial.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:the_trial",
+    "runic_gods:release_and_recovery"
+  ]
+}

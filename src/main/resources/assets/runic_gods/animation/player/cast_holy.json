@@ -7,40 +7,46 @@
       "bones": {
         "body": {
           "rotation": {
-            "0.0": [0, 0, 0],
-            "0.3": [-5, 0, 0],
-            "0.6": [5, 0, 0],
-            "1.0": [0, 0, 0]
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "0.3": {"vector": [-5, 0, 0], "easing": "linear"},
+            "0.6": {"vector": [5, 0, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
           }
         },
         "head": {
           "rotation": {
-            "0.0": [0, 0, 0],
-            "0.3": [-10, 0, 0],
-            "1.0": [0, 0, 0]
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "0.3": {"vector": [-10, 0, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
           }
         },
         "rightArm": {
           "rotation": {
-            "0.0": [0, 0, 0],
-            "0.2": [-55, -15, 0],
-            "0.5": [-120, -40, 0],
-            "1.0": [0, 0, 0]
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "0.2": {"vector": [-55, -15, 0], "easing": "linear"},
+            "0.5": {"vector": [-120, -40, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
           }
         },
         "leftArm": {
           "rotation": {
-            "0.0": [0, 0, 0],
-            "0.2": [-55, 15, 0],
-            "0.5": [-120, 40, 0],
-            "1.0": [0, 0, 0]
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "0.2": {"vector": [-55, 15, 0], "easing": "linear"},
+            "0.5": {"vector": [-120, 40, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
           }
         },
         "rightLeg": {
-          "rotation": { "0.0": [0, 0, 0], "1.0": [0, 0, 0] }
+          "rotation": {
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
+          }
         },
         "leftLeg": {
-          "rotation": { "0.0": [0, 0, 0], "1.0": [0, 0, 0] }
+          "rotation": {
+            "0.0": {"vector": [0, 0, 0], "easing": "linear"},
+            "1.0": {"vector": [0, 0, 0], "easing": "linear"}
+          }
         }
       }
     }

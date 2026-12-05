@@ -3,7 +3,6 @@ package com.otectus.runic_gods.boss.ai;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.encounter.GoalKind;
 import com.otectus.runic_gods.data.GodDefinition;
-import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -32,8 +31,7 @@ public class ReturnToArenaGoal extends Goal {
         if (boss.getServer() == null) return false;
         if (boss.getGodId().isEmpty()) return false;
 
-        GodWorldState state = GodWorldState.get(boss.getServer());
-        Optional<TowerAssignment> recordOpt = state.getTower(boss.getGodId());
+        Optional<TowerAssignment> recordOpt = boss.arena();
         if (recordOpt.isEmpty()) return false;
 
         arenaCenter = recordOpt.get().center();

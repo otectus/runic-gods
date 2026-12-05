@@ -1,9 +1,25 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "mana_expenditure_or_scrolls",
-  "type": "action_rule",
+  "type": "item_rule",
   "rules": {
-    "requires_mana_spend": true,
-    "allow_items": ["#runic_gods:offerings/rare"]
+    "accept_tags": [
+      "runic_gods:offerings/rare"
+    ],
+    "accept_items": [
+      "minecraft:lapis_lazuli",
+      "minecraft:lapis_block",
+      "minecraft:amethyst_shard",
+      "minecraft:book",
+      "minecraft:enchanted_book"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 0.6,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

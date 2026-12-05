@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:copper_ingot",
+    "minecraft:copper_block",
+    "minecraft:lightning_rod"
+  ]
+}

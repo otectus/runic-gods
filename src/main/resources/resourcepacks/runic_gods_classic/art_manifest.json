@@ -1,0 +1,22 @@
+{
+  "generator": "tools/gen_dev_art.py (art in tools/finished_art.py)",
+  "provenance": "Finished procedural pixel art authored at 16x16 for this optional pack; not a downscale. The 64x64 originals in the mod's own textures are unchanged and remain the default.",
+  "files": {
+    "assets/runic_gods/textures/block/construct_anchor.png": "6be7fee015e0244213894a6e612153c67ad0caa6",
+    "assets/runic_gods/textures/block/healing_bloom.png": "18a938f5854045e65156c6d3096f2847fc5d29e7",
+    "assets/runic_gods/textures/block/lifewood_roots.png": "914944458a2ecc2c652df5b878e697f0325e33ed",
+    "assets/runic_gods/textures/block/monument.png": "d8ee27a1b69e066bc2b50b2d3c04dd681277748c",
+    "assets/runic_gods/textures/block/monument_front_aurex.png": "4f697e325caa5b698c5e8d2ddd6f91a3df917cc8",
+    "assets/runic_gods/textures/block/monument_front_chronyx.png": "2313087ea248692fe9467d417d5ff8c295d9cd98",
+    "assets/runic_gods/textures/block/monument_front_khelr.png": "7df6fa6ea7956bdcdee37a076b06e4e6325f6c49",
+    "assets/runic_gods/textures/block/monument_front_meridian.png": "608f042b8e0d8960c914ef8681cfae53aa8df44b",
+    "assets/runic_gods/textures/block/monument_front_mortyss.png": "f3ca4d6fbeaa4d6ad30ac1d5885b0ef846182bd8",
+    "assets/runic_gods/textures/block/monument_front_none.png": "8144fae2a24ce893929a96f0cfa5f857fe0bc266",
+    "assets/runic_gods/textures/block/monument_front_nyxara.png": "9ce668a4f5b1c5998f983eef1bff5dfce9b4906a",
+    "assets/runic_gods/textures/block/monument_front_other.png": "563a9a3b45d8e06451b4c705ed6c2820cad03b7d",
+    "assets/runic_gods/textures/block/monument_front_umbriel.png": "40398644a49631c4ceb1de7aec0475020a302bfd",
+    "assets/runic_gods/textures/block/monument_front_viren.png": "2ca1b70c8919ef782e829e84f887ed81071870af",
+    "assets/runic_gods/textures/block/ruined_idol.png": "9b6f4a941d63c82466b98f8f98881a6bd8102703",
+    "assets/runic_gods/textures/block/soul_candle.png": "d0e76eb30dfb9ad3c47f24556cc07feca1ed881b"
+  }
+}

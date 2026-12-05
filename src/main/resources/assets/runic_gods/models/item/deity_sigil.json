@@ -1,6 +1,62 @@
 {
-  "parent": "item/generated",
+  "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "runic_gods:item/deity_sigil"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "runic_gods:patron": 0.1
+      },
+      "model": "runic_gods:item/deity_sigil_patron_aurex"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.2
+      },
+      "model": "runic_gods:item/deity_sigil_patron_chronyx"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.3
+      },
+      "model": "runic_gods:item/deity_sigil_patron_khelr"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.4
+      },
+      "model": "runic_gods:item/deity_sigil_patron_meridian"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.5
+      },
+      "model": "runic_gods:item/deity_sigil_patron_mortyss"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.6
+      },
+      "model": "runic_gods:item/deity_sigil_patron_nyxara"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.7
+      },
+      "model": "runic_gods:item/deity_sigil_patron_umbriel"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.8
+      },
+      "model": "runic_gods:item/deity_sigil_patron_viren"
+    },
+    {
+      "predicate": {
+        "runic_gods:patron": 0.9
+      },
+      "model": "runic_gods:item/deity_sigil_patron_other"
+    }
+  ]
 }

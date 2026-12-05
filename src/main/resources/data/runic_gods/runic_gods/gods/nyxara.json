@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "nyxara",
   "display_name": "Nyxara",
   "gender": "female",
@@ -11,8 +11,8 @@
   "philosophy": "Power is curiosity made dangerous.",
   "divine_domain": "arcana",
   "rivals": {
-    "primary": "meridian",
-    "secondary": "mortyss"
+    "primary": "runic_gods:meridian",
+    "secondary": "runic_gods:mortyss"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.5
   },
   "worship": {
     "prayer": {
       "min_seconds": 10,
-      "cooldown_seconds": 280
+      "cooldown_seconds": 280,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 48,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "mana_expenditure_or_scrolls"
+      "validator": "runic_gods:mana_expenditure_or_scrolls"
     }
   },
   "blessings": {
@@ -48,25 +51,30 @@
       "effects": [
         {
           "type": "cooldown_reduction",
-          "percent": 0.05
+          "multiplier": 0.95
         },
         {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.attack_speed",
           "amount": 0.05,
           "operation": "addition"
+        },
+        {
+          "type": "experience_bonus",
+          "fraction": 0.1
         }
       ],
       "monument_ability": {
         "type": "arcane_study",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
       "effects": [
         {
           "type": "cooldown_reduction",
-          "percent": 0.1
+          "multiplier": 0.9
         },
         {
           "type": "attribute_modifier",
@@ -79,18 +87,23 @@
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
           "ambient": true
+        },
+        {
+          "type": "experience_bonus",
+          "fraction": 0.1
         }
       ],
       "monument_ability": {
         "type": "glyph_whisper",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
       "effects": [
         {
           "type": "cooldown_reduction",
-          "percent": 0.2
+          "multiplier": 0.8
         },
         {
           "type": "attribute_modifier",
@@ -103,18 +116,23 @@
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
           "ambient": true
+        },
+        {
+          "type": "experience_bonus",
+          "fraction": 0.2
         }
       ],
       "monument_ability": {
         "type": "ritual_rewrite",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
       "effects": [
         {
           "type": "cooldown_reduction",
-          "percent": 0.3
+          "multiplier": 0.7
         },
         {
           "type": "attribute_modifier",
@@ -127,11 +145,22 @@
           "attribute": "minecraft:generic.attack_damage",
           "amount": 3.0,
           "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:night_vision",
+          "amplifier": 0,
+          "ambient": true
+        },
+        {
+          "type": "experience_bonus",
+          "fraction": 0.2
         }
       ],
       "monument_ability": {
         "type": "open_the_veil",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -185,6 +214,7 @@
       "durability_penalty": 0.12
     },
     "trials": {
+      "finale": "sequence",
       "phase_1": {
         "duration_seconds": 50
       },
@@ -201,7 +231,9 @@
   },
   "boss": {
     "rig": "nyxara",
-    "accessories": ["cloak"],
+    "accessories": [
+      "cloak"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -249,7 +281,7 @@
         "fallback_ability": "runic_gods:arcana/displace"
       },
       {
-        "spell_id": "irons_spellbooks:arcane_blast",
+        "spell_id": "irons_spellbooks:magic_arrow",
         "min_level": 10,
         "max_level": 10,
         "weight": 18,
@@ -265,7 +297,7 @@
         "fallback_ability": "runic_gods:arcana/magic_bolt"
       },
       {
-        "spell_id": "irons_spellbooks:frost_storm",
+        "spell_id": "irons_spellbooks:blizzard",
         "min_level": 10,
         "max_level": 10,
         "weight": 12,
@@ -328,6 +360,18 @@
       "rift_telegraph_ticks": 20,
       "rift_slash_mult": 0.9,
       "phase2_double_cast": true
+    }
+  },
+  "weapon_ability": {
+    "type": "projectile_barrage",
+    "name": "Eldritch Barrage",
+    "description": "Five timed bolts at the nearest hostile within 12 blocks you can see, half a second apart.",
+    "cooldown_ticks": 280,
+    "parameters": {
+      "target_range": 12,
+      "hit_count": 5,
+      "damage_per_hit": 5,
+      "requires_hostile": true
     }
   },
   "localization": {

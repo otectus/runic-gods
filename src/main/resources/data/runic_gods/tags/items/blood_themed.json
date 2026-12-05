@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:redstone_block",
+    "minecraft:rotten_flesh",
+    "minecraft:beef",
+    "minecraft:mutton"
+  ]
+}

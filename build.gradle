@@ -1,8 +1,20 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+    }
+    dependencies {
+        classpath 'org.spongepowered:mixingradle:0.7.38'
+    }
+}
+
 plugins {
-    id 'net.minecraftforge.gradle' version '6.0.+'
+    id 'net.minecraftforge.gradle' version '6.0.54'
     id 'eclipse'
     id 'maven-publish'
 }
+
+apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = mod_group
@@ -20,6 +32,12 @@ minecraft {
     copyIdeResources = true
 
     runs {
+        configureEach {
+            // Lodestone ships production SRG refmaps. ForgeGradle's named dev
+            // runtime needs the supported Mixin reference-map remapper.
+            property 'mixin.env.remapRefMap', 'true'
+            property 'mixin.env.refMapRemappingFile', file("${buildDir}/createSrgToMcp/output.srg").absolutePath
+        }
         client {
             workingDirectory project.file('run')
             property 'forge.logging.console.level', 'debug'
@@ -43,7 +61,14 @@ minecraft {
             }
         }
         gameTestServer {
-            workingDirectory project.file('run')
+            // The Battletowers lane gets its own world: BABT's registry ids and towers must not
+            // end up in the shared run/world the default lane reuses.
+            workingDirectory project.file(project.hasProperty('withBattletowers') ? 'run/babt' : 'run')
+            // Reproduce the original 200-sample encounter workload for paired profiling.
+            property 'runic_gods.profile_short', project.hasProperty('profileShort').toString()
+            if (project.hasProperty('profileJfr')) {
+                jvmArg "-XX:StartFlightRecording=filename=${file('build/encounter-profile.jfr').absolutePath},settings=profile,dumponexit=true"
+            }
             property 'forge.logging.console.level', 'debug'
             property 'forge.enabledGameTestNamespaces', mod_id
             property 'forge.enableGameTest', 'true'
@@ -68,6 +93,11 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+mixin {
+    add sourceSets.main, 'runic_gods.refmap.json'
+    config 'runic_gods.mixins.json'
+}
+
 repositories {
     mavenCentral()
     maven { url = "https://maven.blamejared.com" }  // JEI
@@ -84,6 +114,7 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 
     // Test dependencies
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
@@ -92,17 +123,36 @@ dependencies {
     // Must match the version in the modpack (4.8.3) to avoid runtime rendering issues
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
 
+    // Official Forge 1.20.1 release: https://www.curseforge.com/minecraft/mc-mods/lodestone/files/6213794
+    // Pin the file as upstream published two different jars with the same version string.
+    implementation fg.deobf("curse.maven:lodestone-616457:${lodestone_file_id}")
+    implementation fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+
     // playerAnimator - Player body animations (optional at runtime)
-    implementation fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    compileOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    if (!project.hasProperty('withoutPlayerAnimator')) {
+        runtimeOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    }
+
+    // Compiled against the verified 1.20.1 APIs of the two client integrations; neither is needed at
+    // runtime. Their plugin classes are found only by Jade's and JEI's own annotation scans, so an
+    // install without them never loads a line of this code.
+    // runGameTestServer -PwithBattletowers: BrassAmber Battletowers 3.0.0-beta3.2.1 (the Runecraft RPG
+    // build) on the runtime classpath, so BabtTowerTests drive a real tower obelisk and golem chest.
+    if (project.hasProperty('withBattletowers')) {
+        runtimeOnly fg.deobf("curse.maven:ba-bt-542294:7453586")
+    }
+
+    compileOnly fg.deobf("curse.maven:jade-324717:6271651")
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.20.0.135")
+    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:15.20.0.135")
 
     // Optional mod integrations (compileOnly = doesn't require at runtime)
     // Temporarily commented out - repos returning 404. These are compileOnly
     // and all compat code uses ModList.isLoaded() guards with vanilla fallbacks.
     // Uncomment when repos are reachable or replace with local jar references.
     //
-    // compileOnly fg.deobf("curse.maven:jade-324717:5072729")
     // compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.7+1.20.1")
-    // compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge:15.2.0.27")
     // compileOnly fg.deobf("io.redspace.ironsspellbooks:irons_spellbooks-forge-1.20.1:3.1.5")
     // compileOnly fg.deobf("curse.maven:simplyswords-659887:5245370")
 }
@@ -115,7 +165,11 @@ tasks.named('processResources', ProcessResources).configure {
         mod_group: mod_group,
         minecraft_version: minecraft_version,
         forge_version: forge_version,
-        geckolib_version: geckolib_version
+        geckolib_version: geckolib_version,
+        lodestone_version: lodestone_version,
+        curios_version: curios_version,
+        battletowers_mod_id: battletowers_mod_id,
+        battletowers_version_range: battletowers_version_range
     ]
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
@@ -127,6 +181,15 @@ test {
     useJUnitPlatform()
 }
 
+tasks.named('jar', Jar).configure {
+    manifest.attributes('MixinConfigs': 'runic_gods.mixins.json')
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// Generate dev refmap mappings before every Forge launch, including clean CI.
+tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer', 'runData'] }.configureEach {
+    dependsOn 'createSrgToMcp'
 }

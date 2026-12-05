@@ -1,143 +1,96 @@
 package com.otectus.runic_gods.favor;
 
-import com.otectus.runic_gods.capability.BlessingState;
-import com.otectus.runic_gods.capability.CapabilityHandler;
+import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.DivineTier;
-import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
-import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
+import com.otectus.runic_gods.util.RunicIds;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.Optional;
+/**
+ * Favor arithmetic and nothing else.
+ *
+ * Every method here is a pure calculation over values the caller supplies.
+ * The one path allowed to write the result of these calculations back to a
+ * player is {@code worship.WorshipService}; a second mutating path is exactly
+ * how the decay-reset exploit arose.
+ */
+public final class FavorCalculator {
+    private static final double MS_PER_DAY = 86_400_000.0;
 
-public class FavorCalculator {
-    private static final long MS_PER_DAY = 86_400_000L;
-    private static final long PRAYER_WINDOW_MS = 3_600_000L; // 1 hour
+    private FavorCalculator() {
+    }
 
-    public static float computeCurrentFavor(PlayerDivinityData data) {
-        if (data.getChosenGodId() == null) {
-            return 0f;
+    /** Favor after {@code elapsedMs} of decay at the god's authored rate. */
+    public static float decayedFavor(float favor, GodDefinition god, long elapsedMs) {
+        if (god == null || elapsedMs <= 0L) {
+            return favor;
         }
+        double decayed = god.favor().decayPerDay() * (elapsedMs / MS_PER_DAY);
+        return clamp((float) (favor - decayed), god);
+    }
 
-        GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
-        if (god == null) {
+    /**
+     * The favor a player would hold right now if settlement ran this instant.
+     * A read-only projection - it does not advance the settlement marker.
+     */
+    public static float projectFavor(PlayerDivinityData data, @Nullable GodDefinition god, long nowMs) {
+        if (god == null || data.getChosenGodId() == null) {
             return data.getFavor();
         }
-
-        double decayPerDay = god.favor().decayPerDay();
-        long now = System.currentTimeMillis();
-
-        long effectiveLastUpdate = data.getLastFavorUpdateMs();
-        if (effectiveLastUpdate <= 0) {
-            effectiveLastUpdate = now;
-        }
-
-        // Decay pauses during prayer window if configured
-        if (RunicGodsConfig.COMMON.favorDecayPausedWhilePraying.get()) {
-            if (data.getLastPrayerEpochMs() > 0 && (now - data.getLastPrayerEpochMs()) < PRAYER_WINDOW_MS) {
-                // Recent prayer - reduce effective elapsed time
-                effectiveLastUpdate = Math.max(effectiveLastUpdate, data.getLastPrayerEpochMs());
-            }
-        }
-
-        long elapsedMs = now - effectiveLastUpdate;
-        if (elapsedMs <= 0) {
-            return data.getFavor();
-        }
-
-        double elapsedDays = (double) elapsedMs / MS_PER_DAY;
-        double decayed = decayPerDay * elapsedDays;
-
-        return Math.max(0f, data.getFavor() - (float) decayed);
+        return decayedFavor(data.getFavor(), god, Math.max(0L, nowMs - data.getLastSettledEpochMs()));
     }
 
-    public static void updateOnLogin(ServerPlayer player) {
-        Optional<PlayerDivinityData> dataOpt = PlayerDivinityCapability.get(player);
-        if (dataOpt.isEmpty()) {
-            return;
+    /**
+     * Favor clamped into the definition's own range, {@code 0..favor.cap}. The
+     * cap (100 by default, never below the ascendant threshold) leaves a little
+     * headroom above the top tier without banking favor indefinitely against
+     * future decay.
+     */
+    public static float clamp(float favor, @Nullable GodDefinition god) {
+        if (!Float.isFinite(favor)) {
+            return 0.0f;
         }
-
-        PlayerDivinityData data = dataOpt.get();
-        if (data.getBlessingState() == BlessingState.UNBOUND) {
-            return;
-        }
-
-        // Update favor with decay
-        float newFavor = computeCurrentFavor(data);
-        data.setFavor(newFavor);
-        data.setLastFavorUpdateMs(System.currentTimeMillis());
-
-        // Update tier
-        GodDefinition god = getGod(data);
-        if (god != null) {
-            DivineTier newTier = DivineTier.computeFromFavor(newFavor, god);
-            data.setCurrentTier(newTier);
-        }
-
-        // Check blessing state (offering lapse)
-        updateBlessingState(data);
-
-        // Sync to client
-        CapabilityHandler.syncToClient(player);
+        float bounded = Math.max(0.0f, favor);
+        float max = maxFavor(god);
+        return Math.min(bounded, max);
     }
 
-    public static void updateBlessingState(PlayerDivinityData data) {
-        if (data.getBlessingState() == BlessingState.UNBOUND ||
-            data.getBlessingState() == BlessingState.UNBOUND_COOLDOWN) {
-            return;
-        }
-
-        GodDefinition god = getGod(data);
+    public static float maxFavor(@Nullable GodDefinition god) {
         if (god == null) {
-            data.setBlessingState(BlessingState.MISSING_DEITY);
-            return;
+            return Float.MAX_VALUE;
         }
-
-        long now = System.currentTimeMillis();
-        int graceHours = god.worship().offering().graceHours();
-        long graceMs = graceHours * 3_600_000L;
-        long timeSinceOffering = now - data.getLastOfferingEpochMs();
-
-        if (timeSinceOffering > graceMs) {
-            if (data.getBlessingState() == BlessingState.ACTIVE) {
-                data.setBlessingState(BlessingState.HALTED);
-            }
-        }
+        double cap = god.favor().cap();
+        // A definition with no positive cap declares no ceiling.
+        return cap > 0 && Double.isFinite(cap) ? (float) cap : Float.MAX_VALUE;
     }
 
-    public static DivineTier computeTier(PlayerDivinityData data, float favor) {
-        GodDefinition god = getGod(data);
-        if (god == null) {
-            return DivineTier.NONE;
-        }
-        return DivineTier.computeFromFavor(favor, god);
+    public static DivineTier computeTier(@Nullable GodDefinition god, float favor) {
+        return god == null ? DivineTier.NONE : DivineTier.computeFromFavor(favor, god);
     }
 
+    /** Hours left in the offering grace window, floored at zero. */
+    public static long getHoursUntilHalted(PlayerDivinityData data, @Nullable GodDefinition god, long nowMs) {
+        return Math.max(0L, graceRemainingMs(data, god, nowMs)) / 3_600_000L;
+    }
+
+    /**
+     * Milliseconds left in the offering grace window on the player's own clock;
+     * zero once it has lapsed.
+     */
+    public static long graceRemainingMs(PlayerDivinityData data, @Nullable GodDefinition god, long nowMs) {
+        return com.otectus.runic_gods.worship.FaithClock.graceRemainingMs(data, god, nowMs);
+    }
+
+    /** The definition a player is bound to, or null if unbound or removed. */
+    @Nullable
     public static GodDefinition getGod(PlayerDivinityData data) {
         if (data.getChosenGodId() == null) {
             return null;
         }
-        return RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
-    }
-
-    public static long getHoursUntilHalted(PlayerDivinityData data) {
-        GodDefinition god = getGod(data);
-        if (god == null) {
-            return 0;
-        }
-
-        int graceHours = god.worship().offering().graceHours();
-        long graceMs = graceHours * 3_600_000L;
-        long timeSinceOffering = System.currentTimeMillis() - data.getLastOfferingEpochMs();
-        long remainingMs = graceMs - timeSinceOffering;
-
-        if (remainingMs <= 0) {
-            return 0;
-        }
-
-        return remainingMs / 3_600_000L;
+        return RunicIds.tryResolve(data.getChosenGodId(), RunicGodsMod.MODID)
+                .map(id -> RunicGodsDataManager.getGods().get(id))
+                .orElse(null);
     }
 }

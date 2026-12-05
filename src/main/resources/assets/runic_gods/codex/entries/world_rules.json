@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:reference",
+  "sort": 10,
+  "icon": "minecraft:map",
+  "pages": [
+    {
+      "type": "generated",
+      "source": "world"
+    }
+  ],
+  "see_also": [
+    "runic_gods:profiles",
+    "runic_gods:commands"
+  ]
+}

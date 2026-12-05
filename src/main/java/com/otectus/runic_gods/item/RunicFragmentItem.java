@@ -45,7 +45,7 @@ public class RunicFragmentItem extends Item {
                         .withStyle(ChatFormatting.GOLD));
                 if (!god.divineDomain().isEmpty()) {
                     tooltip.add(Component.translatable("runic_gods.fragment.domain", god.divineDomain())
-                            .withStyle(ChatFormatting.DARK_PURPLE));
+                            .withStyle(ChatFormatting.GRAY));
                 }
             }
         }

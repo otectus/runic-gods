@@ -1,0 +1,26 @@
+{
+  "parent": "runic_gods:departed",
+  "display": {
+    "icon": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "title": {
+      "translate": "advancements.runic_gods.atoned.title"
+    },
+    "description": {
+      "translate": "advancements.runic_gods.atoned.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "milestone": {
+      "trigger": "runic_gods:milestone",
+      "conditions": {
+        "milestone": "atoned"
+      }
+    }
+  }
+}

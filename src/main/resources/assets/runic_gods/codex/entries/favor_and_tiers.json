@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:worship",
+  "sort": 10,
+  "icon": "minecraft:experience_bottle",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.favor_and_tiers.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.favor_and_tiers.2.title",
+      "text": "runic_gods.codex.entry.favor_and_tiers.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:grace_and_decay",
+    "runic_gods:how_blessings_work",
+    "runic_gods:feat_and_mastery"
+  ]
+}

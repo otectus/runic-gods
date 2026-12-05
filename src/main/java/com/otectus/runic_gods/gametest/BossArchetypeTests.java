@@ -95,7 +95,7 @@ public class BossArchetypeTests {
             timeoutTicks = 600, batch = BATCH)
     public static void virenFiresArrow(GameTestHelper helper) {
         GodBossEntity viren = GameTestSupport.spawnBoss(helper, "runic_gods:viren", SPAWN);
-        Player target = helper.makeMockPlayer();
+        Player target = helper.makeMockSurvivalPlayer();
 
         helper.runAfterDelay(2, () -> {
             // Park the spell pool so the bow goal, not SpellcastingGoal, owns the movement flag

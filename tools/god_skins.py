@@ -1052,7 +1052,9 @@ def _paint(god, want_glow):
              "crown", "horns", "wings", "cloak", "tail", "orb_right", "orb_left"]
     by_bone = {}
     for c in cubes:
-        by_bone.setdefault(c["bone"], []).append(c)
+        # Independent runtime hinges still share the original wing UV artwork and paint order.
+        paint_bone = "wings" if c["bone"] in ("wing_left", "wing_right") else c["bone"]
+        by_bone.setdefault(paint_bone, []).append(c)
     for bone in order + [b for b in by_bone if b not in order]:
         for cube in by_bone.get(bone, []):
             key = (bone, tuple(cube["uv"]), tuple(cube["size"]))
@@ -1101,6 +1103,8 @@ def _view(img, cubes, spec, which, scale):
     out = Image.new("RGBA", (W, H), CLEAR)
     shown = set(["body", "head", "hat", "jacket", "left_arm", "right_arm", "left_leg", "right_leg",
                  "left_sleeve", "right_sleeve", "left_pants", "right_pants", "orb_left", "orb_right"]) | set(spec.get("accessories", []))
+    if "wings" in shown:
+        shown.update(("wing_left", "wing_right"))
     order = sorted([c for c in cubes if c["bone"] in shown],
                    key=lambda c: (c["origin"][2] - c["inflate"]) * (1 if which == "north" else -1), reverse=True)
     for c in order:
@@ -1194,6 +1198,8 @@ def render3d(god, yaw=35.0, pitch=18.0, scale=7, glow_on=True):
     shown = {"body", "head", "hat", "jacket", "left_arm", "right_arm", "left_leg", "right_leg",
              "left_sleeve", "right_sleeve", "left_pants", "right_pants", "orb_left", "orb_right"}
     shown |= set(spec.get("accessories", []))
+    if "wings" in shown:
+        shown.update(("wing_left", "wing_right"))
 
     def to_world(p, bone):
         for b in reversed(_bone_chain(geo_bones, bone)):

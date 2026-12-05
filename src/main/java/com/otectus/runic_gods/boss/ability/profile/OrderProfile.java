@@ -7,7 +7,7 @@ import com.otectus.runic_gods.boss.ability.BossAction;
 import com.otectus.runic_gods.boss.encounter.EncounterContext;
 import com.otectus.runic_gods.boss.encounter.EncounterMemory;
 import com.otectus.runic_gods.data.GodDefinition;
-import com.otectus.runic_gods.particle.DivineGlyphs;
+
 import com.otectus.runic_gods.registry.ModSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -116,7 +116,7 @@ public class OrderProfile implements BossAbilityProfile {
 
         rotateDecree(ctx, level, memory, now);
         drawBoundary(ctx, level, memory, now);
-        judgeTrespassers(ctx, memory, now);
+        if (ctx.boss().tickCount % 5 == 0) judgeTrespassers(ctx, memory, now);
     }
 
     /**
@@ -138,8 +138,15 @@ public class OrderProfile implements BossAbilityProfile {
                     * (1.0 - ProfileSupport.encounterDouble(ctx, "suppression_resist", 0.5)));
         }
 
-        recordStreak(ctx, memory, attacker, category, now);
         return reduced;
+    }
+
+    @Override
+    public void onDamageTaken(EncounterContext ctx, DamageSource source, float amount) {
+        if (amount > 0 && source.getEntity() instanceof Player attacker) {
+            recordStreak(ctx, ctx.boss().getEncounterController().memory(), attacker,
+                    classify(source), ctx.boss().level().getGameTime());
+        }
     }
 
     /**
@@ -187,7 +194,7 @@ public class OrderProfile implements BossAbilityProfile {
         attacker.displayClientMessage(Component.translatable(
                 "message.runic_gods.meridian.suppressed",
                 Component.translatable(category.nameKey())), true);
-        ctx.boss().playAction("meridian_decree");
+        if (!ctx.boss().getEncounterController().hasCommittedAction()) ctx.boss().playAction("meridian_decree");
         ctx.boss().playSound(ModSounds.telegraph(godId(ctx)), 1.0F, 0.8F);
     }
 
@@ -206,7 +213,7 @@ public class OrderProfile implements BossAbilityProfile {
         // The cycle is fixed so a party can learn which quarter falls next
         memory.putInt(ILLEGAL_QUADRANT, (memory.getInt(ILLEGAL_QUADRANT) + 1) % 4);
 
-        ctx.boss().playAction("meridian_decree");
+        if (!ctx.boss().getEncounterController().hasCommittedAction()) ctx.boss().playAction("meridian_decree");
         level.playSound(null, ctx.boss().blockPosition(), ModSounds.telegraph(godId(ctx)),
                 SoundSource.HOSTILE, 1.0F, 1.0F);
     }
@@ -221,10 +228,14 @@ public class OrderProfile implements BossAbilityProfile {
         for (int quadrant : illegalQuadrants(ctx, memory)) {
             int signX = quadrant == 0 || quadrant == 1 ? 1 : -1;
             int signZ = quadrant == 0 || quadrant == 3 ? 1 : -1;
-            for (double along = 1.0; along <= BOUNDARY_LENGTH; along += BOUNDARY_STEP) {
-                DivineGlyphs.spawn(level, center.add(signX * along, 0.3, 0.0), godId(ctx), 1, 0.05);
-                DivineGlyphs.spawn(level, center.add(0.0, 0.3, signZ * along), godId(ctx), 1, 0.05);
-            }
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.LINE,
+                    "decree_boundary", center, center.add(signX * BOUNDARY_LENGTH, 0, 0), 0.15,
+                    Math.max(10, interval + 2), false);
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.LINE,
+                    "decree_boundary", center, center.add(0, 0, signZ * BOUNDARY_LENGTH), 0.15,
+                    Math.max(10, interval + 2), false);
         }
     }
 
@@ -244,11 +255,11 @@ public class OrderProfile implements BossAbilityProfile {
                 continue;
             }
 
-            int standing = memory.addInt(key, 1);
+            int standing = memory.addInt(key, 5);
             if (standing <= grace) continue;
 
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, TRESPASS_WEAKNESS_TICKS, 0));
-            if ((standing - grace) % 20 == 0) {
+            if (Math.floorDiv(standing - grace, 20) > Math.floorDiv(standing - grace - 5, 20)) {
                 player.hurt(ctx.boss().damageSources().magic(), damage);
             }
         }
@@ -296,7 +307,7 @@ public class OrderProfile implements BossAbilityProfile {
         ProfileSupport.spawnZone(ctx, center, ZONE_RADIUS, ZONE_DURATION,
                 new MobEffectInstance(MobEffects.WEAKNESS, ZONE_DURATION, 0),
                 new MobEffectInstance(MobEffects.DIG_SLOWDOWN, ZONE_DURATION, 0));
-        ProfileSupport.ring(level, center, ZONE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 36);
+        ProfileSupport.ring(ctx, center, ZONE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 36);
 
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 0.8F, 1.0F);
@@ -309,7 +320,7 @@ public class OrderProfile implements BossAbilityProfile {
         if (hit != null) {
             hit.hurt(ctx.boss().damageSources().magic(), ProfileSupport.damage(ctx, BOLT_DAMAGE_FRACTION));
             hit.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, BOLT_WEAKNESS_TICKS, 0));
-            ProfileSupport.burst(level, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
+            ProfileSupport.burst(ctx, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),

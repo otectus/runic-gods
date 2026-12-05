@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:binding",
+  "sort": 40,
+  "icon": "runic_gods:monument",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.raising_a_monument.1"
+    },
+    {
+      "type": "spotlight",
+      "item": "runic_gods:monument",
+      "text": "runic_gods.codex.entry.raising_a_monument.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.raising_a_monument.3.title",
+      "text": "runic_gods.codex.entry.raising_a_monument.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:monument_access",
+    "runic_gods:moving_monuments",
+    "runic_gods:prayer"
+  ]
+}

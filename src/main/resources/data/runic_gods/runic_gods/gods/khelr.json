@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "khelr",
   "display_name": "Khelr",
   "gender": "male",
@@ -11,8 +11,8 @@
   "philosophy": "Peace is earned only through strength.",
   "divine_domain": "war",
   "rivals": {
-    "primary": "viren",
-    "secondary": "meridian"
+    "primary": "runic_gods:viren",
+    "secondary": "runic_gods:meridian"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.5
   },
   "worship": {
     "prayer": {
       "min_seconds": 8,
-      "cooldown_seconds": 240
+      "cooldown_seconds": 240,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 48,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "combat_trophies_no_cheese"
+      "validator": "runic_gods:combat_trophies_no_cheese"
     }
   },
   "blessings": {
@@ -61,7 +64,8 @@
       ],
       "monument_ability": {
         "type": "war_vow",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
@@ -86,7 +90,8 @@
       ],
       "monument_ability": {
         "type": "blood_oath",
-        "cooldown": 172800
+        "cooldown": "2d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
@@ -112,7 +117,8 @@
       ],
       "monument_ability": {
         "type": "banner_of_strife",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
@@ -138,7 +144,8 @@
       ],
       "monument_ability": {
         "type": "call_the_trial",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -192,6 +199,7 @@
       "durability_penalty": 0.1
     },
     "trials": {
+      "finale": "duel",
       "phase_1": {
         "duration_seconds": 45
       },
@@ -208,7 +216,10 @@
   },
   "boss": {
     "rig": "khelr",
-    "accessories": ["cloak", "horns"],
+    "accessories": [
+      "cloak",
+      "horns"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -235,7 +246,7 @@
     "skin_texture": "runic_gods:textures/entity/boss_khelr.png",
     "spell_pool": [
       {
-        "spell_id": "irons_spellbooks:blaze_storm",
+        "spell_id": "irons_spellbooks:flaming_barrage",
         "min_level": 10,
         "max_level": 10,
         "weight": 15,
@@ -244,7 +255,7 @@
         "telegraph_ticks": 20
       },
       {
-        "spell_id": "irons_spellbooks:fire_breath",
+        "spell_id": "irons_spellbooks:scorch",
         "min_level": 8,
         "max_level": 8,
         "weight": 18,
@@ -336,6 +347,23 @@
       "shout_knockback": 1.6,
       "phase2_finisher_after_hits": 4,
       "phase2_finisher_recovery_ticks": 36
+    }
+  },
+  "weapon_ability": {
+    "type": "dash",
+    "name": "Inferno Charge",
+    "description": "Charge 6 blocks, striking and igniting every hostile on the path you actually travel.",
+    "cooldown_ticks": 400,
+    "parameters": {
+      "distance": 6,
+      "damage": 10,
+      "fire_seconds": 6,
+      "self_effects": [
+        {
+          "id": "minecraft:fire_resistance",
+          "duration": 80
+        }
+      ]
     }
   },
   "localization": {

@@ -2,18 +2,19 @@ package com.otectus.runic_gods.content;
 
 import com.otectus.runic_gods.boss.GodBossEntity;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * A block a boss raises for the length of one fight. It never replaces anything
@@ -23,10 +24,13 @@ import java.util.UUID;
  */
 public class TemporaryBossBlock extends Block {
 
-    /** Live position -> owning boss, so a broken block can find the fight it belongs to. */
-    private static final Map<BlockPos, UUID> OWNERS = new HashMap<>();
-    /** How far a block looks for its boss when the owner map was lost to a reload. */
-    private static final double OWNER_SEARCH_RADIUS = 48.0;
+    /**
+     * Dimension -> live position -> owning boss. Only an index: the encounter
+     * memory on the boss is what actually persists, and
+     * {@link #reindex(ServerLevel, List, UUID)} rebuilds this from it on load.
+     * Keyed by dimension because the same coordinates exist in every level.
+     */
+    private static final Map<ServerLevel, Map<BlockPos, UUID>> OWNERS = new WeakHashMap<>();
 
     /** Set while the fight itself takes a block back, so break rules do not fire. */
     private static boolean suppressBreakCallbacks;
@@ -44,52 +48,61 @@ public class TemporaryBossBlock extends Block {
     }
 
     /**
-     * Raises {@code block} at {@code pos} on the boss's behalf. Refuses any spot
-     * that already holds something or that has no floor under it.
+     * Raises {@code block} at {@code pos} on the boss's behalf. Air only - not
+     * grass, not fluid, nothing that would have to be put back - and only over
+     * a floor. Nothing is destroyed, so nothing has to be restored.
      *
      * @return true when the block was placed and recorded
      */
     public static boolean place(ServerLevel level, BlockPos pos, Block block, int ttlTicks,
                                 GodBossEntity owner) {
-        if (!level.getBlockState(pos).canBeReplaced()) return false;
+        if (!(block instanceof TemporaryBossBlock) || !level.hasChunkAt(pos) || !level.isInWorldBounds(pos)
+                || !owner.getEncounterController().targeting().inside(net.minecraft.world.phys.Vec3.atCenterOf(pos))
+                || owner.getEncounterController().memory().tempBlocks().size() >= 256) return false;
+        if (!level.getBlockState(pos).isAir()) return false;
         if (level.getBlockState(pos.below()).isAir()) return false;
         if (!level.setBlock(pos, block.defaultBlockState(), 3)) return false;
 
         BlockPos placed = pos.immutable();
         int ttl = ttlTicks > 0 ? ttlTicks
                 : (block instanceof TemporaryBossBlock temp ? temp.defaultTtlTicks() : 0);
-        if (ttl > 0) {
-            level.scheduleTick(placed, block, ttl);
-        }
-        owner.getEncounterController().memory().tempBlocks().add(placed);
-        OWNERS.put(placed, owner.getUUID());
+        level.scheduleTick(placed, block, Math.max(1, Math.min(1200, ttl)));
+        owner.getEncounterController().memory().recordTempBlock(level.dimension(), placed);
+        OWNERS.computeIfAbsent(level, k -> new HashMap<>())
+                .put(placed, owner.getUUID());
         return true;
     }
 
-    /** The boss that raised this block, by record or by proximity. */
+    /**
+     * The boss that raised this block, or null. Only the recorded owner counts:
+     * guessing at the nearest boss would hand one fight's block to another.
+     */
     @Nullable
     public static GodBossEntity ownerOf(ServerLevel level, BlockPos pos) {
-        UUID id = OWNERS.get(pos);
-        if (id != null && level.getEntity(id) instanceof GodBossEntity recorded) {
-            return recorded;
+        Map<BlockPos, UUID> perDimension = OWNERS.get(level);
+        if (perDimension == null) return null;
+        UUID id = perDimension.get(pos);
+        if (id == null) return null;
+        return level.getEntity(id) instanceof GodBossEntity recorded ? recorded : null;
+    }
+
+    /**
+     * Rebuilds the owner index for one fight from its saved positions. Called
+     * when a boss loads, so a restart does not orphan the blocks it left behind.
+     */
+    public static void reindex(ServerLevel level, List<BlockPos> positions, UUID ownerId) {
+        if (positions.isEmpty()) return;
+        Map<BlockPos, UUID> perDimension =
+                OWNERS.computeIfAbsent(level, k -> new HashMap<>());
+        for (BlockPos pos : positions) {
+            perDimension.put(pos.immutable(), ownerId);
         }
-        List<GodBossEntity> nearby = level.getEntitiesOfClass(GodBossEntity.class,
-                new AABB(pos).inflate(OWNER_SEARCH_RADIUS), GodBossEntity::isAlive);
-        GodBossEntity closest = null;
-        double bestSq = Double.MAX_VALUE;
-        for (GodBossEntity boss : nearby) {
-            double distSq = boss.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-            if (distSq < bestSq) {
-                bestSq = distSq;
-                closest = boss;
-            }
-        }
-        return closest;
     }
 
     /** Takes a block back without letting the break rules treat it as a player kill. */
     public static void clear(ServerLevel level, BlockPos pos) {
-        if (level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock) {
+        // Unloaded blocks retain their scheduled expiry. Cleanup must never load a chunk.
+        if (level.hasChunkAt(pos) && level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock) {
             suppressBreakCallbacks = true;
             try {
                 level.removeBlock(pos, false);
@@ -97,7 +110,15 @@ public class TemporaryBossBlock extends Block {
                 suppressBreakCallbacks = false;
             }
         }
-        OWNERS.remove(pos);
+        forget(level, pos);
+    }
+
+    /** Drops one position from the owner index. */
+    private static void forget(ServerLevel level, BlockPos pos) {
+        Map<BlockPos, UUID> perDimension = OWNERS.get(level);
+        if (perDimension == null) return;
+        perDimension.remove(pos);
+        if (perDimension.isEmpty()) OWNERS.remove(level);
     }
 
     /** True while the fight is reclaiming a block rather than a player breaking one. */
@@ -114,8 +135,8 @@ public class TemporaryBossBlock extends Block {
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState,
                          boolean isMoving) {
-        if (!state.is(newState.getBlock())) {
-            OWNERS.remove(pos);
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
+            forget(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

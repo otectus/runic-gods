@@ -18,6 +18,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -60,10 +62,9 @@ public class SigilTests {
         UUID uuid = record.bossEntityUUID();
         helper.assertTrue(uuid != null, "the rematch recorded no boss UUID");
 
-        // The entity itself is read a tick later: an arena placed this tick has entity
-        // sections the level's UUID index cannot see yet. The UUID keeps the lookup
-        // exact, so no other arena's boss can answer it.
-        helper.runAfterDelay(1, () -> {
+        // Wait a few ticks before reading the entity: newly placed GameTest chunks may
+        // need more than one tick for their entity section UUID index to become visible.
+        helper.runAfterDelay(4, () -> {
             Entity entity = level.getEntity(uuid);
             helper.assertTrue(entity instanceof GodBossEntity,
                     "boss " + uuid + " did not resolve to a god boss");
@@ -119,11 +120,19 @@ public class SigilTests {
 
     /**
      * Uses a sigil at {@code from} and proves nothing was spent and that no tower
-     * record gained a boss - the only trace a wrongful summon could leave. The
-     * summon path commits its record synchronously, so this reads on the same tick.
+     * record moved - the only trace a wrongful summon could leave. A record that
+     * was already alive names a stand-in boss, so the check is against the
+     * snapshot rather than against a null id. The summon path commits its record
+     * synchronously, so this reads on the same tick.
      */
     private static void assertRefused(GameTestHelper helper, ServerLevel level,
                                       BlockPos from, String message) {
+        GodWorldState state = GodWorldState.get(level.getServer());
+        Map<String, TowerAssignment> before = new HashMap<>();
+        for (TowerAssignment record : state.getAllTowers()) {
+            before.put(record.godId(), record);
+        }
+
         Player player = helper.makeMockPlayer();
         player.setPos(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
         ItemStack sigil = DeitySigilItem.createForGod(AUREX);
@@ -133,10 +142,9 @@ public class SigilTests {
         helper.assertTrue(sigil.getCount() == 1,
                 "sigil was consumed on a refusal, count is " + sigil.getCount());
 
-        GodWorldState state = GodWorldState.get(level.getServer());
         for (TowerAssignment record : state.getAllTowers()) {
-            helper.assertTrue(record.bossEntityUUID() == null,
-                    message + " (record for " + record.godId() + " names a boss)");
+            helper.assertTrue(record.equals(before.get(record.godId())),
+                    message + " (record for " + record.godId() + " changed)");
         }
 
         state.clearAllForTests();
@@ -149,8 +157,9 @@ public class SigilTests {
                 center.getX() - 12, center.getY() - 6, center.getZ() - 12,
                 center.getX() + 12, center.getY() + 6, center.getZ() + 12
         );
-        return new TowerAssignment(AUREX.toString(), center, bounds,
-                level.dimension().location().toString(),
-                0L, 0L, bossAlive, null, false);
+        TowerAssignment record = TowerAssignment.pending(AUREX.toString(), center, bounds,
+                level.dimension().location().toString());
+        // A live record has to name an entity, so a stand-in id goes with it
+        return bossAlive ? record.markAlive(UUID.randomUUID()) : record;
     }
 }

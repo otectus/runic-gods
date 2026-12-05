@@ -1,0 +1,6 @@
+{
+  "parent": "runic_gods:block/monument",
+  "textures": {
+    "front": "runic_gods:block/monument_front_mortyss"
+  }
+}

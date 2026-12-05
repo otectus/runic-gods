@@ -3,6 +3,7 @@ package com.otectus.runic_gods.capability;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.network.ModNetwork;
 import com.otectus.runic_gods.network.SyncDivinityPacket;
+import com.otectus.runic_gods.worship.WorshipService;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -26,14 +27,44 @@ public class CapabilityHandler {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
-        if (event.isWasDeath()) {
+        com.otectus.runic_gods.item.DivineCooldowns.copy(event.getOriginal(), event.getEntity());
+        com.otectus.runic_gods.item.ability.impl.EntropyRotationAbility.copy(event.getOriginal(), event.getEntity());
+        boolean death = event.isWasDeath();
+        if (death) {
             event.getOriginal().reviveCaps();
-            event.getOriginal().getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(oldData -> {
-                event.getEntity().getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(newData -> {
+        }
+        // Forge copies no capability on either clone path: the player who leaves
+        // the End through its exit portal is a new entity too, and used to come
+        // back with no god, no favor and no scars.
+        event.getOriginal().getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(oldData -> {
+            event.getEntity().getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(newData -> {
+                if (death) {
+                    // The transaction owns what a death carries over.
+                    WorshipService.copyForDeathClone(newData, oldData);
+                } else {
                     newData.copyFrom(oldData);
-                });
+                }
             });
+        });
+        if (death) {
             event.getOriginal().invalidateCaps();
+        }
+    }
+
+    /**
+     * Starts the play-time clock (offline time is never counted) and notes a
+     * pre-0.3.0 record, which keeps the world on the Classic profile under AUTO.
+     * Runs before the other login handlers so their first settlement already
+     * samples from here.
+     */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void onPlayerLoggedInClock(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer && serverPlayer.getServer() != null) {
+            PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(serverPlayer);
+            data.getClock().beginSampling(serverPlayer.getServer().overworld().getGameTime());
+            if (data.getLoadedSchema() < PlayerDivinityData.CURRENT_SCHEMA && data.hasWorshipHistory()) {
+                com.otectus.runic_gods.worldstate.GodWorldState.get(serverPlayer.getServer()).markLegacyWorld();
+            }
         }
     }
 
@@ -42,6 +73,16 @@ public class CapabilityHandler {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             syncToClient(serverPlayer);
             ModNetwork.sendGodRenderDataTo(serverPlayer);
+        }
+    }
+
+    /** Banks the last stretch of play time and stops the clock while the player is away. */
+    @SubscribeEvent
+    public static void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer serverPlayer && serverPlayer.getServer() != null) {
+            PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(serverPlayer);
+            data.getClock().sample(serverPlayer.getServer().overworld().getGameTime(), false);
+            data.getClock().stopSampling();
         }
     }
 
@@ -69,7 +110,8 @@ public class CapabilityHandler {
                     data.getLastOfferingEpochMs(),
                     data.getLastPrayerEpochMs(),
                     data.getScarData().getScarCount(),
-                    data.getScarData().getTotalHealthReduction()
+                    data.getScarData().getTotalHealthReduction(),
+                    com.otectus.runic_gods.status.HudState.of(player, data)
             ));
         });
     }

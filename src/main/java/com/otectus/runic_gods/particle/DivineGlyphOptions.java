@@ -17,8 +17,10 @@ import java.util.Locale;
 
 /**
  * Particle payload for a god's glyph: which of the eight glyph sprites to draw and
- * the domain color to tint it with. Built-in gods map to a fixed sprite index so a
- * telegraph always shows the same symbol; custom gods get a hashed sprite and white.
+ * the colour to tint its neutral mask with - the domain's VFX shade, so the tell
+ * matches the god's other world-space effects. Built-in gods map to a fixed sprite
+ * index so a telegraph always shows the same symbol; custom gods get a hashed
+ * sprite and white.
  */
 public record DivineGlyphOptions(int glyph, int color) implements ParticleOptions {
 
@@ -67,7 +69,7 @@ public record DivineGlyphOptions(int glyph, int color) implements ParticleOption
         if (index < 0) {
             return new DivineGlyphOptions(Math.floorMod(path.hashCode(), GLYPH_ORDER.size()), 0xFFFFFF);
         }
-        return new DivineGlyphOptions(index, DomainColors.getDomainColorARGB(GLYPH_DOMAINS.get(index)) & 0xFFFFFF);
+        return new DivineGlyphOptions(index, DomainColors.getVfxShadeRGB(GLYPH_DOMAINS.get(index)));
     }
 
     @Override

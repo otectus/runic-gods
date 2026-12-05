@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "MLM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "L": {
+      "item": "runic_gods:temporal_dial"
+    }
+  },
+  "result": {
+    "item": "runic_gods:challenge_token",
+    "count": 1,
+    "nbt": "{GodId:\"runic_gods:chronyx\"}"
+  }
+}

@@ -27,14 +27,15 @@ public enum EncounterState {
 
     /** The states that count as "the fight is running" for arena ticking and phase reporting. */
     private static final Set<EncounterState> COMBAT = EnumSet.of(
-            ENGAGE, ATTACK_SELECT, TELEGRAPH, EXECUTE, RECOVERY, REPOSITION, DEFENSIVE);
+            ENGAGE, ATTACK_SELECT, TELEGRAPH, EXECUTE, RECOVERY, REPOSITION, DEFENSIVE,
+            PHASE_TRANSITION, ENRAGED);
 
     private static final Map<EncounterState, Set<EncounterState>> EDGES = new EnumMap<>(EncounterState.class);
 
     static {
         EDGES.put(DORMANT, EnumSet.of(ENGAGE));
         EDGES.put(ENGAGE, EnumSet.of(ATTACK_SELECT, PHASE_TRANSITION));
-        EDGES.put(ATTACK_SELECT, EnumSet.of(TELEGRAPH, DEFENSIVE, PHASE_TRANSITION));
+        EDGES.put(ATTACK_SELECT, EnumSet.of(TELEGRAPH, DEFENSIVE, PHASE_TRANSITION, RECOVERY));
         EDGES.put(TELEGRAPH, EnumSet.of(EXECUTE, RECOVERY));
         EDGES.put(EXECUTE, EnumSet.of(RECOVERY));
         EDGES.put(RECOVERY, EnumSet.of(REPOSITION, PHASE_TRANSITION));
@@ -60,7 +61,7 @@ public enum EncounterState {
         if (from == DEFEATED) return false;
         if (to == DEFEATED) return true;
         if (to == LEASH_RETURN) return from.isCombat();
-        if (to == DORMANT) return from.isCombat();
+        if (to == DORMANT) return from.isCombat() || from == LEASH_RETURN;
         return EDGES.getOrDefault(from, EnumSet.noneOf(EncounterState.class)).contains(to);
     }
 }

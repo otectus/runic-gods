@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:reference",
+  "sort": 40,
+  "icon": "minecraft:book",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.glossary.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.glossary.2.title",
+      "text": "runic_gods.codex.entry.glossary.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:favor_and_tiers",
+    "runic_gods:grace_and_decay"
+  ]
+}

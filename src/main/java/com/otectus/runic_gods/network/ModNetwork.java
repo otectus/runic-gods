@@ -17,7 +17,14 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class ModNetwork {
-    private static final String PROTOCOL_VERSION = "3";
+    /**
+     * 5: compact semantic VFX and synchronized datapack presentation profiles.
+     * 6: display snapshot, private status snapshots and their request, HUD state in the divinity sync,
+     *    server-written codex pages and their request.
+     * 7: decorative particle bursts expanded under each client's own settings and budget, and the
+     *    Challenge Rite's site markers.
+     */
+    private static final String PROTOCOL_VERSION = "7";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RunicGodsMod.MODID, "main"),
@@ -35,6 +42,8 @@ public class ModNetwork {
     public static final AtomicInteger TRACKING_SENDS = new AtomicInteger();
 
     public static void register() {
+        CHANNEL.registerMessage(packetId++, SemanticVfxPacket.class, SemanticVfxPacket::encode,
+                SemanticVfxPacket::decode, SemanticVfxPacket::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(
                 packetId++,
                 SyncDivinityPacket.class,
@@ -106,6 +115,52 @@ public class ModNetwork {
                 SyncGodRenderDataPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT)
         );
+
+        CHANNEL.registerMessage(
+                packetId++,
+                ClientSessionResetPacket.class,
+                ClientSessionResetPacket::encode,
+                ClientSessionResetPacket::decode,
+                ClientSessionResetPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
+        CHANNEL.registerMessage(packetId++, SyncDisplaySnapshotPacket.class, SyncDisplaySnapshotPacket::encode,
+                SyncDisplaySnapshotPacket::decode, SyncDisplaySnapshotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, StatusSnapshotPacket.class, StatusSnapshotPacket::encode,
+                StatusSnapshotPacket::decode, StatusSnapshotPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, StatusRequestPacket.class, StatusRequestPacket::encode,
+                StatusRequestPacket::decode, StatusRequestPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(packetId++, CodexPagePacket.class, CodexPagePacket::encode,
+                CodexPagePacket::decode, CodexPagePacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, CodexRequestPacket.class, CodexRequestPacket::encode,
+                CodexRequestPacket::decode, CodexRequestPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(packetId++, CosmeticParticlesPacket.class, CosmeticParticlesPacket::encode,
+                CosmeticParticlesPacket::decode, CosmeticParticlesPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, SiteMarkersPacket.class, SiteMarkersPacket::encode,
+                SiteMarkersPacket::decode, SiteMarkersPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    /** A codex page request from this client. */
+    public static void requestCodexPage(String subject) {
+        CHANNEL.sendToServer(new CodexRequestPacket(subject));
+    }
+
+    /** The sanitized display view of the pantheon, for one player. */
+    public static void sendDisplaySnapshotTo(ServerPlayer player) {
+        sendToPlayer(player, new SyncDisplaySnapshotPacket(com.otectus.runic_gods.status.StatusService.SESSION,
+                com.otectus.runic_gods.data.DisplaySnapshot.current()));
+    }
+
+    /** Opens (or refreshes) a player's status screen with a fresh snapshot. */
+    public static void sendStatus(ServerPlayer player, boolean open) {
+        sendToPlayer(player, new StatusSnapshotPacket(com.otectus.runic_gods.status.StatusService.build(player), open));
     }
 
     /**
@@ -117,7 +172,11 @@ public class ModNetwork {
         for (var entry : gods.entrySet()) {
             renderData.put(entry.getKey(), GodRenderData.from(entry.getValue()));
         }
+        // The client's caches are static: a player joining a second world would
+        // otherwise render the first world's pantheon until this arrives.
+        sendToPlayer(player, new ClientSessionResetPacket(ClientSessionResetPacket.Scope.SESSION));
         sendToPlayer(player, new SyncGodRenderDataPacket(renderData));
+        sendDisplaySnapshotTo(player);
     }
 
     /**
@@ -129,10 +188,20 @@ public class ModNetwork {
         for (var entry : gods.entrySet()) {
             renderData.put(entry.getKey(), GodRenderData.from(entry.getValue()));
         }
+        // Drop the superseded snapshot before the replacement lands.
+        sendToAllPlayers(new ClientSessionResetPacket(ClientSessionResetPacket.Scope.DATA));
         sendToAllPlayers(new SyncGodRenderDataPacket(renderData));
+        sendToAllPlayers(new SyncDisplaySnapshotPacket(com.otectus.runic_gods.status.StatusService.SESSION,
+                com.otectus.runic_gods.data.DisplaySnapshot.current()));
     }
 
     public static void sendToPlayer(ServerPlayer player, Object packet) {
+        // A player with no connection - a fake player, or one mid-disconnect -
+        // has nothing to send down. Dropping the packet beats an NPE inside the
+        // distributor on a path the caller cannot see.
+        if (player.connection == null) {
+            return;
+        }
         TRACKING_SENDS.incrementAndGet();
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
     }

@@ -105,6 +105,7 @@ public class CreationProfile implements BossAbilityProfile {
         long now = level.getGameTime();
 
         scheduleWall(ctx, memory, now);
+        if (ctx.boss().tickCount % 5 != 0) return;
         List<BlockPos> anchors = anchors(level, memory);
         if (anchors.isEmpty()) return;
 
@@ -132,7 +133,7 @@ public class CreationProfile implements BossAbilityProfile {
     private static List<BlockPos> anchors(ServerLevel level, EncounterMemory memory) {
         List<BlockPos> standing = new ArrayList<>();
         for (BlockPos pos : memory.tempBlocks()) {
-            if (level.getBlockState(pos).is(ModBlocks.CONSTRUCT_ANCHOR.get())) {
+            if (level.hasChunkAt(pos) && level.getBlockState(pos).is(ModBlocks.CONSTRUCT_ANCHOR.get())) {
                 standing.add(pos);
             }
         }
@@ -142,8 +143,22 @@ public class CreationProfile implements BossAbilityProfile {
     /** Anchors heave anyone standing next to them off the ground. */
     private static void pulseAnchors(EncounterContext ctx, ServerLevel level, EncounterMemory memory,
                                      List<BlockPos> anchors, long now) {
-        int interval = ProfileSupport.encounterInt(ctx, "pulse_interval_ticks", 80);
-        if (now - memory.getLong(EncounterMemory.LAST_PULSE_TICK) < interval) return;
+        int interval = Math.max(30, ProfileSupport.encounterInt(ctx, "pulse_interval_ticks", 80));
+        long last = memory.getLong(EncounterMemory.LAST_PULSE_TICK);
+        if (last == 0) {
+            memory.putLong(EncounterMemory.LAST_PULSE_TICK, now);
+            return;
+        }
+        if (now - last >= interval - 20 && memory.getLong("creation_pulse_warned") != last) {
+            memory.putLong("creation_pulse_warned", last);
+            for (BlockPos anchor : anchors) {
+                Vec3 center = Vec3.atCenterOf(anchor);
+                com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                        com.otectus.runic_gods.vfx.VfxEvent.TELEGRAPH, com.otectus.runic_gods.vfx.VfxShape.RING,
+                        "anchor_pulse", center, center, PULSE_RADIUS, 20, false);
+            }
+        }
+        if (now - last < interval) return;
         memory.putLong(EncounterMemory.LAST_PULSE_TICK, now);
 
         double lift = ProfileSupport.encounterDouble(ctx, "pulse_lift", 2.5);
@@ -152,13 +167,14 @@ public class CreationProfile implements BossAbilityProfile {
             Vec3 center = Vec3.atCenterOf(anchor);
             AABB area = new AABB(center, center).inflate(PULSE_RADIUS);
             for (Player player : level.getEntitiesOfClass(Player.class, area,
-                    p -> p.isAlive() && !p.isSpectator())) {
+                    p -> p.isAlive() && !p.isSpectator() && !p.isCreative()
+                            && p.position().distanceToSqr(center) <= PULSE_RADIUS * PULSE_RADIUS)) {
                 player.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);
                 Vec3 motion = player.getDeltaMovement();
                 player.setDeltaMovement(motion.x, lift, motion.z);
                 player.hurtMarked = true;
             }
-            ProfileSupport.ring(level, center, PULSE_RADIUS, ParticleTypes.END_ROD, 12);
+            ProfileSupport.ring(ctx, center, PULSE_RADIUS, ParticleTypes.END_ROD, 12);
         }
     }
 
@@ -179,10 +195,9 @@ public class CreationProfile implements BossAbilityProfile {
                 Vec3 b = Vec3.atCenterOf(anchors.get(j)).add(0.0, 0.5, 0.0);
                 if (a.distanceTo(b) > range) continue;
 
-                for (double t = 0.0; t <= 1.0; t += 0.15) {
-                    Vec3 point = a.add(b.subtract(a).scale(t));
-                    DivineGlyphs.spawn(level, point, godId(ctx.boss()), 1, 0.05);
-                }
+                com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                        com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.LINE,
+                        "anchor_link", a, b, BEAM_WIDTH, Math.max(10, interval + 2), false);
                 AABB span = new AABB(a, b).inflate(BEAM_WIDTH + 1.0);
                 for (Player player : level.getEntitiesOfClass(Player.class, span,
                         p -> p.isAlive() && !p.isSpectator())) {
@@ -231,7 +246,7 @@ public class CreationProfile implements BossAbilityProfile {
         for (BlockPos spot : laneSpots(level, ctx.boss(), ctx.lockedPos(), count)) {
             if (TemporaryBossBlock.place(level, spot, ModBlocks.CONSTRUCT_ANCHOR.get(), ttl, ctx.boss())) {
                 raised++;
-                ProfileSupport.burst(level, Vec3.atCenterOf(spot),
+                ProfileSupport.burst(ctx, Vec3.atCenterOf(spot),
                         ProfileSupport.dust(ctx.domain(), 1.4f), 10);
             }
         }
@@ -254,14 +269,15 @@ public class CreationProfile implements BossAbilityProfile {
         Vec3 center = ctx.lockedPos();
 
         BlockParticleOption stone = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState());
-        ProfileSupport.ring(level, center, SHOCKWAVE_RADIUS, stone, 40);
-        ProfileSupport.ring(level, center, SHOCKWAVE_RADIUS * 0.5,
+        ProfileSupport.ring(ctx, center, SHOCKWAVE_RADIUS, stone, 40);
+        ProfileSupport.ring(ctx, center, SHOCKWAVE_RADIUS * 0.5,
                 ProfileSupport.dust(ctx.domain(), 1.6f), 20);
 
         float damage = ProfileSupport.damage(ctx, SHOCKWAVE_DAMAGE_FRACTION);
         AABB area = new AABB(center, center).inflate(SHOCKWAVE_RADIUS);
         for (Player player : level.getEntitiesOfClass(Player.class, area,
-                p -> p.isAlive() && !p.isSpectator())) {
+                p -> p.isAlive() && !p.isSpectator() && !p.isCreative()
+                        && p.position().distanceToSqr(center) <= SHOCKWAVE_RADIUS * SHOCKWAVE_RADIUS)) {
             player.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);
             Vec3 push = player.position().subtract(center);
             player.knockback(0.9, -push.x, -push.z);
@@ -282,11 +298,11 @@ public class CreationProfile implements BossAbilityProfile {
             Vec3 motion = victim.getDeltaMovement();
             victim.setDeltaMovement(motion.x, KNOCKUP_LIFT, motion.z);
             victim.hurtMarked = true;
-            ProfileSupport.burst(level, victim.position(),
+            ProfileSupport.burst(ctx, victim.position(),
                     ProfileSupport.dust(ctx.domain(), 1.4f), 14);
         }
 
-        ProfileSupport.ring(level, center, KNOCKUP_RADIUS, ParticleTypes.END_ROD, 24);
+        ProfileSupport.ring(ctx, center, KNOCKUP_RADIUS, ParticleTypes.END_ROD, 24);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6F, 1.4F);
     }

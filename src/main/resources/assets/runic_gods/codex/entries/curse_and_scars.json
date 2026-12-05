@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 40,
+  "icon": "minecraft:fermented_spider_eye",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.curse_and_scars.1.title",
+      "text": "runic_gods.codex.entry.curse_and_scars.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.curse_and_scars.2.title",
+      "text": "runic_gods.codex.entry.curse_and_scars.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:atonement",
+    "runic_gods:returning"
+  ]
+}

@@ -26,7 +26,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.phys.AABB;
+
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -75,7 +75,7 @@ public class LifeProfile implements BossAbilityProfile {
             new BossAction(ROOTS, 18, 0, GodDefinition.SpellEntry.TRACKING_LOCKED_POSITION,
                     false, false, LifeProfile::castRoots),
             new BossAction(HEAL, 20, 10, GodDefinition.SpellEntry.TRACKING_NONE,
-                    false, false, LifeProfile::castHeal),
+                    false, true, LifeProfile::castHeal),
             new BossAction(SUMMON, 20, 0, GodDefinition.SpellEntry.TRACKING_NONE,
                     false, false, LifeProfile::castSummon)
     );
@@ -108,7 +108,7 @@ public class LifeProfile implements BossAbilityProfile {
 
         for (BlockPos spot : patch(center, radius)) {
             if (TemporaryBossBlock.place(level, spot, ModBlocks.LIFEWOOD_ROOTS.get(), ttl, ctx.boss())) {
-                ProfileSupport.burst(level, Vec3.atCenterOf(spot), ParticleTypes.SPORE_BLOSSOM_AIR, 4);
+                ProfileSupport.burst(ctx, Vec3.atCenterOf(spot), ParticleTypes.SPORE_BLOSSOM_AIR, 4);
             }
         }
     }
@@ -131,8 +131,10 @@ public class LifeProfile implements BossAbilityProfile {
 
         EncounterMemory memory = ctx.boss().getEncounterController().memory();
         scheduleBloom(ctx, memory, level.getGameTime());
-        slowPlayersInRoots(ctx, level);
-        healFromBlooms(ctx, level, memory);
+        if (ctx.boss().tickCount % 10 == 0) {
+            slowPlayersInRoots(ctx, level);
+            healFromBlooms(ctx, level, memory);
+        }
     }
 
     /** The final phase pushes Viren further out; the bow does the rest. */
@@ -177,14 +179,14 @@ public class LifeProfile implements BossAbilityProfile {
         if (standing == 0) return;
 
         double perSecond = ProfileSupport.encounterDouble(ctx, "bloom_heal_per_second", 2.0);
-        ctx.boss().heal((float) (perSecond * standing / 20.0));
+        ctx.boss().heal((float) (perSecond * standing / 2.0));
     }
 
     /** Every bloom of this fight that is still standing. */
     private static List<BlockPos> blooms(ServerLevel level, EncounterMemory memory) {
         List<BlockPos> standing = new ArrayList<>();
         for (BlockPos pos : memory.tempBlocks()) {
-            if (level.getBlockState(pos).is(ModBlocks.HEALING_BLOOM.get())) {
+            if (level.hasChunkAt(pos) && level.getBlockState(pos).is(ModBlocks.HEALING_BLOOM.get())) {
                 standing.add(pos);
             }
         }
@@ -230,7 +232,7 @@ public class LifeProfile implements BossAbilityProfile {
             if (spot == null) continue;
             if (TemporaryBossBlock.place(level, spot, ModBlocks.HEALING_BLOOM.get(), 0, ctx.boss())) {
                 standing++;
-                ProfileSupport.burst(level, Vec3.atCenterOf(spot), ParticleTypes.HAPPY_VILLAGER, 10);
+                ProfileSupport.burst(ctx, Vec3.atCenterOf(spot), ParticleTypes.HAPPY_VILLAGER, 10);
             }
         }
 
@@ -247,10 +249,10 @@ public class LifeProfile implements BossAbilityProfile {
         for (LivingEntity victim : ProfileSupport.livingAround(ctx, center, ROOTS_RADIUS)) {
             victim.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);
             victim.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ROOTS_SLOW_TICKS, 2));
-            ProfileSupport.burst(level, victim.position(), ParticleTypes.FALLING_SPORE_BLOSSOM, 16);
+            ProfileSupport.burst(ctx, victim.position(), ParticleTypes.FALLING_SPORE_BLOSSOM, 16);
         }
 
-        ProfileSupport.ring(level, center, ROOTS_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 28);
+        ProfileSupport.ring(ctx, center, ROOTS_RADIUS, ProfileSupport.dust(ctx.domain(), 1.6f), 28);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.GRASS_BREAK, SoundSource.HOSTILE, 1.0F, 0.6F);
     }
@@ -258,11 +260,15 @@ public class LifeProfile implements BossAbilityProfile {
     /** Pulls the boss's own health back up, undoing a slice of the fight. */
     private static void castHeal(ActionContext ctx) {
         ServerLevel level = ctx.level();
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        String countKey = "life_heals_phase_" + ctx.boss().getEncounterController().phaseIndex();
+        if (memory.getInt(countKey) >= 2 || ctx.boss().getHealth() >= ctx.boss().getMaxHealth() * 0.85f
+                || level.getGameTime() < memory.getLong("life_next_heal")) return;
+        memory.addInt(countKey, 1);
+        memory.putLong("life_next_heal", level.getGameTime() + 400);
         ctx.boss().heal(ctx.boss().getMaxHealth() * HEAL_FRACTION);
 
-        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                ctx.boss().getX(), ctx.boss().getY() + 1.2, ctx.boss().getZ(),
-                26, 0.7, 0.9, 0.7, 0.05);
+        ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.HAPPY_VILLAGER, 26);
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.PLAYER_LEVELUP, SoundSource.HOSTILE, 0.7F, 1.6F);
     }
@@ -272,9 +278,10 @@ public class LifeProfile implements BossAbilityProfile {
         ServerLevel level = ctx.level();
         String tag = SummonExpiryHandler.SUMMON_TAG_PREFIX + ctx.boss().getUUID();
 
-        AABB search = ctx.boss().getBoundingBox().inflate(SUMMON_SEARCH_RADIUS);
-        int alive = level.getEntitiesOfClass(Wolf.class, search,
-                wolf -> wolf.isAlive() && wolf.getTags().contains(tag)).size();
+        int alive = 0;
+        for (java.util.UUID id : ctx.boss().getEncounterController().memory().summons()) {
+            if (level.getEntity(id) instanceof Wolf wolf && wolf.isAlive()) alive++;
+        }
         if (alive >= MAX_SUMMONS) return;
 
         RandomSource random = level.getRandom();
@@ -286,12 +293,12 @@ public class LifeProfile implements BossAbilityProfile {
             double z = ctx.boss().getZ() + (random.nextDouble() - 0.5) * 4.0;
             wolf.moveTo(x, ctx.boss().getY(), z, random.nextFloat() * 360.0F, 0.0F);
             wolf.setPersistenceRequired();
-            SummonExpiryHandler.markSummon(wolf, ctx.boss().getUUID(), SUMMON_LIFETIME_TICKS);
+            SummonExpiryHandler.markSummon(wolf, ctx.boss(), SUMMON_LIFETIME_TICKS);
             if (ctx.target() != null) {
                 wolf.setTarget(ctx.target());
             }
             level.addFreshEntity(wolf);
-            ProfileSupport.burst(level, wolf.position(), ParticleTypes.HAPPY_VILLAGER, 12);
+            ProfileSupport.burst(ctx, wolf.position(), ParticleTypes.HAPPY_VILLAGER, 12);
         }
 
         level.playSound(null, ctx.boss().blockPosition(),

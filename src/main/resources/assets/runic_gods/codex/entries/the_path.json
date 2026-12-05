@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:start",
+  "sort": 20,
+  "icon": "runic_gods:monument",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.the_path.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.the_path.2.title",
+      "text": "runic_gods.codex.entry.the_path.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:first_hour",
+    "runic_gods:choosing_a_patron",
+    "runic_gods:favor_and_tiers"
+  ]
+}

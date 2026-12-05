@@ -1,0 +1,2 @@
+# Version used for the verified asset inventory and static previews.
+Pillow==12.3.0

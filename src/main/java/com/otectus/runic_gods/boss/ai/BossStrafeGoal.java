@@ -4,7 +4,7 @@ import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.encounter.GoalKind;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.phys.Vec3;
+
 
 import java.util.EnumSet;
 import java.util.concurrent.ThreadLocalRandom;
@@ -39,6 +39,7 @@ public class BossStrafeGoal extends Goal {
 
     // Reactive dodge
     private boolean dodgeRequested = false;
+    private int navigationCooldown;
 
     public BossStrafeGoal(GodBossEntity boss) {
         this(boss, DEFAULT_PREFERRED_DISTANCE, DEFAULT_TOO_CLOSE_DISTANCE, DEFAULT_TOO_FAR_DISTANCE);
@@ -80,31 +81,33 @@ public class BossStrafeGoal extends Goal {
 
     @Override
     public void start() {
-        strafeDirection = ThreadLocalRandom.current().nextBoolean() ? 1 : -1;
-        directionChangeTimer = 20 + ThreadLocalRandom.current().nextInt(25);
+        strafeDirection = boss.getRandom().nextBoolean() ? 1 : -1;
+        directionChangeTimer = 30 + boss.getRandom().nextInt(20);
         strafingBackwards = false;
     }
 
     @Override
     public boolean canContinueToUse() {
         return target != null && target.isAlive() && boss.getCurrentPhase().isInCombat()
+                && boss.distanceToSqr(target) < tooFarSq
                 && boss.getEncounterController().permits(GoalKind.STRAFE);
     }
 
     @Override
     public void tick() {
         if (target == null) return;
+        target = boss.getTarget();
+        if (target == null) return;
+        if (navigationCooldown > 0) navigationCooldown--;
 
         // --- Sprint burst cooldown ---
         if (sprintBurstCooldown > 0) sprintBurstCooldown--;
 
         // --- Reactive dodge on being hit ---
-        if (dodgeRequested) {
+        if (dodgeRequested && boss.onGround() && sprintBurstCooldown <= 0) {
             dodgeRequested = false;
-            Vec3 away = boss.position().subtract(target.position()).normalize().scale(0.6);
-            boss.setDeltaMovement(away.x, 0.2, away.z);
-            boss.hasImpulse = true;
-            return;
+            strafeDirection = -strafeDirection;
+            sprintBurstCooldown = SPRINT_BURST_COOLDOWN;
         }
 
         // --- Sprint burst: occasionally rush the target ---
@@ -113,12 +116,16 @@ public class BossStrafeGoal extends Goal {
             if (sprintBurstTimer <= 0) {
                 sprinting = false;
             } else {
-                boss.getNavigation().moveTo(target, 1.5);
+                if (navigationCooldown <= 0) {
+                    boss.getNavigation().moveTo(target, 1.15);
+                    navigationCooldown = 15;
+                }
                 boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
                 return;
             }
         }
-        if (sprintBurstCooldown <= 0 && ThreadLocalRandom.current().nextFloat() < 0.08f) {
+        if (sprintBurstCooldown <= 0 && preferredDistanceSq <= 25
+                && boss.getRandom().nextFloat() < 0.03f) {
             sprinting = true;
             sprintBurstTimer = SPRINT_BURST_DURATION;
             sprintBurstCooldown = SPRINT_BURST_COOLDOWN;
@@ -127,6 +134,14 @@ public class BossStrafeGoal extends Goal {
 
         // --- Normal strafe behavior ---
         double distSq = boss.distanceToSqr(target);
+        if (!boss.getSensing().hasLineOfSight(target) || Math.abs(target.getY() - boss.getY()) > 2) {
+            if (navigationCooldown <= 0) {
+                boss.getNavigation().moveTo(target, 1.1);
+                navigationCooldown = 20;
+            }
+            return;
+        }
+        boss.getNavigation().stop();
 
         if (distSq > preferredDistanceSq) {
             strafingBackwards = false;
@@ -149,9 +164,9 @@ public class BossStrafeGoal extends Goal {
         boss.getLookControl().setLookAt(target, 30.0F, 30.0F);
 
         // Speed variation per tick (not constant)
-        float currentStrafeSpeed = (float) (STRAFE_SPEED
-                * (0.8 + ThreadLocalRandom.current().nextDouble() * 0.4));
-        float forward = strafingBackwards ? -0.6f : 0.6f;
+        float currentStrafeSpeed = 0.5f;
+        float forward = distSq < preferredDistanceSq * 0.6 ? -0.4f
+                : distSq > preferredDistanceSq * 1.2 ? 0.5f : 0;
         float strafe = strafeDirection * currentStrafeSpeed;
 
         boss.getMoveControl().strafe(forward, strafe);
@@ -161,5 +176,11 @@ public class BossStrafeGoal extends Goal {
     public void stop() {
         target = null;
         sprinting = false;
+        dodgeRequested = false;
+        boss.getMoveControl().strafe(0, 0);
+        boss.getNavigation().stop();
     }
+
+    @Override
+    public boolean requiresUpdateEveryTick() { return true; }
 }

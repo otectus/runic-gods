@@ -1,9 +1,17 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "combat_trophies_no_cheese",
   "type": "item_rule",
+  "comment": "Khelr accepts trophies dropped by hostile creatures the player killed. Kills from spawners earn no credit.",
   "rules": {
     "requires_kill_credit": true,
+    "accept_tags": ["runic_gods:combat_trophies"],
     "deny_tags": ["runic_gods:mass_produced"]
+  },
+  "value_scoring": {
+    "base_value": 0.6,
+    "tag_multipliers": { "runic_gods:offerings/rare": 4.0 },
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

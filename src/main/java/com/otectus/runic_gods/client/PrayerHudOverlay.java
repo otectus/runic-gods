@@ -7,7 +7,10 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.client.hud.DivineHudOverlay;
+import com.otectus.runic_gods.client.hud.HudLayout;
 import com.otectus.runic_gods.util.DomainColors;
+import com.otectus.runic_gods.util.TextPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
@@ -22,8 +25,10 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Renders a prayer progress bar on the HUD when the player is actively praying.
- * Shows a centered bar with the remaining time.
+ * Renders a prayer progress bar on the HUD when the player is actively praying:
+ * a bar with the remaining time above it, on the shared HUD backing. It sits a
+ * configurable distance above the bottom edge (clear of the hotbar by
+ * default), narrows on small screens and never leaves the viewport.
  */
 @OnlyIn(Dist.CLIENT)
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
@@ -31,7 +36,7 @@ public class PrayerHudOverlay {
 
     private static final int BAR_WIDTH = 182;
     private static final int BAR_HEIGHT = 5;
-    private static final int BAR_Y_OFFSET = 32;
+    private static final int LABEL_GAP = 2;
 
     // Color constants (ARGB)
     private static final int BG_COLOR = 0xAA000000;
@@ -39,13 +44,15 @@ public class PrayerHudOverlay {
     // Default gold fallback
     private static final int DEFAULT_FILL_START = 0xFFCCA832;
     private static final int DEFAULT_FILL_END = 0xFFFFD700;
-    private static final int DEFAULT_TEXT_COLOR = 0xFFD4AF37;
+    private static final int DEFAULT_TEXT_COLOR = 0xFFF0D77A;
 
     @SubscribeEvent
     public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
         if (event.getOverlay() != VanillaGuiOverlay.EXPERIENCE_BAR.type()) return;
-        if (!RunicGodsConfig.SERVER.enableHud.get()) return;
-        if (!ClientPrayerHandler.isPraying()) return;
+        if (!RunicGodsConfig.CLIENT.enableHud.get() || !RunicGodsConfig.CLIENT.hudPrayer.get()) return;
+        // The settings screen's placement preview shows the bar part-way through a prayer.
+        boolean preview = com.otectus.runic_gods.client.screen.PresentationSettingsScreen.isPreviewing();
+        if (!preview && !ClientPrayerHandler.isPraying()) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
@@ -54,28 +61,39 @@ public class PrayerHudOverlay {
         int screenWidth = mc.getWindow().getGuiScaledWidth();
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
-        float progress = ClientPrayerHandler.getProgress();
-        int remainingSeconds = ClientPrayerHandler.getRemainingSeconds();
+        float progress = preview ? 0.6f : ClientPrayerHandler.getProgress();
+        int remainingSeconds = preview ? 12 : ClientPrayerHandler.getRemainingSeconds();
 
-        int barX = (screenWidth - BAR_WIDTH) / 2;
-        int barY = screenHeight - BAR_Y_OFFSET;
+        // Text: remaining time
+        net.minecraft.network.chat.Component timeText = remainingSeconds > 0
+                ? net.minecraft.network.chat.Component.translatable("runic_gods.hud.praying",
+                        String.format(java.util.Locale.ROOT, "%d:%02d", remainingSeconds / 60, remainingSeconds % 60))
+                : net.minecraft.network.chat.Component.translatable("runic_gods.hud.prayer_complete");
+
+        int barWidth = Math.min(BAR_WIDTH, screenWidth - 2 * HudLayout.EDGE - 2);
+        int textWidth = mc.font.width(timeText);
+        int blockWidth = Math.max(barWidth + 2, textWidth + 4);
+        int blockHeight = mc.font.lineHeight + LABEL_GAP + BAR_HEIGHT + 2;
+        int top = screenHeight - RunicGodsConfig.CLIENT.prayerOffsetY.get() - mc.font.lineHeight - LABEL_GAP - 1;
+        HudLayout.Box block = HudLayout.centered(screenWidth, screenHeight, blockWidth, blockHeight,
+                screenWidth / 2 + RunicGodsConfig.CLIENT.prayerOffsetX.get(), top);
+        int barX = block.x() + (blockWidth - barWidth) / 2;
+        int barY = block.bottom() - BAR_HEIGHT - 1;
+
+        // The label's backing keeps the timer readable over bright terrain.
+        gui.fill(block.x() + (blockWidth - textWidth) / 2 - 2, block.y() - 1,
+                block.x() + (blockWidth + textWidth) / 2 + 2, block.y() + mc.font.lineHeight, DivineHudOverlay.backing());
 
         // Border
-        gui.fill(barX - 1, barY - 1, barX + BAR_WIDTH + 1, barY + BAR_HEIGHT + 1, BORDER_COLOR);
+        gui.fill(barX - 1, barY - 1, barX + barWidth + 1, barY + BAR_HEIGHT + 1, BORDER_COLOR);
 
         // Background
-        gui.fill(barX, barY, barX + BAR_WIDTH, barY + BAR_HEIGHT, BG_COLOR);
+        gui.fill(barX, barY, barX + barWidth, barY + BAR_HEIGHT, BG_COLOR);
 
         // Resolve domain color for the player's bound god
         int fillStart = DEFAULT_FILL_START;
         int fillEnd = DEFAULT_FILL_END;
         int textColor = DEFAULT_TEXT_COLOR;
-        if (mc.player != null) {
-            mc.player.getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(data -> {});
-            String godId = mc.player.getPersistentData().contains("runic_gods:scar_count")
-                    ? null : null; // Use capability instead
-        }
-        // Try to get domain color from client-side capability
         var schoolColor = getPlayerSchoolColor(mc);
         if (schoolColor != null) {
             int r = (int)(schoolColor.x() * 255);
@@ -84,12 +102,13 @@ public class PrayerHudOverlay {
             // Darker variant for start, brighter for end
             fillStart = 0xFF000000 | (Math.max(0, r - 40) << 16) | (Math.max(0, g - 40) << 8) | Math.max(0, b - 40);
             fillEnd = 0xFF000000 | (Math.min(255, r + 20) << 16) | (Math.min(255, g + 20) << 8) | Math.min(255, b + 20);
-            textColor = fillEnd;
+            // The label takes the patron's colour lifted halfway to white, so a dark domain stays legible.
+            textColor = 0xFF000000 | TextPalette.composite(0xFFFFFF, fillEnd & 0xFFFFFF, 0.5);
         }
 
         // Fill bar with smooth interpolation
         float smoothProgress = Mth.clamp(progress, 0.0f, 1.0f);
-        int fillWidth = (int) (BAR_WIDTH * smoothProgress);
+        int fillWidth = (int) (barWidth * smoothProgress);
         final int finalFillStart = fillStart;
         final int finalFillEnd = fillEnd;
         if (fillWidth > 0) {
@@ -98,7 +117,7 @@ public class PrayerHudOverlay {
             gui.fill(barX, barY, barX + fillWidth, barY + BAR_HEIGHT, color);
 
             // Shimmer effect on the leading edge
-            if (fillWidth > 2 && fillWidth < BAR_WIDTH) {
+            if (fillWidth > 2 && fillWidth < barWidth) {
                 long time = System.currentTimeMillis();
                 float shimmer = (float) (Math.sin(time * 0.005) * 0.5 + 0.5);
                 int shimmerAlpha = (int) (shimmer * 80);
@@ -107,36 +126,21 @@ public class PrayerHudOverlay {
             }
         }
 
-        // Text: remaining time
-        String timeText;
-        if (remainingSeconds > 0) {
-            int minutes = remainingSeconds / 60;
-            int seconds = remainingSeconds % 60;
-            if (minutes > 0) {
-                timeText = String.format("Praying... %d:%02d", minutes, seconds);
-            } else {
-                timeText = String.format("Praying... %ds", seconds);
-            }
-        } else {
-            timeText = "Prayer complete";
-        }
-
-        int textWidth = mc.font.width(timeText);
-        int textX = (screenWidth - textWidth) / 2;
-        int textY = barY - 10;
-
-        gui.drawString(mc.font, timeText, textX, textY, textColor, true);
+        gui.drawString(mc.font, timeText, block.x() + (blockWidth - textWidth) / 2, block.y(), textColor, true);
     }
 
+    /**
+     * The patron's domain color, from what the server synchronized; the server registries are not read
+     * here. Null - the gold fallback - until the patron and its render data have arrived.
+     */
     private static Vector3f getPlayerSchoolColor(Minecraft mc) {
         if (mc.player == null) return null;
-        return mc.player.getCapability(PlayerDivinityCapability.DIVINITY).map(data -> {
-            String godId = data.getChosenGodId();
-            if (godId == null || godId.isEmpty()) return null;
-            GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(godId));
-            if (god == null) return null;
-            return DomainColors.getDomainColor(god.divineDomain());
-        }).orElse(null);
+        // LazyOptional.map refuses a null result, so the lookup is done outside it.
+        var data = mc.player.getCapability(PlayerDivinityCapability.DIVINITY).orElse(null);
+        if (data == null || data.getChosenGodId() == null) return null;
+        ResourceLocation godId = ResourceLocation.tryParse(data.getChosenGodId());
+        var render = godId == null ? null : ClientGodDataCache.get(godId);
+        return render == null ? null : DomainColors.getDomainColor(render.divineDomain());
     }
 
     private static int lerpColor(int from, int to, float t) {

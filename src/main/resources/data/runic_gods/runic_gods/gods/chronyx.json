@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "chronyx",
   "display_name": "Chronyx",
   "gender": "male",
@@ -11,8 +11,8 @@
   "philosophy": "All things move. Even gods.",
   "divine_domain": "time",
   "rivals": {
-    "primary": "aurex",
-    "secondary": "meridian"
+    "primary": "runic_gods:aurex",
+    "secondary": "runic_gods:meridian"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.5
   },
   "worship": {
     "prayer": {
       "min_seconds": 8,
-      "cooldown_seconds": 240
+      "cooldown_seconds": 240,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 48,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "timed_objectives_only"
+      "validator": "runic_gods:timed_objectives_only"
     }
   },
   "blessings": {
@@ -59,7 +62,8 @@
       ],
       "monument_ability": {
         "type": "time_contract",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
@@ -73,17 +77,12 @@
           "attribute": "minecraft:generic.movement_speed",
           "amount": 0.02,
           "operation": "addition"
-        },
-        {
-          "type": "potion_effect",
-          "effect_id": "minecraft:speed",
-          "amplifier": 0,
-          "ambient": true
         }
       ],
       "monument_ability": {
         "type": "timeline_swap",
-        "cooldown": 172800
+        "cooldown": "2d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
@@ -99,21 +98,33 @@
           "operation": "addition"
         },
         {
-          "type": "potion_effect",
-          "effect_id": "minecraft:speed",
-          "amplifier": 0,
-          "ambient": false
-        },
-        {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.attack_speed",
           "amount": 0.15,
           "operation": "addition"
+        },
+        {
+          "type": "reactive_effects",
+          "trigger": "hurt",
+          "cooldown_seconds": 8,
+          "effects": [
+            {
+              "effect_id": "minecraft:speed",
+              "amplifier": 1,
+              "duration_seconds": 3
+            },
+            {
+              "effect_id": "minecraft:haste",
+              "amplifier": 1,
+              "duration_seconds": 3
+            }
+          ]
         }
       ],
       "monument_ability": {
         "type": "rewind_tax",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
@@ -129,21 +140,33 @@
           "operation": "addition"
         },
         {
-          "type": "potion_effect",
-          "effect_id": "minecraft:speed",
-          "amplifier": 1,
-          "ambient": false
-        },
-        {
           "type": "attribute_modifier",
           "attribute": "minecraft:generic.attack_speed",
           "amount": 0.25,
           "operation": "addition"
+        },
+        {
+          "type": "reactive_effects",
+          "trigger": "hurt",
+          "cooldown_seconds": 8,
+          "effects": [
+            {
+              "effect_id": "minecraft:speed",
+              "amplifier": 1,
+              "duration_seconds": 3
+            },
+            {
+              "effect_id": "minecraft:haste",
+              "amplifier": 1,
+              "duration_seconds": 3
+            }
+          ]
         }
       ],
       "monument_ability": {
         "type": "temporal_storm",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -197,6 +220,7 @@
       "durability_penalty": 0.12
     },
     "trials": {
+      "finale": "route",
       "phase_1": {
         "duration_seconds": 45
       },
@@ -213,7 +237,9 @@
   },
   "boss": {
     "rig": "chronyx",
-    "accessories": ["cloak"],
+    "accessories": [
+      "cloak"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -254,7 +280,7 @@
         "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
-        "spell_id": "irons_spellbooks:electrocute",
+        "spell_id": "irons_spellbooks:ball_lightning",
         "min_level": 8,
         "max_level": 8,
         "weight": 15,
@@ -296,7 +322,7 @@
         "fallback_ability": "runic_gods:time/slow_bolt"
       },
       {
-        "spell_id": "irons_spellbooks:frost_storm",
+        "spell_id": "irons_spellbooks:slow",
         "min_level": 5,
         "max_level": 5,
         "weight": 8,
@@ -341,6 +367,23 @@
       "slow_zone_radius": 4.0,
       "slow_zone_duration_ticks": 140,
       "projectile_slow_factor": 0.5
+    }
+  },
+  "weapon_ability": {
+    "type": "teleport",
+    "name": "Rift Walk",
+    "description": "Step up to 16 blocks along your gaze to a safe spot, damaging and blinding hostiles where you arrive.",
+    "cooldown_ticks": 300,
+    "parameters": {
+      "max_distance": 16,
+      "arrival_damage": 6,
+      "arrival_radius": 4,
+      "arrival_effects": [
+        {
+          "id": "minecraft:blindness",
+          "duration": 60
+        }
+      ]
     }
   },
   "localization": {

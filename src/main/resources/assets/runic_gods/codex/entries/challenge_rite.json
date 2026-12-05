@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:avatars",
+  "sort": 20,
+  "icon": "runic_gods:challenge_token",
+  "pages": [
+    {
+      "type": "crafting",
+      "recipes": [
+        "runic_gods:challenge_token_aurex",
+        "runic_gods:challenge_token_chronyx",
+        "runic_gods:challenge_token_khelr",
+        "runic_gods:challenge_token_meridian",
+        "runic_gods:challenge_token_mortyss",
+        "runic_gods:challenge_token_nyxara",
+        "runic_gods:challenge_token_umbriel",
+        "runic_gods:challenge_token_viren"
+      ],
+      "text": "runic_gods.codex.entry.challenge_rite.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.challenge_rite.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.challenge_rite.3.title",
+      "text": "runic_gods.codex.entry.challenge_rite.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:the_fight",
+    "runic_gods:rewards",
+    "runic_gods:contests",
+    "runic_gods:ts_rematch"
+  ]
+}

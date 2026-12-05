@@ -6,7 +6,7 @@ import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -28,6 +28,15 @@ import java.util.concurrent.ThreadLocalRandom;
  *   AbstractSpell.onCast(Level, int, LivingEntity, CastSource, MagicData)
  *   MagicData.getPlayerMagicData(LivingEntity) → works for any entity
  *   CastSource.MOB → enum for mob-origin casting
+ *
+ * An entity's MagicData persists between casts (3.x keeps one per entity), and
+ * targeted spells read their target from its additional cast data, which only
+ * the spell's own checkPreCastConditions sets. So a cast runs the sequence
+ * Iron's own casting mobs run for an instant spell: clear the old cast data,
+ * checkPreCastConditions (which picks the target the caster faces), onCast,
+ * onServerCastComplete. Skipping the check left a targeted spell with no target
+ * or a stale one - a slow that did nothing, a haste or heal that landed on the
+ * player hit last - and a stale target made teleport's cast-data cast throw.
  */
 public class IronsSpellsCompat {
 
@@ -42,6 +51,11 @@ public class IronsSpellsCompat {
     private static Method getMagicDataMethod;   // MagicData.getPlayerMagicData(LivingEntity)
     private static Object castSourceMob;        // CastSource.MOB enum constant
     private static String castMethodStyle = "";
+    // Optional: absent in an older 3.x, in which case the cast runs without them
+    private static Method preCastMethod;        // AbstractSpell.checkPreCastConditions(Level, int, LivingEntity, MagicData)
+    private static Method castCompleteMethod;   // AbstractSpell.onServerCastComplete(Level, int, LivingEntity, MagicData, boolean)
+    private static Method resetCastDataMethod;  // MagicData.resetAdditionalCastData()
+    private static Method castTypeMethod;       // AbstractSpell.getCastType() -> CastType
 
     private static void initReflection() {
         if (reflectionInitialized) return;
@@ -96,35 +110,25 @@ public class IronsSpellsCompat {
                         castMethodStyle = "attemptInitiateCast";
                         RunicGodsMod.LOGGER.info("[RunicGods] Iron's Spells reflection: resolved attemptInitiateCast");
                     } catch (NoSuchMethodException e3) {
-                        // Discovery: scan for any cast-like method with LivingEntity param
-                        boolean found = false;
-                        for (Method m : abstractSpellClass.getDeclaredMethods()) {
-                            String name = m.getName().toLowerCase();
-                            if (name.contains("cast") && m.getParameterCount() >= 3) {
-                                Class<?>[] params = m.getParameterTypes();
-                                for (Class<?> p : params) {
-                                    if (LivingEntity.class.isAssignableFrom(p)) {
-                                        castMethod = m;
-                                        castMethodStyle = "discovered:" + m.getName();
-                                        found = true;
-                                        RunicGodsMod.LOGGER.info("[RunicGods] Iron's Spells: discovered cast-like method '{}'", m.getName());
-                                        break;
-                                    }
-                                }
-                                if (found) break;
-                            }
-                        }
-                        if (!found) {
-                            RunicGodsMod.LOGGER.error("[RunicGods] Could not find ANY compatible spell cast method in Iron's Spells API. " +
-                                    "Vanilla fallbacks will be used. Available methods on AbstractSpell:");
-                            for (Method m : abstractSpellClass.getDeclaredMethods()) {
-                                RunicGodsMod.LOGGER.error("  - {}({})", m.getName(), java.util.Arrays.toString(m.getParameterTypes()));
-                            }
-                            reflectionFailed = true;
-                            return;
-                        }
+                        // Unknown signatures cannot safely be invoked. Disable the
+                        // adapter once and let the authoritative fallback action run.
+                        reflectionFailed = true;
+                        RunicGodsMod.LOGGER.warn("[RunicGods] Unsupported Iron's Spells casting API; using domain fallbacks");
+                        return;
                     }
                 }
+            }
+
+            preCastMethod = optionalMethod(abstractSpellClass, "checkPreCastConditions",
+                    Level.class, int.class, LivingEntity.class, magicDataClass);
+            castCompleteMethod = optionalMethod(abstractSpellClass, "onServerCastComplete",
+                    Level.class, int.class, LivingEntity.class, magicDataClass, boolean.class);
+            resetCastDataMethod = optionalMethod(magicDataClass, "resetAdditionalCastData");
+            castTypeMethod = optionalMethod(abstractSpellClass, "getCastType");
+            if (preCastMethod == null || castCompleteMethod == null || resetCastDataMethod == null) {
+                RunicGodsMod.LOGGER.warn("[RunicGods] Iron's Spells: cast lifecycle methods missing (preCast {}, complete {},"
+                                + " reset {}); targeted spells may not find their target",
+                        preCastMethod != null, castCompleteMethod != null, resetCastDataMethod != null);
             }
 
             RunicGodsMod.LOGGER.info("[RunicGods] Iron's Spells reflection initialized successfully (method style: {})", castMethodStyle);
@@ -135,6 +139,26 @@ public class IronsSpellsCompat {
             RunicGodsMod.LOGGER.error("[RunicGods] Failed to initialize Iron's Spells reflection.", e);
             reflectionFailed = true;
         }
+    }
+
+    @Nullable
+    private static Method optionalMethod(Class<?> owner, String name, Class<?>... parameters) {
+        try {
+            return owner.getMethod(name, parameters);
+        } catch (NoSuchMethodException e) {
+            return null;
+        }
+    }
+
+    /**
+     * What this install of Iron's Spells supports, resolving the reflection
+     * handles once: "cast" when spells can be cast, "lookup" when only spell ids
+     * resolve, "none" when the API is unrecognized.
+     */
+    public static String capability() {
+        initReflection();
+        if (reflectionFailed || getSpellMethod == null) return "none";
+        return castMethod != null ? "cast" : "lookup";
     }
 
     /**
@@ -160,12 +184,41 @@ public class IronsSpellsCompat {
     }
 
     /**
+     * True for a registered spell whose cast type is CONTINUOUS. Such a spell
+     * does its work in ticks while the caster keeps channeling (blaze storm,
+     * fire breath, starfall), and Iron's drives that only for its own casting
+     * mobs; cast once and completed it does nothing, so avatars decline it and
+     * use the entry's fallback ability.
+     */
+    public static boolean isChanneled(ResourceLocation spellId) {
+        initReflection();
+        if (reflectionFailed || getSpellMethod == null || spellId == null) return false;
+        try {
+            return isChanneledSpell(getSpellMethod.invoke(null, spellId));
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean isChanneledSpell(Object spell) {
+        if (spell == null || spell == noneSentinel || castTypeMethod == null) return false;
+        try {
+            Object type = castTypeMethod.invoke(spell);
+            return type instanceof Enum<?> e && "CONTINUOUS".equals(e.name());
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
      * Attempt to cast a spell from Iron's Spellbooks programmatically using reflection.
      *
      * @return true if the spell was successfully cast
      */
     public static boolean castSpell(LivingEntity caster, LivingEntity target,
                                      String spellId, int level) {
+        if (caster == null || target == null || !caster.isAlive() || !target.isAlive()
+                || caster.level() != target.level() || caster.level().isClientSide()) return false;
         initReflection();
 
         if (reflectionFailed || castMethod == null) {
@@ -177,15 +230,22 @@ public class IronsSpellsCompat {
             ResourceLocation spellRL = new ResourceLocation(spellId);
             Object spell = getSpellMethod.invoke(null, spellRL);
 
-            // Iron's Spells returns SpellRegistry.none() sentinel for unknown spells, NOT null
+            // Iron's Spells returns SpellRegistry.none() sentinel for unknown spells, NOT null.
+            // The data validator already warned about the id once per reload.
             if (spell == null || spell == noneSentinel) {
-                RunicGodsMod.LOGGER.warn("[RunicGods] Spell '{}' not found in Iron's Spells registry (got {} sentinel)",
+                RunicGodsMod.LOGGER.debug("[RunicGods] Spell '{}' not found in Iron's Spells registry (got {} sentinel)",
                         spellId, spell == null ? "null" : "none()");
                 return false;
             }
 
-            // Aim the caster at the target so directional spells fire correctly
-            Vec3 look = target.position().subtract(caster.position()).normalize();
+            if (isChanneledSpell(spell)) {
+                RunicGodsMod.LOGGER.debug("[RunicGods] '{}' is channeled; the fallback ability acts instead", spellId);
+                return false;
+            }
+
+            // Aim the caster's eyes at the target's body, so directional spells fire
+            // correctly and a targeted spell's pre-cast raycast finds the target.
+            Vec3 look = target.getBoundingBox().getCenter().subtract(caster.getEyePosition()).normalize();
             float yRot = (float) (Math.atan2(-look.x, look.z) * (180.0 / Math.PI));
             float xRot = (float) (Math.atan2(-look.y, look.horizontalDistance()) * (180.0 / Math.PI));
             caster.setYRot(yRot);
@@ -194,25 +254,32 @@ public class IronsSpellsCompat {
 
             if (caster.level() instanceof ServerLevel serverLevel) {
                 switch (castMethodStyle) {
-                    case "onCast" -> {
-                        // onCast(Level, int, LivingEntity, CastSource, MagicData)
-                        // First param is Level — ServerLevel IS-A Level, so we pass it directly
+                    case "onCast", "onCast-ServerLevel" -> {
+                        // onCast(Level | ServerLevel, int, LivingEntity, CastSource, MagicData)
                         Object magicData = getMagicDataMethod.invoke(null, caster);
-                        castMethod.invoke(spell, (Level) serverLevel, level, caster, castSourceMob, magicData);
-                        RunicGodsMod.LOGGER.info("[RunicGods] Cast '{}' lv{} via onCast (Level param)", spellId, level);
-                        return true;
-                    }
-                    case "onCast-ServerLevel" -> {
-                        // onCast(ServerLevel, int, LivingEntity, CastSource, MagicData)
-                        Object magicData = getMagicDataMethod.invoke(null, caster);
-                        castMethod.invoke(spell, serverLevel, level, caster, castSourceMob, magicData);
-                        RunicGodsMod.LOGGER.info("[RunicGods] Cast '{}' lv{} via onCast (ServerLevel param)", spellId, level);
+                        if (resetCastDataMethod != null) resetCastDataMethod.invoke(magicData);
+                        if (preCastMethod != null
+                                && !Boolean.TRUE.equals(preCastMethod.invoke(spell, (Level) serverLevel, level, caster, magicData))) {
+                            // No target in sight, or the spell refuses this caster: the domain fallback acts instead.
+                            if (resetCastDataMethod != null) resetCastDataMethod.invoke(magicData);
+                            RunicGodsMod.LOGGER.debug("[RunicGods] '{}' declined its pre-cast check", spellId);
+                            return false;
+                        }
+                        try {
+                            castMethod.invoke(spell, serverLevel, level, caster, castSourceMob, magicData);
+                        } finally {
+                            if (castCompleteMethod != null) {
+                                castCompleteMethod.invoke(spell, (Level) serverLevel, level, caster, magicData, false);
+                            } else if (resetCastDataMethod != null) {
+                                resetCastDataMethod.invoke(magicData);
+                            }
+                        }
+                        RunicGodsMod.LOGGER.debug("[RunicGods] Cast '{}' lv{} via {}", spellId, level, castMethodStyle);
                         return true;
                     }
                     case "attemptInitiateCast" -> {
-                        castMethod.invoke(spell, ItemStack.EMPTY, level, (Level) serverLevel, caster, castSourceMob, true);
-                        RunicGodsMod.LOGGER.info("[RunicGods] Cast '{}' lv{} via attemptInitiateCast", spellId, level);
-                        return true;
+                        Object accepted = castMethod.invoke(spell, ItemStack.EMPTY, level, (Level) serverLevel, caster, castSourceMob, true);
+                        return !(accepted instanceof Boolean result) || result;
                     }
                     default -> {
                         // Discovered method — try invoking with best-guess params
@@ -285,14 +352,9 @@ public class IronsSpellsCompat {
                     "createScrollContainer", abstractSpellClass, int.class, ItemStack.class);
             createScrollContainer.invoke(null, spell, spellLevel, scrollStack);
 
-            // Drop the scroll
-            ItemEntity itemEntity = new ItemEntity(
-                    boss.level(),
-                    boss.getX(), boss.getY() + 0.5, boss.getZ(),
-                    scrollStack
-            );
-            itemEntity.setDefaultPickUpDelay();
-            boss.level().addFreshEntity(itemEntity);
+            // Drop the scroll with the rest of the death loot, so drop events (grave and
+            // corpse mods, loot collectors) see it like any other drop.
+            boss.spawnAtLocation(scrollStack, 0.5F);
 
             RunicGodsMod.LOGGER.debug("[RunicGods] Dropped Iron's Spells scroll: {} lv{}", chosen.spellId(), spellLevel);
         } catch (Exception e) {

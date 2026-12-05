@@ -1,0 +1,38 @@
+{
+  "pattern": "arcane",
+  "overrides": {
+    "event:monument": {
+      "particle_count": 2
+    },
+    "event:idle": {
+      "particle_count": 2
+    },
+    "event:telegraph": {
+      "particle_count": 6
+    },
+    "ability:scar": {
+      "particle_count": 3,
+      "lifetime_ticks": 20,
+      "scale": 0.055,
+      "opacity": 0.2
+    },
+    "ability:latent_curse": {
+      "particle_count": 3,
+      "lifetime_ticks": 20,
+      "scale": 0.06,
+      "opacity": 0.25
+    },
+    "event:interrupt": {
+      "particle_count": 4,
+      "lifetime_ticks": 10,
+      "scale": 0.065,
+      "opacity": 0.35
+    }
+  },
+  "color": "#B7B8E5",
+  "accent": "#E7ECFA",
+  "lifetime_ticks": 20,
+  "scale": 0.1,
+  "opacity": 0.45,
+  "particle_count": 12
+}

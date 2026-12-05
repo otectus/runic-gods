@@ -42,7 +42,8 @@ public class BossPersistenceTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena", timeoutTicks = 400)
     public static void enragedStateSurvivesNbtRoundTrip(GameTestHelper helper) {
         GodBossEntity boss = GameTestSupport.spawnBoss(helper, AUREX, SPAWN);
-        Player target = helper.makeMockPlayer();
+        Player target = helper.makeMockSurvivalPlayer();
+        target.setPos(boss.getX() + 4, boss.getY(), boss.getZ());
 
         helper.runAfterDelay(2, () -> {
             boss.setTarget(target);
@@ -74,7 +75,8 @@ public class BossPersistenceTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena", timeoutTicks = 400)
     public static void reloadDoesNotReplayEnrageVfx(GameTestHelper helper) {
         GodBossEntity boss = GameTestSupport.spawnBoss(helper, AUREX, SPAWN);
-        Player target = helper.makeMockPlayer();
+        Player target = helper.makeMockSurvivalPlayer();
+        target.setPos(boss.getX() + 4, boss.getY(), boss.getZ());
 
         helper.runAfterDelay(2, () -> {
             boss.setTarget(target);

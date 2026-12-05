@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:worship",
+  "sort": 30,
+  "icon": "minecraft:candle",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.prayer.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.prayer.2.title",
+      "text": "runic_gods.codex.entry.prayer.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:grace_and_decay",
+    "runic_gods:reconciliation",
+    "runic_gods:ts_prayer"
+  ]
+}

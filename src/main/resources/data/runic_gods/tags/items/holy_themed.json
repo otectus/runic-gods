@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:glowstone",
+    "minecraft:gold_ingot",
+    "minecraft:golden_apple",
+    "minecraft:glowstone_dust"
+  ]
+}

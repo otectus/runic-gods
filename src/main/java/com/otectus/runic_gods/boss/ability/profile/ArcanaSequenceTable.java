@@ -23,6 +23,7 @@ public final class ArcanaSequenceTable {
     /** The table shipped with Nyxara, mirrored by {@code nyxara.json}. */
     public static final String DEFAULT_TABLE =
             "bolt,orb,rift;orb,bolt,bolt;rift,bolt,orb;bolt,bolt,rift";
+    private static final java.util.Map<String, List<List<String>>> CACHE = new java.util.LinkedHashMap<>();
 
     private ArcanaSequenceTable() {
     }
@@ -31,11 +32,17 @@ public final class ArcanaSequenceTable {
      * Splits {@code raw} into rows of three known schools. Rows of any other
      * shape are dropped; a table with nothing left falls back to the default.
      */
-    public static List<List<String>> parse(String raw) {
+    public static synchronized List<List<String>> parse(String raw) {
+        if (raw == null || raw.length() > 4096) raw = DEFAULT_TABLE;
+        List<List<String>> cached = CACHE.get(raw);
+        if (cached != null) return cached;
         List<List<String>> rows = new ArrayList<>();
         for (String rawRow : raw.split(";")) {
+            if (rows.size() >= 64) break;
+            String[] cells = rawRow.split(",", -1);
+            if (cells.length != ROW_LENGTH) continue;
             List<String> row = new ArrayList<>(ROW_LENGTH);
-            for (String cell : rawRow.split(",")) {
+            for (String cell : cells) {
                 String school = cell.trim().toLowerCase(java.util.Locale.ROOT);
                 if (SCHOOLS.contains(school)) {
                     row.add(school);
@@ -45,7 +52,10 @@ public final class ArcanaSequenceTable {
                 rows.add(List.copyOf(row));
             }
         }
-        return rows.isEmpty() && !DEFAULT_TABLE.equals(raw) ? parse(DEFAULT_TABLE) : List.copyOf(rows);
+        List<List<String>> result = rows.isEmpty() && !DEFAULT_TABLE.equals(raw) ? parse(DEFAULT_TABLE) : List.copyOf(rows);
+        if (CACHE.size() >= 32) CACHE.remove(CACHE.keySet().iterator().next());
+        CACHE.put(raw, result);
+        return result;
     }
 
     /** The row at {@code index}, wrapped, so the cycle never runs off the end. */

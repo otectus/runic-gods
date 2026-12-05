@@ -4,18 +4,18 @@ import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.ability.ActionContext;
 import com.otectus.runic_gods.boss.ability.BossAbilityProfile;
 import com.otectus.runic_gods.boss.ability.BossAction;
-import com.otectus.runic_gods.util.DomainColors;
-import net.minecraft.core.particles.DustParticleOptions;
+
+
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
+
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector3f;
+
 
 import java.util.List;
 
@@ -37,7 +37,7 @@ public class DefaultProfile implements BossAbilityProfile {
 
     private final List<BossAction> actions = List.of(
             BossAction.of(BOLT, 15, 0, DefaultProfile::castBolt),
-            BossAction.of(NOVA, 15, 0, DefaultProfile::castNova)
+            new BossAction(NOVA, 15, 10, com.otectus.runic_gods.data.GodDefinition.SpellEntry.TRACKING_NONE, false, false, DefaultProfile::castNova)
     );
 
     @Override
@@ -53,38 +53,11 @@ public class DefaultProfile implements BossAbilityProfile {
     /** Straight-line hit-scan that damages the first living entity along the ray. */
     private static void castBolt(ActionContext ctx) {
         ServerLevel level = ctx.level();
-        Vec3 from = ctx.boss().getEyePosition();
-        Vec3 aim = ctx.lockedPos().add(0.0, 1.0, 0.0);
-        Vec3 direction = aim.subtract(from);
-        if (direction.lengthSqr() < 1.0E-4) return;
-        direction = direction.normalize();
-
-        Vector3f color = DomainColors.getDomainColor(ctx.domain());
-        DustParticleOptions dust = new DustParticleOptions(color, 1.4f);
-
-        float damage = (float) (ctx.boss().getAttributeValue(Attributes.ATTACK_DAMAGE) * BOLT_DAMAGE_FRACTION);
-        LivingEntity hit = null;
-
-        for (double travelled = 0.5; travelled <= BOLT_RANGE && hit == null; travelled += 0.5) {
-            Vec3 point = from.add(direction.scale(travelled));
-            level.sendParticles(dust, point.x, point.y, point.z, 1, 0.02, 0.02, 0.02, 0.0);
-
-            AABB probe = new AABB(point, point).inflate(0.9);
-            for (LivingEntity candidate : level.getEntitiesOfClass(LivingEntity.class, probe,
-                    e -> e != ctx.boss() && e.isAlive() && e.isAttackable())) {
-                hit = candidate;
-                break;
-            }
-        }
-
+        LivingEntity hit = ProfileSupport.hitScan(ctx, 1.4f);
         if (hit != null) {
-            hit.hurt(ctx.boss().damageSources().magic(), damage);
-            level.sendParticles(dust, hit.getX(), hit.getY() + 1.0, hit.getZ(),
-                    18, 0.4, 0.5, 0.4, 0.05);
-            level.sendParticles(DomainColors.getDomainParticle(ctx.domain()),
-                    hit.getX(), hit.getY() + 1.0, hit.getZ(), 10, 0.3, 0.4, 0.3, 0.02);
+            hit.hurt(ctx.boss().damageSources().magic(), ProfileSupport.damage(ctx, BOLT_DAMAGE_FRACTION));
+            ProfileSupport.burst(ctx, hit.position(), ProfileSupport.dust(ctx.domain(), 1.4f), 18);
         }
-
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 0.8F, 1.2F);
     }
@@ -94,20 +67,11 @@ public class DefaultProfile implements BossAbilityProfile {
         ServerLevel level = ctx.level();
         Vec3 center = ctx.boss().position();
 
-        Vector3f color = DomainColors.getDomainColor(ctx.domain());
-        DustParticleOptions dust = new DustParticleOptions(color, 1.8f);
-
-        for (int i = 0; i < 48; i++) {
-            double angle = (i / 48.0) * Math.PI * 2;
-            level.sendParticles(dust,
-                    center.x + Math.cos(angle) * NOVA_RADIUS, center.y + 0.6,
-                    center.z + Math.sin(angle) * NOVA_RADIUS,
-                    1, 0.05, 0.05, 0.05, 0.0);
-        }
+        ProfileSupport.ring(ctx, center, NOVA_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 32);
 
         AABB area = ctx.boss().getBoundingBox().inflate(NOVA_RADIUS);
         for (Player player : level.getEntitiesOfClass(Player.class, area,
-                p -> p.isAlive() && !p.isSpectator())) {
+                p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && p.position().distanceToSqr(center) <= NOVA_RADIUS * NOVA_RADIUS)) {
             player.hurt(ctx.boss().damageSources().magic(), NOVA_DAMAGE);
             Vec3 push = player.position().subtract(center);
             player.knockback(0.8, -push.x, -push.z);

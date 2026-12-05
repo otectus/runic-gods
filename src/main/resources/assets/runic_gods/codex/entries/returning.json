@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:departure",
+  "sort": 60,
+  "icon": "runic_gods:ruined_idol",
+  "pages": [
+    {
+      "type": "spotlight",
+      "item": "runic_gods:ruined_idol",
+      "text": "runic_gods.codex.entry.returning.1"
+    },
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.returning.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:leaving",
+    "runic_gods:release_and_recovery"
+  ]
+}

@@ -4,8 +4,6 @@ import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.capability.ScarData;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -19,15 +17,23 @@ import net.minecraftforge.event.entity.player.PlayerXpEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.joml.Vector3f;
 
 import java.util.UUID;
 
 /**
  * Handles the application of permanent scar effects from apostasy.
+ *
+ * Only active scars carry penalties, their totals are capped in
+ * {@link ScarData}, and the health penalty never takes a player below
+ * {@link #HEALTH_FLOOR} maximum health whatever else lowered it. A cleansed
+ * scar keeps its record and its wisps. Effects are recomputed after login,
+ * respawn, a dimension change, a cleanse and a configuration reload.
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class ScarEffectHandler {
+
+    /** No combination of scars lowers maximum health below five hearts. */
+    public static final float HEALTH_FLOOR = 10.0f;
 
     // Modifier UUIDs for scar effects
     private static final UUID SCAR_HEALTH_MODIFIER_UUID = UUID.fromString("b3e8c5a1-7f2d-4e9a-b8c1-5d6e7f8a9b0c");
@@ -53,6 +59,20 @@ public class ScarEffectHandler {
         }
     }
 
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            recomputeScarEffects(player);
+        }
+    }
+
+    /** Every online player's scars, after a configuration reload. */
+    public static void recomputeAll(net.minecraft.server.MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            recomputeScarEffects(player);
+        }
+    }
+
     /**
      * Apply XP penalty from scars.
      */
@@ -70,7 +90,7 @@ public class ScarEffectHandler {
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(serverPlayer);
         ScarData scarData = data.getScarData();
 
-        if (scarData.getScarCount() == 0) {
+        if (scarData.getActiveScarCount() == 0) {
             return;
         }
 
@@ -83,24 +103,16 @@ public class ScarEffectHandler {
     }
 
     /**
-     * Apply death penalty increase from scars.
+     * The extra share a death costs a scarred player: fewer experience orbs
+     * survive and less is retained. Read by {@code DeathRetention} on the real
+     * death; bounded so no combination makes a death take more than everything.
      */
-    @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onPlayerDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
+    public static float getDeathPenalty(ServerPlayer player) {
+        ScarData scarData = PlayerDivinityCapability.getOrCreate(player).getScarData();
+        if (scarData.getActiveScarCount() == 0) {
+            return 0f;
         }
-
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        ScarData scarData = data.getScarData();
-
-        if (scarData.getScarCount() == 0) {
-            return;
-        }
-
-        // Store death penalty modifier in persistent data for use on drop event
-        float deathPenalty = scarData.getTotalDeathPenalty();
-        player.getPersistentData().putFloat("runic_gods:scar_death_penalty", deathPenalty);
+        return Math.max(0f, Math.min(0.9f, scarData.getTotalDeathPenalty()));
     }
 
     /**
@@ -117,9 +129,10 @@ public class ScarEffectHandler {
         applyLuckReduction(player, scarData.getTotalLuckReduction());
 
         if (scarData.getScarCount() > 0) {
-            RunicGodsMod.LOGGER.debug("Applied scar effects for player {}: {} scars, {}% health reduction",
+            RunicGodsMod.LOGGER.debug("Applied scar effects for player {}: {} scars ({} active), {}% health reduction",
                     player.getName().getString(),
                     scarData.getScarCount(),
+                    scarData.getActiveScarCount(),
                     (int)(scarData.getTotalHealthReduction() * 100));
         }
     }
@@ -136,9 +149,10 @@ public class ScarEffectHandler {
         // Remove existing modifier
         healthAttr.removeModifier(SCAR_HEALTH_MODIFIER_UUID);
 
-        if (reduction > 0) {
-            // Cap at 50% health reduction
-            float cappedReduction = Math.min(reduction, 0.5f);
+        // The share that keeps the floor: whatever else lowered maximum health,
+        // scars never take it under HEALTH_FLOOR (and never touch one already there).
+        float cappedReduction = allowedHealthReduction((float) healthAttr.getValue(), reduction);
+        if (cappedReduction > 0) {
 
             // Apply as multiplicative reduction
             AttributeModifier modifier = new AttributeModifier(
@@ -154,6 +168,18 @@ public class ScarEffectHandler {
                 player.setHealth(player.getMaxHealth());
             }
         }
+    }
+
+    /**
+     * The scar health reduction that may apply to a maximum health of
+     * {@code maxWithoutScars}: at most 50%, and never below {@link #HEALTH_FLOOR}.
+     */
+    public static float allowedHealthReduction(float maxWithoutScars, float reduction) {
+        if (!(reduction > 0f) || !(maxWithoutScars > HEALTH_FLOOR)) {
+            return 0f;
+        }
+        float floorShare = 1f - HEALTH_FLOOR / maxWithoutScars;
+        return Math.max(0f, Math.min(Math.min(reduction, ScarData.MAX_HEALTH_REDUCTION), floorShare));
     }
 
     /**
@@ -182,13 +208,13 @@ public class ScarEffectHandler {
 
     /**
      * Get the durability penalty multiplier for a player.
-     * Called from EffectEventHandler when processing item damage.
+     * Combined with the active blessing by DurabilityDamage before vanilla Unbreaking.
      */
     public static float getDurabilityPenaltyMultiplier(ServerPlayer player) {
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
         ScarData scarData = data.getScarData();
 
-        if (scarData.getScarCount() == 0) {
+        if (scarData.getActiveScarCount() == 0) {
             return 1.0f;
         }
 
@@ -212,21 +238,9 @@ public class ScarEffectHandler {
 
         if (!(player.level() instanceof ServerLevel serverLevel)) return;
 
-        // Dark wisp particles - intensity scales with scar count (1-3 particles)
-        int particleCount = Math.min(scarCount, 3);
-        DustParticleOptions darkWisp = new DustParticleOptions(
-                new Vector3f(0.15f, 0.05f, 0.2f), 0.8f);
-
-        serverLevel.sendParticles(darkWisp,
-                player.getX(), player.getY() + 0.3, player.getZ(),
-                particleCount, 0.25, 0.15, 0.25, 0.01);
-
-        // At 3+ scars, also spawn soul particles
-        if (scarCount >= 3 && player.tickCount % 80 == 0) {
-            serverLevel.sendParticles(ParticleTypes.SOUL,
-                    player.getX(), player.getY() + 0.5, player.getZ(),
-                    1, 0.2, 0.1, 0.2, 0.01);
-        }
+        com.otectus.runic_gods.vfx.EncounterVfx.send(serverLevel, player.getId(), data.getLastAbandonedGodId(), "death",
+                "scar", "", com.otectus.runic_gods.vfx.VfxEvent.APOSTASY, com.otectus.runic_gods.vfx.VfxShape.POINT,
+                player.position(), player.position(), .3 + Math.min(3, scarCount) * .05, 20, false);
     }
 
     /**

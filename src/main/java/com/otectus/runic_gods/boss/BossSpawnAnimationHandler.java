@@ -6,11 +6,8 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.registry.ModEntities;
-import com.otectus.runic_gods.util.DomainColors;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +15,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -74,6 +70,7 @@ public class BossSpawnAnimationHandler {
         }
 
         BlockPos center = record.center();
+        boss.setArenaId(record.arenaId());
 
         // If spawn animation is disabled, place the boss instantly at final position
         if (!RunicGodsConfig.COMMON.bossSpawnAnimationEnabled.get()) {
@@ -192,7 +189,7 @@ public class BossSpawnAnimationHandler {
         }
 
         // --- Particles ---
-        spawnParticles(seq, progress);
+        spawnParticles(seq);
 
         // --- Sound stages ---
         if (seq.ticksElapsed == 30) {
@@ -209,58 +206,11 @@ public class BossSpawnAnimationHandler {
         }
     }
 
-    private static void spawnParticles(SpawnSequence seq, double progress) {
-        double cx = seq.center.getX() + 0.5;
-        double cy = seq.center.getY() + 2.0; // altar surface level
-        double cz = seq.center.getZ() + 0.5;
-
-        // Block break particles from the altar accent block
-        if (seq.ticksElapsed % 4 == 0) {
-            BlockState altarBlock = seq.level.getBlockState(seq.center.above()); // accent block at cy+1
-            if (!altarBlock.isAir()) {
-                seq.level.sendParticles(
-                        new BlockParticleOption(ParticleTypes.BLOCK, altarBlock),
-                        cx, cy, cz,
-                        5, 0.5, 0.3, 0.5, 0.05);
-            }
-        }
-
-        // Rising smoke
-        if (seq.ticksElapsed % 3 == 0) {
-            seq.level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
-                    cx, cy + 0.5, cz,
-                    3, 0.4, 0.1, 0.4, 0.02);
-        }
-
-        // School-specific particles (every 5 ticks)
-        if (seq.ticksElapsed % 5 == 0) {
-            spawnDomainParticles(seq.level, cx, cy, cz, seq.divineDomain, progress);
-        }
-
-        // Intensifying spiral ring as boss rises
-        if (progress > 0.25 && seq.ticksElapsed % 6 == 0) {
-            int count = (int) (8 + progress * 16);
-            double radius = 2.0 - progress * 0.5;
-            for (int i = 0; i < count; i++) {
-                double angle = (i / (double) count) * Math.PI * 2
-                        + seq.ticksElapsed * 0.15;
-                seq.level.sendParticles(ParticleTypes.ENCHANT,
-                        cx + Math.cos(angle) * radius,
-                        cy + progress * 2.0,
-                        cz + Math.sin(angle) * radius,
-                        2, 0.05, 0.2, 0.05, 0.1);
-            }
-        }
-    }
-
-    static void spawnDomainParticles(ServerLevel level, double cx, double cy,
-                                              double cz, String domain, double progress) {
-        int count = (int) (3 + progress * 8);
-        double spread = 1.0 + progress * 0.5;
-        double speed = domain.equalsIgnoreCase("time") || domain.equalsIgnoreCase("chaos") || domain.equalsIgnoreCase("arcana") ? 0.1 : 0.02;
-
-        level.sendParticles(DomainColors.getDomainParticle(domain),
-                cx, cy, cz, count, spread, 0.5, spread, speed);
+    private static void spawnParticles(SpawnSequence seq) {
+        if (seq.ticksElapsed != 1) return;
+        Vec3 origin = new Vec3(seq.center.getX() + .5, seq.center.getY() + 2, seq.center.getZ() + .5);
+        com.otectus.runic_gods.vfx.EncounterVfx.send(seq.boss, com.otectus.runic_gods.vfx.VfxEvent.MANIFEST,
+                com.otectus.runic_gods.vfx.VfxShape.RING, "manifestation", origin, origin, 1.5, TOTAL_DURATION, false);
     }
 
     private static void finalizeSpawn(SpawnSequence seq) {
@@ -283,9 +233,9 @@ public class BossSpawnAnimationHandler {
         double cy = seq.center.getY() + END_Y_OFFSET;
         double cz = seq.center.getZ() + 0.5;
 
-        seq.level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
-                cx, cy + 1.0, cz, 1, 0, 0, 0, 0);
-        spawnDomainParticles(seq.level, cx, cy, cz, seq.divineDomain, 1.0);
+        Vec3 reveal = new Vec3(cx, cy, cz);
+        com.otectus.runic_gods.vfx.EncounterVfx.send(boss, com.otectus.runic_gods.vfx.VfxEvent.IMPACT,
+                com.otectus.runic_gods.vfx.VfxShape.RING, "manifestation_reveal", reveal, reveal, 2, 24, false);
 
         seq.level.playSound(null, seq.center, SoundEvents.ENDER_DRAGON_GROWL,
                 SoundSource.HOSTILE, 1.0F, 0.6F);

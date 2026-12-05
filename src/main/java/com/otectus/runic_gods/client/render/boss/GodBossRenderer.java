@@ -19,7 +19,8 @@ import javax.annotation.Nullable;
 
 /**
  * Custom GeckoLib renderer for god boss entities.
- * Renders domain-colored glowing eyes, combat aura, shield bubble, and held items.
+ * Renders the emissive sheet (eyes, runes, trim) at the player's chosen brightness, the
+ * combat aura, the shield ward, and held items.
  */
 public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
 
@@ -33,10 +34,10 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
         withScale(BOSS_SCALE);
         this.shadowRadius = 0.7F;
 
-        // Emissive eye glow — domain-colored, phase-reactive (first layer = closest to model)
-        // boss_<god>_glowing.png: emissive eyes, runes and trim painted by tools/god_skins.py
+        // boss_<god>_glowing.png carries the eyes as well as the runes and trim, and
+        // RenderType.eyes blends additively: a second eye layer on top of it stacked
+        // the brightness, so the emissive sheet is the only pass over the eyes.
         addRenderLayer(new GodBossEmissiveLayer(this));
-        addRenderLayer(new GodBossEyeGlowLayer(this));
 
         // Domain-colored aura during combat/enrage
         addRenderLayer(new GodBossAuraLayer(this));
@@ -57,7 +58,8 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
 
             @Override
             protected ItemDisplayContext getTransformTypeForStack(GeoBone bone, ItemStack stack, GodBossEntity entity) {
-                return ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+                return bone.getName().equals(LEFT_HAND_BONE)
+                        ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
             }
 
             @Override
@@ -65,7 +67,7 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
                                               GodBossEntity entity, MultiBufferSource bufferSource,
                                               float partialTick, int packedLight, int packedOverlay) {
                 poseStack.pushPose();
-                if (bone.getName().equals(RIGHT_HAND_BONE)) {
+                if (bone.getName().equals(RIGHT_HAND_BONE) || bone.getName().equals(LEFT_HAND_BONE)) {
                     poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
                     poseStack.translate(0.0, 0.05, -0.15);
                 }
@@ -86,6 +88,13 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
     }
 
     @Override
+    protected float getDeathMaxRotation(GodBossEntity entity) {
+        // The authored death clip already falls from the root; vanilla's extra 90-degree
+        // corpse rotation would rotate it twice and lift the visible body off the arena.
+        return 0;
+    }
+
+    @Override
     public void preRender(PoseStack poseStack, GodBossEntity entity, BakedGeoModel model,
                           MultiBufferSource bufferSource, VertexConsumer buffer,
                           boolean isReRender, float partialTick, int packedLight,
@@ -103,26 +112,25 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
                                 MultiBufferSource bufferSource, VertexConsumer buffer,
                                 boolean isReRender, float partialTick, int packedLight,
                                 int packedOverlay, float red, float green, float blue, float alpha) {
-        if (entity.isEnraged()) {
-            float pulse = (float) (0.7 + 0.3 * Math.sin((entity.tickCount + partialTick) * 0.15));
-            red = 1.0f;
-            green = 0.5f * pulse;
-            blue = 0.5f * pulse;
-        }
-
         super.actuallyRender(poseStack, entity, model, renderType, bufferSource, buffer,
                 isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
     }
 
     private void hideAccessoryBones(GodBossEntity entity, BakedGeoModel model) {
         for (String boneName : ACCESSORY_BONES) {
-            model.getBone(boneName).ifPresent(bone -> bone.setHidden(true));
+            model.getBone(boneName).ifPresent(bone -> {
+                bone.setHidden(true);
+                bone.setChildrenHidden(true);
+            });
         }
 
         var renderData = entity.getGodRenderData();
         if (renderData != null) {
             for (String accessory : renderData.accessories()) {
-                model.getBone(accessory).ifPresent(bone -> bone.setHidden(false));
+                model.getBone(accessory).ifPresent(bone -> {
+                    bone.setHidden(false);
+                    bone.setChildrenHidden(false);
+                });
             }
         }
     }

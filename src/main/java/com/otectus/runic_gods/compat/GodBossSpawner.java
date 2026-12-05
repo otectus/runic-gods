@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -48,8 +49,15 @@ public final class GodBossSpawner {
         GodWorldState state = GodWorldState.get(level.getServer());
         String godIdKey = godId.toString();
 
-        if (state.isGodAssigned(godIdKey)) {
-            // Another tower has already claimed this god; leave this one alone.
+        String dim = level.dimension().location().toString();
+        var existing = state.getArena(TowerAssignment.towerArenaId(dim, towerPos));
+        if (existing.isPresent()) {
+            // This tower already is an arena: its own lifecycle decides when the avatar returns.
+            return BossSpawnResult.GOD_ALREADY_ASSIGNED;
+        }
+        int cap = RunicGodsConfig.COMMON.maxArenasPerGod.get();
+        if (cap > 0 && state.towerArenaCount(godIdKey) >= cap) {
+            // The configured number of towers already belongs to this god; leave this one alone.
             return BossSpawnResult.GOD_ALREADY_ASSIGNED;
         }
 
@@ -58,11 +66,7 @@ public final class GodBossSpawner {
                 towerPos.getX() - r, towerPos.getY() - ARENA_Y_PAD_BELOW, towerPos.getZ() - r,
                 towerPos.getX() + r, towerPos.getY() + ARENA_Y_PAD_ABOVE, towerPos.getZ() + r
         );
-        String dim = level.dimension().location().toString();
-        TowerAssignment record = new TowerAssignment(
-                godIdKey, towerPos, bounds, dim,
-                0L, 0L, false, null, false
-        );
+        TowerAssignment record = TowerAssignment.pending(godIdKey, towerPos, bounds, dim);
 
         Optional<UUID> bossUUID = BossSpawnAnimationHandler.beginSpawnSequence(level, record);
         if (bossUUID.isEmpty()) {
@@ -70,9 +74,10 @@ public final class GodBossSpawner {
         }
 
         // The boss exists — now, and only now, commit the assignment.
-        state.setTower(godIdKey, record.withBossSpawned(bossUUID.get()));
+        state.putArena(record.markAlive(bossUUID.get()));
         RunicGodsMod.LOGGER.info("[RunicGods] BABT: spawned {} for {} tower at {} in {}",
                 godIdKey, towerType, towerPos, dim);
+        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(godIdKey, towerPos));
         return BossSpawnResult.SPAWNED;
     }
 }

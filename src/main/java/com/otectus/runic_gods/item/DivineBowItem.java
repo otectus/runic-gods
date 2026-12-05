@@ -37,14 +37,20 @@ import java.util.List;
  * Viren's Lifewood Bow — divine bow of the life domain.
  * - 30% faster draw speed
  * - Arrows have no gravity (fly straight)
- * - Base arrow damage: 9
+ * - Arrow base damage +1 over the arrow's own (a plain arrow: 3.0, about 9 at a full draw,
+ *   since arrow damage is base damage times speed)
  * - Passive: Speed I while held in mainhand
- * - Special (Shift+Right-click): Stormstrike — instant lightning arrow, 12s cooldown
+ * - Special (Shift+Right-click): Stormstrike - an instant arrow; on a hostile it adds 6 damage
+ *   and roots, on an ally it does no harm and heals instead. 12s cooldown
  */
 public class DivineBowItem extends BowItem {
 
     private static final int ABILITY_COOLDOWN_TICKS = 240; // 12 seconds
-    private static final float BASE_ARROW_DAMAGE = 9.0f;
+    /**
+     * Added to the arrow's own base damage. Arrow damage is base damage times
+     * speed (about 3 at a full draw), so the 0.2 flat base of 9 dealt roughly 27.
+     */
+    private static final float ARROW_DAMAGE_BONUS = 1.0f;
 
     public DivineBowItem() {
         super(new Item.Properties()
@@ -72,14 +78,17 @@ public class DivineBowItem extends BowItem {
     public void releaseUsing(ItemStack stack, Level level, LivingEntity shooter, int timeLeft) {
         if (!(shooter instanceof Player player)) return;
 
+        boolean hasInfinity = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, stack) > 0;
         int useDuration = this.getUseDuration(stack) - timeLeft;
+        useDuration = net.minecraftforge.event.ForgeEventFactory.onArrowLoose(stack, level, player, useDuration,
+                !player.getProjectile(stack).isEmpty() || player.getAbilities().instabuild || hasInfinity);
+        if (useDuration < 0) return;
         float power = getDivinePowerForTime(useDuration);
         if (power < 0.1f) return;
 
-        boolean hasInfinity = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.INFINITY_ARROWS, stack) > 0;
         ItemStack arrowStack = player.getProjectile(stack);
 
-        if (!arrowStack.isEmpty() || hasInfinity) {
+        if (!arrowStack.isEmpty() || hasInfinity || player.getAbilities().instabuild) {
             if (arrowStack.isEmpty()) {
                 arrowStack = new ItemStack(Items.ARROW);
             }
@@ -88,12 +97,14 @@ public class DivineBowItem extends BowItem {
                 ArrowItem arrowItem = (ArrowItem) (arrowStack.getItem() instanceof ArrowItem
                         ? arrowStack.getItem() : Items.ARROW);
                 AbstractArrow arrow = arrowItem.createArrow(level, arrowStack, player);
+                arrow = customArrow(arrow);
                 arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f,
                         power * 3.0f, 0.5f);
 
-                // Divine bow bonuses
-                arrow.setBaseDamage(BASE_ARROW_DAMAGE);
-                arrow.setNoGravity(true); // Arrows fly straight
+                // Divine bow bonuses, on top of whatever the arrow itself brings
+                arrow.setBaseDamage(arrow.getBaseDamage() + ARROW_DAMAGE_BONUS);
+                arrow.setNoGravity(true);
+                WeaponProjectiles.mark(arrow);
 
                 if (power >= 1.0f) {
                     arrow.setCritArrow(true);
@@ -112,15 +123,16 @@ public class DivineBowItem extends BowItem {
                     arrow.setSecondsOnFire(100);
                 }
 
-                stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
-
-                if (hasInfinity) {
+                if (player.getAbilities().instabuild || arrowItem.isInfinite(arrowStack, stack, player)) {
                     arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-                } else {
-                    arrowStack.shrink(1);
                 }
-
-                level.addFreshEntity(arrow);
+                if (!level.addFreshEntity(arrow)) return;
+                stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
+                if (arrow.pickup != AbstractArrow.Pickup.CREATIVE_ONLY) {
+                    arrowStack.shrink(1);
+                    if (arrowStack.isEmpty()) player.getInventory().removeItem(arrowStack);
+                }
+                player.awardStat(net.minecraft.stats.Stats.ITEM_USED.get(this));
             }
 
             level.playSound(null, player.getX(), player.getY(), player.getZ(),
@@ -140,23 +152,24 @@ public class DivineBowItem extends BowItem {
             if (level.isClientSide()) {
                 return InteractionResultHolder.success(stack);
             }
-            if (isAbilityOnCooldown(stack)) {
+            if (DivineCooldowns.active(player, stack, ABILITY_COOLDOWN_TICKS)) {
+                DivineCooldowns.showRemaining(player, stack, ABILITY_COOLDOWN_TICKS,
+                        Component.translatable("runic_gods.weapon.lifewood_bow.ability"));
                 return InteractionResultHolder.pass(stack);
             }
             return abilityStormstrike((ServerLevel) level, (ServerPlayer) player, stack, hand);
         }
 
-        // Normal right-click = draw bow (never blocked by ability cooldown)
+        // Normal right-click = draw bow (never blocked by ability cooldown). As in
+        // vanilla, Infinity saves arrows but cannot draw without one.
         boolean hasAmmo = !player.getProjectile(stack).isEmpty();
-        if (hasAmmo) {
+        var hook = net.minecraftforge.event.ForgeEventFactory.onArrowNock(stack, level, player, hand, hasAmmo);
+        if (hook != null) return hook;
+        if (hasAmmo || player.getAbilities().instabuild) {
             player.startUsingItem(hand);
             return InteractionResultHolder.consume(stack);
         }
         return InteractionResultHolder.fail(stack);
-    }
-
-    private static boolean isAbilityOnCooldown(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().getInt("AbilityCooldownTicks") > 0;
     }
 
     private InteractionResultHolder<ItemStack> abilityStormstrike(ServerLevel level, ServerPlayer player,
@@ -164,56 +177,52 @@ public class DivineBowItem extends BowItem {
         // Fire an instant lightning arrow (no draw needed)
         Arrow arrow = new Arrow(level, player);
         arrow.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.0f, 0.0f);
-        arrow.setBaseDamage(BASE_ARROW_DAMAGE + 6.0); // +6 lightning bonus
+        // The +6 Stormstrike bonus is added once, in the attributed hurt event.
+        arrow.setBaseDamage(arrow.getBaseDamage() + ARROW_DAMAGE_BONUS);
         arrow.setNoGravity(true);
+        WeaponProjectiles.mark(arrow);
         arrow.setCritArrow(true);
         // Tag the arrow so we can spawn lightning on impact (via event listener)
         arrow.addTag("stormstrike_arrow");
         arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
-        level.addFreshEntity(arrow);
+        if (!level.addFreshEntity(arrow)) return InteractionResultHolder.fail(stack);
 
         // Grant Speed II for 4s
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1));
 
+        com.otectus.runic_gods.item.ability.AbilitySupport.visual(level, player, stack,
+                com.otectus.runic_gods.vfx.VfxShape.LINE, player.getEyePosition(),
+                player.getEyePosition().add(player.getLookAngle().scale(3)), 0.5);
         // Electric particles at bow
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                player.getX(), player.getY() + 1.5, player.getZ(),
-                20, 0.3, 0.3, 0.3, 0.2);
+
 
         level.playSound(null, player.blockPosition(),
                 SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.6F, 1.5F);
         level.playSound(null, player.blockPosition(),
                 SoundEvents.ARROW_SHOOT, SoundSource.PLAYERS, 1.0F, 0.8F);
 
-        stack.getOrCreateTag().putInt("AbilityCooldownTicks", ABILITY_COOLDOWN_TICKS);
+        DivineCooldowns.startAbility(player, stack, ABILITY_COOLDOWN_TICKS);
         stack.hurtAndBreak(3, player, p -> p.broadcastBreakEvent(hand));
         return InteractionResultHolder.consume(stack);
     }
 
     /**
-     * Called from a Forge ProjectileImpactEvent or entity tick to handle
+     * Called after a successful Forge LivingDamageEvent to handle
      * Stormstrike lightning on impact. Should be called from an event handler.
      */
     public static void onStormstrikeArrowHit(AbstractArrow arrow, LivingEntity hitEntity) {
         if (arrow.getTags().contains("stormstrike_arrow") && arrow.level() instanceof ServerLevel serverLevel) {
-            // Summon visual-only lightning
-            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
-            if (bolt != null) {
-                bolt.setVisualOnly(true);
-                bolt.moveTo(hitEntity.getX(), hitEntity.getY(), hitEntity.getZ());
-                serverLevel.addFreshEntity(bolt);
+            arrow.removeTag("stormstrike_arrow");
+            if (arrow.getOwner() instanceof ServerPlayer player) {
+                com.otectus.runic_gods.item.ability.AbilitySupport.impact(serverLevel, player,
+                        new ItemStack(com.otectus.runic_gods.registry.ModItems.LIFEWOOD_BOW.get()),
+                        hitEntity.position(), 2);
             }
-
-            // Extra lightning damage
-            hitEntity.hurt(arrow.damageSources().lightningBolt(), 6.0f);
+            // Bonus damage was included in the attributed arrow LivingHurtEvent.
 
             // Electric particles
-            serverLevel.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                    hitEntity.getX(), hitEntity.getY() + 1.0, hitEntity.getZ(),
-                    30, 0.4, 0.6, 0.4, 0.2);
-            serverLevel.sendParticles(ParticleTypes.FLASH,
-                    hitEntity.getX(), hitEntity.getY() + 1.0, hitEntity.getZ(),
-                    1, 0, 0, 0, 0);
+
+
         }
     }
 
@@ -223,15 +232,8 @@ public class DivineBowItem extends BowItem {
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide() || !(entity instanceof Player player)) return;
 
-        // Decrement ability cooldown (ticks down even if not held)
-        if (stack.hasTag() && stack.getTag().getInt("AbilityCooldownTicks") > 0) {
-            int remaining = stack.getTag().getInt("AbilityCooldownTicks") - 1;
-            if (remaining <= 0) {
-                stack.getTag().remove("AbilityCooldownTicks");
-            } else {
-                stack.getTag().putInt("AbilityCooldownTicks", remaining);
-            }
-        }
+        // Persisted ability timers do not block the vanilla bow draw pipeline.
+        LegacyAbilityCooldown.migrate(stack, entity, this, ABILITY_COOLDOWN_TICKS);
 
         if (player.getMainHandItem() != stack) return;
 
@@ -246,21 +248,16 @@ public class DivineBowItem extends BowItem {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level level,
                                  List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.literal("Stormstrike")
+        tooltip.add(Component.translatable("runic_gods.weapon.lifewood_bow.ability")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
-        tooltip.add(Component.literal("Shift+Right-click: Instant lightning arrow")
+        tooltip.add(Component.translatable("runic_gods.weapon.lifewood_bow.ability.desc")
                 .withStyle(ChatFormatting.GRAY));
-        if (isAbilityOnCooldown(stack)) {
-            int remainingSeconds = (stack.getTag().getInt("AbilityCooldownTicks") + 19) / 20;
-            tooltip.add(Component.literal("Cooldown: " + remainingSeconds + "s remaining")
-                    .withStyle(ChatFormatting.RED));
-        } else {
-            tooltip.add(Component.literal("Cooldown: 12s")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
+        // Shift-use while recovering reports the authoritative remainder in the action bar.
+        tooltip.add(Component.translatable("runic_gods.weapon.cooldown", String.format("%.1f", ABILITY_COOLDOWN_TICKS / 20.0))
+                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.empty());
-        tooltip.add(Component.literal("Passive: Arrows fly straight. Speed I while held.")
-                .withStyle(ChatFormatting.DARK_PURPLE));
+        tooltip.add(Component.translatable("runic_gods.weapon.passive",
+                Component.translatable("runic_gods.weapon.lifewood_bow.passive")).withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
     @Override

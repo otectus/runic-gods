@@ -7,12 +7,8 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ ubuntu-latest, windows-latest, macos-latest ]
+  build-linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -23,19 +19,52 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build and test
+      - name: Build
         shell: bash
-        run: ./gradlew build test --no-daemon
+        run: ./gradlew build --no-daemon
 
       - name: Upload jar
-        if: matrix.os == 'ubuntu-latest'
         uses: actions/upload-artifact@v4
         with:
           name: runic-gods-jar
           path: build/libs/*.jar
 
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        shell: bash
+        run: ./gradlew build --no-daemon
+
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Native invocation: bash on Windows runs JAVA_HOME through cygpath and
+      # hands ForgeGradle a POSIX path it cannot use.
+      - name: Build
+        shell: pwsh
+        run: .\gradlew.bat build --no-daemon
+
   gametest:
-    needs: build
+    needs: build-linux
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,3 +79,81 @@ jobs:
       - name: Run game tests
         shell: bash
         run: ./gradlew runGameTestServer --no-daemon
+
+      # The task's exit code already fails on a required failure; the summary line is
+      # checked too, so a run that stopped early can never pass for a complete one.
+      - name: Verify the GameTest summary
+        shell: bash
+        run: grep -E "All [0-9]+ required tests passed" run/logs/latest.log
+
+      - name: Upload GameTest log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-log
+          path: run/logs/latest.log
+
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install asset validation dependencies
+        shell: bash
+        run: python -m pip install -r tools/requirements-art.txt
+
+      - name: Verify development art
+        shell: bash
+        run: python tools/gen_dev_art.py --check
+
+      - name: Verify configuration reference
+        shell: bash
+        run: python tools/config_reference.py --check
+
+      - name: Resource semantic audit
+        shell: bash
+        run: python tools/validate_resources.py
+
+      - name: Unit tests
+        shell: bash
+        run: ./gradlew test --no-daemon
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports
+          path: build/reports/tests/test
+
+  server-smoke:
+    needs: build-linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Forge GameTest uses the dedicated SERVER distribution and fails on client class loading.
+      - name: Dedicated server without optional playerAnimator
+        shell: bash
+        run: ./gradlew runGameTestServer -PwithoutPlayerAnimator --no-daemon
+
+      - name: Verify the GameTest summary
+        shell: bash
+        run: grep -E "All [0-9]+ required tests passed" run/logs/latest.log

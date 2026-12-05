@@ -29,11 +29,13 @@ public class BossVisualEffectPacket {
     }
 
     public BossVisualEffectPacket(EffectType effectType, double x, double y, double z, String domain) {
+        com.otectus.runic_gods.vfx.VfxBounds.position(x, y, z);
+        java.util.Objects.requireNonNull(effectType);
         this.effectType = effectType;
         this.originX = x;
         this.originY = y;
         this.originZ = z;
-        this.domain = domain != null ? domain : "";
+        this.domain = com.otectus.runic_gods.vfx.VfxBounds.text(domain, PacketLimits.DOMAIN);
     }
 
     public static void encode(BossVisualEffectPacket msg, FriendlyByteBuf buf) {
@@ -41,7 +43,7 @@ public class BossVisualEffectPacket {
         buf.writeDouble(msg.originX);
         buf.writeDouble(msg.originY);
         buf.writeDouble(msg.originZ);
-        buf.writeUtf(msg.domain);
+        buf.writeUtf(msg.domain, PacketLimits.DOMAIN);
     }
 
     public static BossVisualEffectPacket decode(FriendlyByteBuf buf) {
@@ -49,7 +51,7 @@ public class BossVisualEffectPacket {
         double x = buf.readDouble();
         double y = buf.readDouble();
         double z = buf.readDouble();
-        String domain = buf.readUtf();
+        String domain = buf.readUtf(PacketLimits.DOMAIN);
         return new BossVisualEffectPacket(type, x, y, z, domain);
     }
 

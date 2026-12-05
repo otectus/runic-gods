@@ -1,0 +1,241 @@
+{
+  "schema": 3,
+  "id": "runic_example:halvane",
+  "display_name": "Halvane",
+  "gender": "female",
+  "domains": [
+    "hearth",
+    "hospitality",
+    "harvest"
+  ],
+  "philosophy": "No traveller leaves my door hungry.",
+  "divine_domain": "life",
+  "rivals": {
+    "primary": "runic_gods:umbriel",
+    "secondary": "runic_gods:khelr"
+  },
+  "binding": {
+    "rune_item": "runic_gods:rune",
+    "monument": {
+      "block": "runic_gods:monument",
+      "variant": "default",
+      "statue_profile": "skin_owner",
+      "fallback_profile": "MHF_Steve"
+    }
+  },
+  "favor": {
+    "thresholds": {
+      "initiate": 10,
+      "devout": 35,
+      "exalted": 70,
+      "ascendant": 95
+    },
+    "cap": 100,
+    "decay_per_day": 2.0
+  },
+  "worship": {
+    "prayer": {
+      "min_seconds": 10,
+      "cooldown_seconds": 300,
+      "favor": 1.0
+    },
+    "offering": {
+      "grace_hours": 72,
+      "adventurer_grace": "8h",
+      "diminishing_returns": true,
+      "validator": "runic_example:hearth_offering"
+    }
+  },
+  "blessings": {
+    "initiate": {
+      "effects": [
+        {
+          "type": "nourishment",
+          "interval_seconds": 30,
+          "max_food": 14,
+          "amount": 1
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 2.0,
+          "operation": "addition"
+        }
+      ],
+      "monument_ability": {
+        "type": "heal_aura",
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
+      }
+    },
+    "devout": {
+      "effects": [
+        {
+          "type": "nourishment",
+          "interval_seconds": 25,
+          "max_food": 16,
+          "amount": 1
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 4.0,
+          "operation": "addition"
+        },
+        {
+          "type": "trade_efficiency",
+          "trade_discount": 0.1
+        }
+      ],
+      "monument_ability": {
+        "type": "seasonal_rite",
+        "cooldown": "7d",
+        "adventurer_cooldown": "40m"
+      }
+    },
+    "exalted": {
+      "effects": [
+        {
+          "type": "nourishment",
+          "interval_seconds": 20,
+          "max_food": 18,
+          "amount": 1
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 6.0,
+          "operation": "addition"
+        },
+        {
+          "type": "trade_efficiency",
+          "trade_discount": 0.15
+        },
+        {
+          "type": "passive_regen",
+          "heal_per_second": 0.3
+        }
+      ],
+      "monument_ability": {
+        "type": "anoint_workshop",
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
+      }
+    },
+    "ascendant": {
+      "effects": [
+        {
+          "type": "nourishment",
+          "interval_seconds": 15,
+          "max_food": 18,
+          "amount": 1
+        },
+        {
+          "type": "attribute_modifier",
+          "attribute": "minecraft:generic.max_health",
+          "amount": 8.0,
+          "operation": "addition"
+        },
+        {
+          "type": "trade_efficiency",
+          "trade_discount": 0.2
+        },
+        {
+          "type": "passive_regen",
+          "heal_per_second": 0.6
+        }
+      ],
+      "monument_ability": {
+        "type": "bloom_event",
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
+      }
+    }
+  },
+  "apostasy": {
+    "latent_curse": {
+      "effects": [
+        {
+          "effect_id": "minecraft:hunger",
+          "amplifier": 0
+        },
+        {
+          "effect_id": "minecraft:weakness",
+          "amplifier": 0
+        }
+      ],
+      "damage_multiplier": 1.1,
+      "hunger_drain": 1.5,
+      "duration_hours": 48
+    },
+    "scar_modifiers": {
+      "health_reduction": 0.02,
+      "xp_penalty": 0.03,
+      "death_penalty_increase": 0.05,
+      "luck_reduction": 0.02,
+      "durability_penalty": 0.05
+    },
+    "trials": {
+      "finale": "mend",
+      "phase_1": {
+        "duration_seconds": 60
+      },
+      "phase_2": {
+        "duration_seconds": 120,
+        "pursuer_type": "minecraft:zombie",
+        "pursuer_count": 4
+      },
+      "phase_3": {
+        "duration_seconds": 150,
+        "pursuer_type": "minecraft:ravager"
+      }
+    }
+  },
+  "boss": {
+    "spawn_tags": [
+      "tower:land",
+      "biome:plains",
+      "biome:forest"
+    ],
+    "max_health": 260.0,
+    "armor": 8.0,
+    "attack_damage": 8.0,
+    "movement_speed": 0.28,
+    "knockback_resistance": 0.5,
+    "weapon_id": "minecraft:iron_axe",
+    "fallback_weapon_id": "minecraft:iron_sword",
+    "boss_bar_color": "yellow",
+    "boss_bar_overlay": "progress",
+    "skin_texture": "runic_gods:textures/entity/boss_default.png",
+    "combat_archetype": "runic_gods:melee",
+    "loot_table": "runic_example:entities/god_boss_halvane",
+    "spell_pool": [
+      {
+        "spell_id": "irons_spellbooks:heal",
+        "min_level": 3,
+        "max_level": 3,
+        "weight": 10,
+        "range": 999.0,
+        "fallback_ability": "runic_gods:life/heal",
+        "telegraph_ticks": 20
+      },
+      {
+        "spell_id": "irons_spellbooks:root",
+        "min_level": 3,
+        "max_level": 3,
+        "weight": 10,
+        "range": 16.0,
+        "fallback_ability": "runic_gods:life/roots",
+        "telegraph_ticks": 20
+      }
+    ],
+    "spell_cooldown_ticks": 80,
+    "leash_radius": 28.0,
+    "respawn_delay_ticks": 72000,
+    "phases": {
+      "enrage_health_percent": 0.25,
+      "enrage_damage_multiplier": 1.0,
+      "enrage_speed_multiplier": 1.0
+    }
+  }
+}

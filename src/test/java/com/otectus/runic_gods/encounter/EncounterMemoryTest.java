@@ -15,6 +15,41 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EncounterMemoryTest {
 
     @Test
+    void hazardsRoundTripAndResetCannotLeaveDelayedDamage() {
+        EncounterMemory memory = new EncounterMemory();
+        java.util.UUID hazard = java.util.UUID.randomUUID();
+        memory.hazards().add(hazard);
+        memory.marks(EncounterMemory.ECHOES).add(new EncounterMemory.TimedMark(
+                net.minecraft.world.phys.Vec3.ZERO, 100));
+        CompoundTag tag = new CompoundTag();
+        memory.save(tag);
+        EncounterMemory restored = new EncounterMemory();
+        restored.load(tag);
+        assertEquals(java.util.List.of(hazard), restored.hazards());
+        restored.clear();
+        assertTrue(restored.hazards().isEmpty());
+        assertTrue(restored.marks(EncounterMemory.ECHOES).isEmpty());
+    }
+
+    @Test
+    void malformedSavedMarksAreBoundedAndNonfinitePositionsAreDropped() {
+        CompoundTag tag = new CompoundTag();
+        CompoundTag memory = new CompoundTag();
+        net.minecraft.nbt.ListTag marks = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 1000; i++) {
+            CompoundTag mark = new CompoundTag();
+            mark.putString("Key", EncounterMemory.ORBS);
+            mark.putDouble("X", i == 0 ? Double.NaN : i);
+            marks.add(mark);
+        }
+        memory.put("Marks", marks);
+        tag.put("EncounterMemory", memory);
+        EncounterMemory restored = new EncounterMemory();
+        restored.load(tag);
+        assertEquals(255, restored.marks(EncounterMemory.ORBS).size());
+    }
+
+    @Test
     void nbtRoundTripKeepsCountersAndPositions() {
         EncounterMemory memory = new EncounterMemory();
         memory.putInt(EncounterMemory.HIT_COUNTER, 2);

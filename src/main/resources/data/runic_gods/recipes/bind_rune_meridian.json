@@ -1,0 +1,20 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:meridian",
+  "ingredients": [
+    {
+      "item": "runic_gods:civic_seal"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:bell"
+    }
+  ],
+  "result": {
+    "item": "runic_gods:rune",
+    "count": 1,
+    "nbt": "{GodId:\"runic_gods:meridian\"}"
+  }
+}

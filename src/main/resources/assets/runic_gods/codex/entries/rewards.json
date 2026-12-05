@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:avatars",
+  "sort": 40,
+  "icon": "runic_gods:deity_sigil",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.rewards.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.rewards.2.title",
+      "text": "runic_gods.codex.entry.rewards.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:deity_sigils",
+    "runic_gods:divine_weapons",
+    "runic_gods:ts_reward"
+  ]
+}

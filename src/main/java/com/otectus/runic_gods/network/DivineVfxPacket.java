@@ -29,11 +29,14 @@ public class DivineVfxPacket {
     private final int intensity;
 
     public DivineVfxPacket(VfxType type, double x, double y, double z, String domain, int intensity) {
+        com.otectus.runic_gods.vfx.VfxBounds.position(x, y, z);
+        java.util.Objects.requireNonNull(type);
+        if (intensity < 0 || intensity > 1000) throw new IllegalArgumentException("Invalid divine VFX intensity");
         this.type = type;
         this.x = x;
         this.y = y;
         this.z = z;
-        this.domain = domain;
+        this.domain = com.otectus.runic_gods.vfx.VfxBounds.text(domain, 64);
         this.intensity = intensity;
     }
 

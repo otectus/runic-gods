@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "god": "runic_gods:meridian",
+  "comment": "Order: trade fairly and widely, bring the civic tithe, keep the settlements safe.",
+  "objectives": [
+    {
+      "id": "fair_trader",
+      "type": "varied_trades",
+      "category": "commerce",
+      "favor": 1.5,
+      "goal": 4,
+      "cooldown": "20m",
+      "window": "3h"
+    },
+    {
+      "id": "civic_tithe",
+      "type": "delivery",
+      "category": "civic",
+      "favor": 3.0,
+      "duration": "30m",
+      "cooldown": "30m",
+      "repeat_limit": 4,
+      "params": {
+        "pool": [
+          {
+            "item": "minecraft:bread",
+            "count": 12
+          },
+          {
+            "item": "minecraft:hay_block",
+            "count": 6
+          },
+          {
+            "item": "minecraft:iron_ingot",
+            "count": 6
+          },
+          {
+            "item": "minecraft:book",
+            "count": 3
+          },
+          {
+            "item": "minecraft:torch",
+            "count": 32
+          },
+          {
+            "item": "minecraft:glass",
+            "count": 16
+          },
+          {
+            "item": "minecraft:paper",
+            "count": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "town_warden",
+      "type": "settlement_defense",
+      "category": "defense",
+      "favor": 2.0,
+      "goal": 5,
+      "cooldown": "20m",
+      "window": "1h",
+      "params": {
+        "radius": 48
+      }
+    }
+  ],
+  "vow": {
+    "id": "fair_dealing",
+    "type": "harm_no_citizen",
+    "duration": "1h",
+    "reward": 4.0,
+    "stake": 1.0,
+    "cooldown": "30m"
+  },
+  "ascendant_feat": {
+    "any_of": [
+      {
+        "objectives": "all",
+        "vows_kept": 1
+      },
+      {
+        "avatar": true
+      }
+    ]
+  }
+}

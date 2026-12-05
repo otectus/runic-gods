@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:bone",
+    "minecraft:bone_meal",
+    "minecraft:rotten_flesh",
+    "minecraft:phantom_membrane",
+    "minecraft:skeleton_skull",
+    "minecraft:wither_skeleton_skull",
+    "minecraft:zombie_head",
+    "minecraft:wither_rose",
+    "minecraft:coal",
+    "minecraft:arrow",
+    "minecraft:iron_ingot",
+    "minecraft:gold_nugget",
+    "minecraft:copper_ingot",
+    "minecraft:nautilus_shell",
+    "minecraft:nether_star",
+    { "id": "irons_spellbooks:frozen_bone", "required": false },
+    { "id": "irons_spellbooks:blood_vial", "required": false },
+    { "id": "deeperdarker:soul_crystal", "required": false },
+    { "id": "deeperdarker:sculk_bone", "required": false }
+  ]
+}

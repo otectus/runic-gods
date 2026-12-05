@@ -46,8 +46,17 @@ side="CLIENT"
 
 [[dependencies.${mod_id}]]
 modId="curios"
-mandatory=false
-versionRange="[0,)"
+mandatory=true
+versionRange="[${curios_version},6)"
+ordering="AFTER"
+side="BOTH"
+
+# Lodestone rendering is used only in Dist.CLIENT subscribers; the library is
+# installed on both sides so registries agree. Curios is its documented Forge prerequisite.
+[[dependencies.${mod_id}]]
+modId="lodestone"
+mandatory=true
+versionRange="[${lodestone_version},1.20.1-1.7)"
 ordering="AFTER"
 side="BOTH"
 
@@ -90,6 +99,18 @@ side="BOTH"
 modId="irons_spellbooks"
 mandatory=false
 versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+# BrassAmber Battletowers - the adapter that turns tower golems into god bosses.
+# Optional on purpose: without it the standalone rune-locator flow still binds
+# and spawns every god. Its 1.20.1 releases have used more than one version
+# string scheme, so the range only excludes pre-1.0 builds; the real check is
+# the startup diagnostic in BrassAmberBattletowersCompat.
+[[dependencies.${mod_id}]]
+modId="${battletowers_mod_id}"
+mandatory=false
+versionRange="${battletowers_version_range}"
 ordering="AFTER"
 side="BOTH"
 

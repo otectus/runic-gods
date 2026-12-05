@@ -1,5 +1,5 @@
 {
-  "schema": 2,
+  "schema": 3,
   "id": "mortyss",
   "display_name": "Mortyss",
   "gender": "female",
@@ -11,8 +11,8 @@
   "philosophy": "Nothing escapes the ledger.",
   "divine_domain": "death",
   "rivals": {
-    "primary": "viren",
-    "secondary": "nyxara"
+    "primary": "runic_gods:viren",
+    "secondary": "runic_gods:nyxara"
   },
   "binding": {
     "rune_item": "runic_gods:rune",
@@ -30,17 +30,20 @@
       "exalted": 70,
       "ascendant": 95
     },
+    "cap": 100,
     "decay_per_day": 2.0
   },
   "worship": {
     "prayer": {
       "min_seconds": 10,
-      "cooldown_seconds": 300
+      "cooldown_seconds": 300,
+      "favor": 1.0
     },
     "offering": {
       "grace_hours": 60,
+      "adventurer_grace": "8h",
       "diminishing_returns": true,
-      "validator": "souls_graves_deathbound"
+      "validator": "runic_gods:souls_graves_deathbound"
     }
   },
   "blessings": {
@@ -60,7 +63,8 @@
       ],
       "monument_ability": {
         "type": "ledger_mark",
-        "cooldown": 86400
+        "cooldown": "24h",
+        "adventurer_cooldown": "20m"
       }
     },
     "devout": {
@@ -81,11 +85,34 @@
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
           "ambient": false
+        },
+        {
+          "type": "reactive_effects",
+          "trigger": "respawn",
+          "cooldown_seconds": 0,
+          "effects": [
+            {
+              "effect_id": "minecraft:resistance",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:regeneration",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:fire_resistance",
+              "amplifier": 0,
+              "duration_seconds": 10
+            }
+          ]
         }
       ],
       "monument_ability": {
         "type": "rite_of_passing",
-        "cooldown": 172800
+        "cooldown": "2d",
+        "adventurer_cooldown": "40m"
       }
     },
     "exalted": {
@@ -106,11 +133,40 @@
           "attribute": "minecraft:generic.attack_damage",
           "amount": 2.0,
           "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:night_vision",
+          "amplifier": 0,
+          "ambient": false
+        },
+        {
+          "type": "reactive_effects",
+          "trigger": "respawn",
+          "cooldown_seconds": 0,
+          "effects": [
+            {
+              "effect_id": "minecraft:resistance",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:regeneration",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:fire_resistance",
+              "amplifier": 0,
+              "duration_seconds": 10
+            }
+          ]
         }
       ],
       "monument_ability": {
         "type": "soul_audit",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "90m"
       }
     },
     "ascendant": {
@@ -131,11 +187,40 @@
           "attribute": "minecraft:generic.attack_damage",
           "amount": 3.0,
           "operation": "addition"
+        },
+        {
+          "type": "potion_effect",
+          "effect_id": "minecraft:night_vision",
+          "amplifier": 0,
+          "ambient": false
+        },
+        {
+          "type": "reactive_effects",
+          "trigger": "respawn",
+          "cooldown_seconds": 0,
+          "effects": [
+            {
+              "effect_id": "minecraft:resistance",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:regeneration",
+              "amplifier": 1,
+              "duration_seconds": 10
+            },
+            {
+              "effect_id": "minecraft:fire_resistance",
+              "amplifier": 0,
+              "duration_seconds": 10
+            }
+          ]
         }
       ],
       "monument_ability": {
         "type": "open_the_gate",
-        "cooldown": 604800
+        "cooldown": "7d",
+        "adventurer_cooldown": "2h"
       }
     }
   },
@@ -189,6 +274,7 @@
       "durability_penalty": 0.12
     },
     "trials": {
+      "finale": "escort",
       "phase_1": {
         "duration_seconds": 60
       },
@@ -205,7 +291,10 @@
   },
   "boss": {
     "rig": "mortyss",
-    "accessories": ["horns", "cloak"],
+    "accessories": [
+      "horns",
+      "cloak"
+    ],
     "spawn_tags": [
       "tower:land",
       "tower:ocean",
@@ -230,7 +319,7 @@
     "skin_texture": "runic_gods:textures/entity/boss_mortyss.png",
     "spell_pool": [
       {
-        "spell_id": "irons_spellbooks:ray_of_siphoning",
+        "spell_id": "irons_spellbooks:acupuncture",
         "min_level": 10,
         "max_level": 10,
         "weight": 20,
@@ -281,7 +370,7 @@
         "fallback_ability": "runic_gods:death/drain_bolt"
       },
       {
-        "spell_id": "irons_spellbooks:darkness",
+        "spell_id": "irons_spellbooks:sculk_tentacles",
         "min_level": 5,
         "max_level": 5,
         "weight": 10,
@@ -307,7 +396,7 @@
         "telegraph_ticks": 20
       },
       {
-        "spell_id": "irons_spellbooks:soul_reaper",
+        "spell_id": "irons_spellbooks:eldritch_blast",
         "min_level": 5,
         "max_level": 5,
         "weight": 12,
@@ -331,6 +420,21 @@
       "drain_per_second": 1.0,
       "summon_cap": 4,
       "summon_lifetime_ticks": 600
+    }
+  },
+  "weapon_ability": {
+    "type": "self_buff",
+    "name": "Sanguine Pact",
+    "description": "Sacrifice 4 hearts: for 8 seconds your scythe hits heal you for 30% of the damage they really deal, at most 3 hearts a second.",
+    "cooldown_ticks": 360,
+    "parameters": {
+      "sacrifice_health": 8,
+      "nbt_flags": [
+        {
+          "key": "SanguinePact",
+          "duration_ticks": 160
+        }
+      ]
     }
   },
   "localization": {

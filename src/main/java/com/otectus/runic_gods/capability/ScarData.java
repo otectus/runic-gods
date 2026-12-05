@@ -8,15 +8,32 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Tracks permanent scars from apostasy.
- * Each apostasy adds a scar with cumulative penalties.
+ * Scars from apostasy: one distinct record per departure, with its source,
+ * when (and on which clock) it was taken, its severity, and whether its
+ * gameplay penalties are still active. Atonement or a Return cleanses a scar's
+ * penalties; the record itself stays as a cosmetic mark of the history.
+ * Totals count active scars only and are bounded, so no combination of scars
+ * can take everything.
  */
 public class ScarData {
     private final List<ScarRecord> scars = new ArrayList<>();
     private long lastApostasyEpochMs;
+    /** Devotion completions and kept vows counted towards the next cleansing. */
+    private int atonementProgress;
+
+    /** Caps on the summed penalties of every active scar. */
+    public static final float MAX_HEALTH_REDUCTION = 0.5f;
+    public static final float MAX_XP_PENALTY = 0.9f;
+    public static final float MAX_DEATH_PENALTY = 0.9f;
+    public static final float MAX_LUCK_REDUCTION = 4.0f;
+    public static final float MAX_DURABILITY_PENALTY = 1.0f;
 
     /**
-     * Record of a single apostasy scar.
+     * One departure's scar.
+     *
+     * @param severity  1 for a completed departure, 1.5 for a failed trial
+     * @param active    whether its gameplay penalties apply; false once cleansed
+     * @param clock     the maintenance clock it was taken on ({@code online} or {@code real_time})
      */
     public record ScarRecord(
             String sourceGodId,
@@ -25,8 +42,23 @@ public class ScarData {
             float xpPenalty,
             float deathPenaltyIncrease,
             float luckReduction,
-            float durabilityPenalty
+            float durabilityPenalty,
+            float severity,
+            boolean active,
+            String clock
     ) {
+        /** The 0.2 shape: an active scar of ordinary severity on the real-time clock. */
+        public ScarRecord(String sourceGodId, long timestamp, float healthReduction, float xpPenalty,
+                          float deathPenaltyIncrease, float luckReduction, float durabilityPenalty) {
+            this(sourceGodId, timestamp, healthReduction, xpPenalty, deathPenaltyIncrease, luckReduction,
+                    durabilityPenalty, 1.0f, true, "real_time");
+        }
+
+        public ScarRecord cleansed() {
+            return new ScarRecord(sourceGodId, timestamp, healthReduction, xpPenalty, deathPenaltyIncrease,
+                    luckReduction, durabilityPenalty, severity, false, clock);
+        }
+
         public CompoundTag save() {
             CompoundTag tag = new CompoundTag();
             tag.putString("SourceGod", sourceGodId);
@@ -36,6 +68,9 @@ public class ScarData {
             tag.putFloat("DeathPenalty", deathPenaltyIncrease);
             tag.putFloat("LuckReduction", luckReduction);
             tag.putFloat("DurabilityPenalty", durabilityPenalty);
+            tag.putFloat("Severity", severity);
+            tag.putBoolean("Active", active);
+            tag.putString("Clock", clock);
             return tag;
         }
 
@@ -43,12 +78,19 @@ public class ScarData {
             return new ScarRecord(
                     tag.getString("SourceGod"),
                     tag.getLong("Timestamp"),
-                    tag.getFloat("HealthReduction"),
-                    tag.getFloat("XpPenalty"),
-                    tag.getFloat("DeathPenalty"),
-                    tag.getFloat("LuckReduction"),
-                    tag.getFloat("DurabilityPenalty")
+                    finite(tag.getFloat("HealthReduction")),
+                    finite(tag.getFloat("XpPenalty")),
+                    finite(tag.getFloat("DeathPenalty")),
+                    finite(tag.getFloat("LuckReduction")),
+                    finite(tag.getFloat("DurabilityPenalty")),
+                    tag.contains("Severity") ? Math.max(0f, finite(tag.getFloat("Severity"))) : 1.0f,
+                    !tag.contains("Active") || tag.getBoolean("Active"),
+                    tag.contains("Clock") ? tag.getString("Clock") : "real_time"
             );
+        }
+
+        private static float finite(float value) {
+            return Float.isFinite(value) ? Math.max(0f, value) : 0f;
         }
     }
 
@@ -57,9 +99,54 @@ public class ScarData {
         lastApostasyEpochMs = scar.timestamp();
     }
 
+    /** Cleanses the most recent active scar's penalties; the record remains. @return the scar cleansed, or null */
+    @org.jetbrains.annotations.Nullable
+    public ScarRecord cleanseMostRecent() {
+        for (int i = scars.size() - 1; i >= 0; i--) {
+            if (scars.get(i).active()) {
+                ScarRecord cleansed = scars.get(i).cleansed();
+                scars.set(i, cleansed);
+                return cleansed;
+            }
+        }
+        return null;
+    }
+
+    /** Cleanses every active scar taken from one god (a Return to that god). @return how many */
+    public int cleanseFrom(String godId) {
+        String wanted = canonical(godId);
+        int cleansed = 0;
+        for (int i = 0; i < scars.size(); i++) {
+            if (scars.get(i).active() && canonical(scars.get(i).sourceGodId()).equals(wanted)) {
+                scars.set(i, scars.get(i).cleansed());
+                cleansed++;
+            }
+        }
+        return cleansed;
+    }
+
+    /** A 0.2 scar may name its god without the namespace. */
+    private static String canonical(String godId) {
+        return com.otectus.runic_gods.util.RunicIds.tryResolve(godId, com.otectus.runic_gods.RunicGodsMod.MODID)
+                .map(Object::toString).orElse(godId);
+    }
+
+    public int getActiveScarCount() {
+        return (int) scars.stream().filter(ScarRecord::active).count();
+    }
+
+    public int getAtonementProgress() {
+        return atonementProgress;
+    }
+
+    public void setAtonementProgress(int progress) {
+        this.atonementProgress = Math.max(0, progress);
+    }
+
     public void clear() {
         scars.clear();
         lastApostasyEpochMs = 0L;
+        atonementProgress = 0;
     }
 
     public List<ScarRecord> getScars() {
@@ -78,45 +165,50 @@ public class ScarData {
      * Calculate total health reduction from all scars.
      */
     public float getTotalHealthReduction() {
-        return (float) scars.stream()
+        return (float) Math.min(MAX_HEALTH_REDUCTION, scars.stream()
+                .filter(ScarRecord::active)
                 .mapToDouble(ScarRecord::healthReduction)
-                .sum();
+                .sum());
     }
 
     /**
      * Calculate total XP penalty from all scars.
      */
     public float getTotalXpPenalty() {
-        return (float) scars.stream()
+        return (float) Math.min(MAX_XP_PENALTY, scars.stream()
+                .filter(ScarRecord::active)
                 .mapToDouble(ScarRecord::xpPenalty)
-                .sum();
+                .sum());
     }
 
     /**
      * Calculate total death penalty increase from all scars.
      */
     public float getTotalDeathPenalty() {
-        return (float) scars.stream()
+        return (float) Math.min(MAX_DEATH_PENALTY, scars.stream()
+                .filter(ScarRecord::active)
                 .mapToDouble(ScarRecord::deathPenaltyIncrease)
-                .sum();
+                .sum());
     }
 
     /**
      * Calculate total luck reduction from all scars.
      */
     public float getTotalLuckReduction() {
-        return (float) scars.stream()
+        return (float) Math.min(MAX_LUCK_REDUCTION, scars.stream()
+                .filter(ScarRecord::active)
                 .mapToDouble(ScarRecord::luckReduction)
-                .sum();
+                .sum());
     }
 
     /**
      * Calculate total durability penalty from all scars.
      */
     public float getTotalDurabilityPenalty() {
-        return (float) scars.stream()
+        return (float) Math.min(MAX_DURABILITY_PENALTY, scars.stream()
+                .filter(ScarRecord::active)
                 .mapToDouble(ScarRecord::durabilityPenalty)
-                .sum();
+                .sum());
     }
 
     public CompoundTag save() {
@@ -128,12 +220,14 @@ public class ScarData {
             scarList.add(scar.save());
         }
         tag.put("Scars", scarList);
+        tag.putInt("Atonement", atonementProgress);
 
         return tag;
     }
 
     public void load(CompoundTag tag) {
         lastApostasyEpochMs = tag.getLong("LastApostasy");
+        atonementProgress = Math.max(0, tag.getInt("Atonement"));
         scars.clear();
 
         ListTag scarList = tag.getList("Scars", Tag.TAG_COMPOUND);
@@ -146,5 +240,6 @@ public class ScarData {
         this.scars.clear();
         this.scars.addAll(other.scars);
         this.lastApostasyEpochMs = other.lastApostasyEpochMs;
+        this.atonementProgress = other.atonementProgress;
     }
 }

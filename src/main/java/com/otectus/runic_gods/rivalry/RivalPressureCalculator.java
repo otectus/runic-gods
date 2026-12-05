@@ -1,5 +1,6 @@
 package com.otectus.runic_gods.rivalry;
 
+import com.otectus.runic_gods.util.RunicIds;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -64,7 +65,9 @@ public class RivalPressureCalculator {
             if (rivals != null) {
                 // Check primary rival (config-weighted)
                 if (!rivals.primary().isEmpty()) {
-                    ResourceLocation rivalId = ResourceLocation.tryParse(rivals.primary());
+                    // Rival ids are authored bare ("umbriel"); tryParse alone would
+                    // silently make that minecraft:umbriel and never match a god.
+                    ResourceLocation rivalId = RunicIds.tryResolve(rivals.primary(), godId.getNamespace()).orElse(null);
                     if (rivalId != null) {
                         pressureLevel += calculateRivalPressure(
                                 rivalId, dominance, followerCounts, totalFollowers, pressuredRivals,
@@ -73,7 +76,7 @@ public class RivalPressureCalculator {
                 }
                 // Check secondary rival (config-weighted)
                 if (!rivals.secondary().isEmpty()) {
-                    ResourceLocation rivalId = ResourceLocation.tryParse(rivals.secondary());
+                    ResourceLocation rivalId = RunicIds.tryResolve(rivals.secondary(), godId.getNamespace()).orElse(null);
                     if (rivalId != null) {
                         pressureLevel += calculateRivalPressure(
                                 rivalId, dominance, followerCounts, totalFollowers, pressuredRivals,

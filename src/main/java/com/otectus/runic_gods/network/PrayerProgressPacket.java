@@ -26,8 +26,8 @@ public class PrayerProgressPacket {
 
     public static PrayerProgressPacket decode(FriendlyByteBuf buf) {
         boolean isPraying = buf.readBoolean();
-        float progress = buf.readFloat();
-        int remainingSeconds = buf.readInt();
+        float progress = PacketLimits.finite(buf.readFloat(), 0, 1, "prayer progress");
+        int remainingSeconds = PacketLimits.count(buf.readInt(), 3600000, "prayer seconds");
         return new PrayerProgressPacket(isPraying, progress, remainingSeconds);
     }
 

@@ -97,6 +97,7 @@ public class EncounterRulesTests2 {
                     .arrow(new Arrow(helper.getLevel(), attacker), attacker);
             for (int shot = 1; shot <= 3; shot++) {
                 float dealt = profile.modifyIncomingDamage(controller.context(), arrows, 10.0F);
+                profile.onDamageTaken(controller.context(), arrows, dealt);
                 helper.assertTrue(Math.abs(dealt - 10.0F) < 0.01F,
                         "shot " + shot + " was cut to " + dealt + " before the streak was full");
             }
@@ -119,7 +120,7 @@ public class EncounterRulesTests2 {
             timeoutTicks = 400, batch = "rules_meridian_quadrant")
     public static void meridianIllegalQuadrantWeakens(GameTestHelper helper) {
         GodBossEntity boss = offstageBoss(helper, MERIDIAN, SPAWN);
-        Player trespasser = helper.makeMockPlayer();
+        Player trespasser = helper.makeMockSurvivalPlayer();
 
         helper.runAfterDelay(2, () -> {
             BossEncounterController controller = boss.getEncounterController();
@@ -134,6 +135,7 @@ public class EncounterRulesTests2 {
 
             int grace = encounterInt(boss, "quadrant_grace_ticks", 40);
             for (int tick = 0; tick < grace + 5; tick++) {
+                boss.tickCount++;
                 profile.tickArena(ctx);
             }
 
@@ -301,7 +303,7 @@ public class EncounterRulesTests2 {
     }
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss, double distance) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockSurvivalPlayer();
         player.setPos(boss.getX() + distance, boss.getY(), boss.getZ());
         return player;
     }

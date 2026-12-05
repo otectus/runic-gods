@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:reference",
+  "sort": 30,
+  "icon": "minecraft:spyglass",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.interface.1.title",
+      "text": "runic_gods.codex.entry.interface.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.interface.2.title",
+      "text": "runic_gods.codex.entry.interface.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:commands",
+    "runic_gods:glossary"
+  ]
+}

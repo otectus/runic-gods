@@ -4,116 +4,65 @@ import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.data.GodDefinition;
-import com.otectus.runic_gods.data.RunicGodsDataManager;
-import net.minecraft.resources.ResourceLocation;
+import com.otectus.runic_gods.favor.FavorCalculator;
+import org.jetbrains.annotations.Nullable;
 
-public class BlessingStateMachine {
+/**
+ * Derives what a player's blessing state and tier ought to be. It writes
+ * nothing: {@code worship.WorshipService} is the only path allowed to commit a
+ * derivation to the capability, so these are calculators it invokes rather than
+ * a competing mutation path.
+ */
+public final class BlessingStateMachine {
 
-    public static void updateBlessingState(PlayerDivinityData data) {
-        if (data.getBlessingState() == BlessingState.UNBOUND ||
-            data.getBlessingState() == BlessingState.UNBOUND_COOLDOWN) {
-            return;
-        }
-
-        GodDefinition god = getGod(data);
-        if (god == null) {
-            data.setBlessingState(BlessingState.MISSING_DEITY);
-            return;
-        }
-
-        long now = System.currentTimeMillis();
-        int graceHours = god.worship().offering().graceHours();
-        long graceMs = graceHours * 3_600_000L;
-        long timeSinceOffering = now - data.getLastOfferingEpochMs();
-
-        if (timeSinceOffering > graceMs) {
-            if (data.getBlessingState() == BlessingState.ACTIVE) {
-                data.setBlessingState(BlessingState.HALTED);
-            }
-        }
+    private BlessingStateMachine() {
     }
 
-    public static void onOfferingAccepted(PlayerDivinityData data, float favorGain) {
-        long now = System.currentTimeMillis();
-
-        data.setLastOfferingEpochMs(now);
-        data.addFavor(favorGain);
-        data.setLastFavorUpdateMs(now);
-
-        if (data.getBlessingState() == BlessingState.HALTED) {
-            data.setBlessingState(BlessingState.ACTIVE);
-        }
-
-        GodDefinition god = getGod(data);
-        if (god != null) {
-            DivineTier newTier = DivineTier.computeFromFavor(data.getFavor(), god);
-            data.setCurrentTier(newTier);
-        }
-    }
-
-    public static void onPrayerCompleted(PlayerDivinityData data, float favorGain) {
-        long now = System.currentTimeMillis();
-
-        data.setLastPrayerEpochMs(now);
-        data.addFavor(favorGain);
-        data.setLastFavorUpdateMs(now);
-
-        GodDefinition god = getGod(data);
-        if (god != null) {
-            DivineTier newTier = DivineTier.computeFromFavor(data.getFavor(), god);
-            data.setCurrentTier(newTier);
-        }
-    }
-
-    public static StateTransitionResult tryTransition(PlayerDivinityData data, BlessingState target) {
+    /**
+     * The state a player should be in given the current definition and time.
+     *
+     * A removed definition parks the player in MISSING_DEITY; a definition that
+     * comes back on a later reload settles them straight out of it again.
+     */
+    public static BlessingState deriveState(PlayerDivinityData data, @Nullable GodDefinition god, long nowMs) {
         BlessingState current = data.getBlessingState();
+        if (current == BlessingState.UNBOUND || current == BlessingState.UNBOUND_COOLDOWN) {
+            return current;
+        }
+        if (data.getChosenGodId() == null) {
+            return BlessingState.UNBOUND;
+        }
+        if (god == null) {
+            return BlessingState.MISSING_DEITY;
+        }
 
-        // Define valid transitions
-        return switch (current) {
-            case UNBOUND -> {
-                if (target == BlessingState.ACTIVE) {
-                    data.setBlessingState(target);
-                    yield StateTransitionResult.ok();
-                }
-                yield StateTransitionResult.error("Cannot transition from UNBOUND to " + target);
-            }
-            case ACTIVE -> {
-                if (target == BlessingState.HALTED || target == BlessingState.UNBOUND_COOLDOWN) {
-                    data.setBlessingState(target);
-                    yield StateTransitionResult.ok();
-                }
-                yield StateTransitionResult.error("Cannot transition from ACTIVE to " + target);
-            }
-            case HALTED -> {
-                if (target == BlessingState.ACTIVE || target == BlessingState.UNBOUND_COOLDOWN) {
-                    data.setBlessingState(target);
-                    yield StateTransitionResult.ok();
-                }
-                yield StateTransitionResult.error("Cannot transition from HALTED to " + target);
-            }
-            case UNBOUND_COOLDOWN -> {
-                if (target == BlessingState.UNBOUND) {
-                    long now = System.currentTimeMillis();
-                    if (now >= data.getApostasyCooldownEndMs()) {
-                        data.setBlessingState(target);
-                        yield StateTransitionResult.ok();
-                    }
-                    yield StateTransitionResult.error("Apostasy cooldown not yet expired");
-                }
-                yield StateTransitionResult.error("Cannot transition from UNBOUND_COOLDOWN to " + target);
-            }
-            case MISSING_DEITY -> {
-                if (target == BlessingState.ACTIVE || target == BlessingState.HALTED) {
-                    GodDefinition god = getGod(data);
-                    if (god != null) {
-                        data.setBlessingState(target);
-                        yield StateTransitionResult.ok();
-                    }
-                    yield StateTransitionResult.error("God definition still missing");
-                }
-                yield StateTransitionResult.error("Cannot transition from MISSING_DEITY to " + target);
-            }
-        };
+        boolean lapsed = FavorCalculator.graceRemainingMs(data, god, nowMs) <= 0L;
+        if (current == BlessingState.MISSING_DEITY) {
+            return lapsed ? BlessingState.HALTED : BlessingState.ACTIVE;
+        }
+        if (current == BlessingState.ACTIVE && lapsed) {
+            return BlessingState.HALTED;
+        }
+        return current;
+    }
+
+    /** What a completed prayer would produce. Pure - the caller commits it. */
+    public static Outcome onPrayerCompleted(PlayerDivinityData data, @Nullable GodDefinition god, float favorGain) {
+        float favor = FavorCalculator.clamp(data.getFavor() + favorGain, god);
+        return new Outcome(favor, FavorCalculator.computeTier(god, favor), data.getBlessingState());
+    }
+
+    /**
+     * What an accepted offering would produce. An offering also lifts a halted
+     * player back to ACTIVE, since it restarts the grace window.
+     */
+    public static Outcome onOfferingAccepted(PlayerDivinityData data, @Nullable GodDefinition god, float favorGain) {
+        float favor = FavorCalculator.clamp(data.getFavor() + favorGain, god);
+        BlessingState state = data.getBlessingState();
+        if (god != null && state == BlessingState.HALTED) {
+            state = BlessingState.ACTIVE;
+        }
+        return new Outcome(favor, FavorCalculator.computeTier(god, favor), state);
     }
 
     public static boolean isEffectsActive(PlayerDivinityData data) {
@@ -129,20 +78,7 @@ public class BlessingStateMachine {
                data.getBlessingState() == BlessingState.HALTED;
     }
 
-    private static GodDefinition getGod(PlayerDivinityData data) {
-        if (data.getChosenGodId() == null) {
-            return null;
-        }
-        return RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
-    }
-
-    public record StateTransitionResult(boolean successful, String message) {
-        public static StateTransitionResult ok() {
-            return new StateTransitionResult(true, "");
-        }
-
-        public static StateTransitionResult error(String message) {
-            return new StateTransitionResult(false, message);
-        }
+    /** A derivation the caller has not committed yet. */
+    public record Outcome(float favor, DivineTier tier, BlessingState state) {
     }
 }

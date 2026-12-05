@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rivalry",
+  "sort": 40,
+  "icon": "minecraft:goat_horn",
+  "pages": [
+    {
+      "type": "text",
+      "text": "runic_gods.codex.entry.legacy_pressure.1"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rivals",
+    "runic_gods:world_rules"
+  ]
+}

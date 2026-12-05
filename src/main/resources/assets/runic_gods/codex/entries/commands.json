@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:reference",
+  "sort": 20,
+  "icon": "minecraft:command_block",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.commands.1.title",
+      "text": "runic_gods.codex.entry.commands.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.commands.2.title",
+      "text": "runic_gods.codex.entry.commands.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.commands.3.title",
+      "text": "runic_gods.codex.entry.commands.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:interface"
+  ]
+}

@@ -5,31 +5,65 @@ import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
+import com.otectus.runic_gods.data.CompiledGod;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
-import net.minecraft.resources.ResourceLocation;
+import com.otectus.runic_gods.util.RunicIds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class EffectProfileCache {
     private static final Map<UUID, EffectProfile> cache = new ConcurrentHashMap<>();
 
+    /**
+     * What a player with no blessings has. It is cached rather than left absent
+     * so a reconciliation that found nothing to apply is still a reconciliation
+     * that ran - otherwise every settle would rebuild it and log about it again.
+     */
+    private static final EffectProfile NOTHING = new EffectProfile(List.of());
+
+    /**
+     * Generation the cached profiles were built against. A datapack reload can
+     * change a god's tier effects wholesale, and nothing here would otherwise
+     * notice — the profiles would stay stale until the player rebound.
+     */
+    private static final AtomicLong builtAgainstGeneration = new AtomicLong(-1L);
+
+    /** Called by the reload listener after a new snapshot is committed. */
+    public static void onSnapshotChanged() {
+        cache.clear();
+        builtAgainstGeneration.set(RunicGodsDataManager.getSnapshot().generation());
+    }
+
     public static EffectProfile get(Player player) {
+        discardIfStale();
         return cache.get(player.getUUID());
+    }
+
+    /** Cheap guard for read paths that can run before the listener fires. */
+    private static void discardIfStale() {
+        long current = RunicGodsDataManager.getSnapshot().generation();
+        if (builtAgainstGeneration.getAndSet(current) != current) {
+            cache.clear();
+        }
     }
 
     public static void invalidate(Player player) {
         EffectProfile old = cache.remove(player.getUUID());
-        if (old != null && player instanceof ServerPlayer serverPlayer) {
-            for (TierEffect effect : old.getActiveEffects()) {
-                effect.remove(serverPlayer);
+        if (player instanceof ServerPlayer serverPlayer) {
+            OwnedEffectLedger.releaseTierRegeneration(serverPlayer);
+            if (old != null) {
+                for (TierEffect effect : old.getActiveEffects()) {
+                    effect.remove(serverPlayer);
+                }
             }
+            OwnedEffectLedger.releaseAll(serverPlayer, OwnedEffectLedger.SOURCE_TIER);
         }
     }
 
@@ -38,32 +72,39 @@ public class EffectProfileCache {
     }
 
     public static void recompute(ServerPlayer player) {
+        discardIfStale();
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
+        OwnedEffectLedger.releaseTierRegeneration(player);
 
-        // Remove old effects first
+        // Remove old effects first. The ledger sweep afterwards catches tier
+        // effects this process never applied - an infinite effect written before
+        // a restart has no cached profile to remove it.
         EffectProfile old = cache.get(player.getUUID());
         if (old != null) {
             for (TierEffect effect : old.getActiveEffects()) {
                 effect.remove(player);
             }
         }
+        OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_TIER);
 
         // Check if player should have effects
         if (data.getBlessingState() != BlessingState.ACTIVE) {
-            cache.remove(player.getUUID());
+            cache.put(player.getUUID(), NOTHING);
             RunicGodsMod.LOGGER.debug("Player {} has no active blessings, removing effects", player.getName().getString());
             return;
         }
 
         // Get god definition
         if (data.getChosenGodId() == null) {
-            cache.remove(player.getUUID());
+            cache.put(player.getUUID(), NOTHING);
             return;
         }
 
-        GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(data.getChosenGodId()));
+        GodDefinition god = RunicIds.tryResolve(data.getChosenGodId(), RunicGodsMod.MODID)
+                .map(id -> RunicGodsDataManager.getGods().get(id))
+                .orElse(null);
         if (god == null) {
-            cache.remove(player.getUUID());
+            cache.put(player.getUUID(), NOTHING);
             RunicGodsMod.LOGGER.warn("Cannot compute effects for player {} - god {} not found",
                     player.getName().getString(), data.getChosenGodId());
             return;
@@ -85,18 +126,19 @@ public class EffectProfileCache {
                 player.getName().getString(), effects.size());
     }
 
+    /**
+     * One tier, one snapshot: the profile is what the player's own tier
+     * authored, never the tiers below it summed together. The effects were
+     * compiled at reload; a god that failed compilation grants nothing rather
+     * than whatever part of it happened to parse.
+     */
     private static List<TierEffect> buildEffectsForTier(GodDefinition god, DivineTier tier) {
-        List<TierEffect> effects = new ArrayList<>();
-
-        // Get blessing effects for current tier and all lower tiers
-        for (DivineTier t : DivineTier.values()) {
-            if (t.getLevel() > 0 && t.getLevel() <= tier.getLevel()) {
-                List<TierEffect> tierEffects = EffectParser.parseEffectsForTier(god, t);
-                effects.addAll(tierEffects);
-            }
+        CompiledGod compiled = RunicGodsDataManager.getCompiled(god.id());
+        if (compiled == null) {
+            RunicGodsMod.LOGGER.debug("No compiled blessings for {}; granting none", god.id());
+            return List.of();
         }
-
-        return effects;
+        return compiled.blessings().effectsFor(tier);
     }
 
     public static boolean hasProfile(UUID playerId) {

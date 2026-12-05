@@ -5,11 +5,11 @@
   },
   "divine_impact": {
     "subtitle": "subtitles.runic_gods.divine_impact",
-    "sounds": ["minecraft:block/anvil/land"]
+    "sounds": [{"name": "minecraft:block.anvil.land", "type": "event"}]
   },
   "divine_blessing": {
     "subtitle": "subtitles.runic_gods.divine_blessing",
-    "sounds": ["minecraft:entity/player/levelup"]
+    "sounds": [{"name": "minecraft:entity.player.levelup", "type": "event"}]
   },
   "divine_curse": {
     "subtitle": "subtitles.runic_gods.divine_curse",
@@ -17,23 +17,23 @@
   },
   "divine_gavel": {
     "subtitle": "subtitles.runic_gods.divine_gavel",
-    "sounds": ["minecraft:block/anvil/land"]
+    "sounds": [{"name": "minecraft:block.anvil.land", "type": "event"}]
   },
   "boss_emerge": {
     "subtitle": "subtitles.runic_gods.boss_emerge",
-    "sounds": ["minecraft:entity/warden/emerge"]
+    "sounds": [{"name": "minecraft:entity.warden.emerge", "type": "event"}]
   },
   "boss_enrage": {
     "subtitle": "subtitles.runic_gods.boss_enrage",
-    "sounds": ["minecraft:entity/wither/spawn"]
+    "sounds": [{"name": "minecraft:entity.wither.spawn", "type": "event"}]
   },
   "apostasy_begin": {
     "subtitle": "subtitles.runic_gods.apostasy_begin",
-    "sounds": ["minecraft:entity/warden/nearby_closer"]
+    "sounds": [{"name": "minecraft:entity.warden.nearby_closer", "type": "event"}]
   },
   "prayer_complete": {
     "subtitle": "subtitles.runic_gods.prayer_complete",
-    "sounds": ["minecraft:block/amethyst/chime"]
+    "sounds": [{"name": "minecraft:block.amethyst_block.chime", "type": "event"}]
   },
   "boss.aurex.telegraph": {
     "subtitle": "subtitles.runic_gods.boss.aurex.telegraph",

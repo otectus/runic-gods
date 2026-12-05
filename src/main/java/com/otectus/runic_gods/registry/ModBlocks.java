@@ -17,8 +17,13 @@ import net.minecraftforge.registries.RegistryObject;
 public final class ModBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, RunicGodsMod.MODID);
 
+    // Blast-proof and unpushable: a monument is moved only by its owner's
+    // deliberate relocation, never by a creeper or a piston.
     public static final RegistryObject<Block> MONUMENT = BLOCKS.register("monument",
-            () -> new MonumentBlock(BlockBehaviour.Properties.copy(Blocks.STONE).strength(3.0f, 6.0f)));
+            () -> new MonumentBlock(BlockBehaviour.Properties.copy(Blocks.STONE)
+                    .strength(3.0f, 1200.0f)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
 
     public static final RegistryObject<Block> RUINED_IDOL = BLOCKS.register("ruined_idol",
             () -> new RuinedIdolBlock(BlockBehaviour.Properties.copy(Blocks.STONE)

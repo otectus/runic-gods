@@ -6,8 +6,13 @@ import com.otectus.runic_gods.offering.ValidationResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+/**
+ * Accepts any non-empty stack at a flat value per unit. Exists only for packs
+ * that name it explicitly; nothing ever falls back to it.
+ */
 public class AlwaysValidValidator implements OfferingValidator {
-    private static final float DEFAULT_VALUE = 5.0f;
+    /** Per unit, on the same scale as the built-in item rules (0.4 to 1.5). */
+    private static final float DEFAULT_VALUE = 1.0f;
 
     @Override
     public ValidationResult validate(ItemStack stack, Player player, GodDefinition god) {
@@ -20,6 +25,11 @@ public class AlwaysValidValidator implements OfferingValidator {
     @Override
     public float computeValue(ItemStack stack, Player player, GodDefinition god) {
         return DEFAULT_VALUE * stack.getCount();
+    }
+
+    @Override
+    public boolean matchesItem(ItemStack stack) {
+        return !stack.isEmpty();
     }
 
     @Override

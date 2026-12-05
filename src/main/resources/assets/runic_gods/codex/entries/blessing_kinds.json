@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:blessings",
+  "sort": 20,
+  "icon": "minecraft:enchanted_book",
+  "pages": [
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.blessing_kinds.1.title",
+      "text": "runic_gods.codex.entry.blessing_kinds.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.blessing_kinds.2.title",
+      "text": "runic_gods.codex.entry.blessing_kinds.2"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.blessing_kinds.3.title",
+      "text": "runic_gods.codex.entry.blessing_kinds.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:how_blessings_work",
+    "runic_gods:choosing_a_patron"
+  ]
+}

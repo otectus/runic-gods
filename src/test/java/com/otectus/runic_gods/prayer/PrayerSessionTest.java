@@ -1,113 +1,112 @@
 package com.otectus.runic_gods.prayer;
 
+import com.otectus.runic_gods.TestBootstrap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * A session is measured in server ticks, not wall-clock milliseconds, so these
+ * assertions are exact rather than tolerance-based.
+ */
 class PrayerSessionTest {
+
+    static {
+        TestBootstrap.ensure();
+    }
 
     private static final UUID PLAYER_ID = UUID.randomUUID();
     private static final BlockPos MONUMENT = new BlockPos(100, 64, 200);
+    private static final UUID MONUMENT_TOKEN = UUID.nameUUIDFromBytes("monument".getBytes());
+    private static final String GOD_ID = "runic_gods:test_god";
+
+    private static PrayerSession session(long startTick, int requiredSeconds) {
+        return new PrayerSession(PLAYER_ID, Level.OVERWORLD, MONUMENT, MONUMENT_TOKEN,
+                GOD_ID, startTick, requiredSeconds);
+    }
 
     @Test
     void newSession_isNotInterrupted() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis(), 10);
-        assertFalse(session.isInterrupted());
+        assertFalse(session(0L, 10).isInterrupted());
     }
 
     @Test
     void newSession_hasCorrectFields() {
-        long start = System.currentTimeMillis();
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, start, 15);
+        var s = session(500L, 15);
 
-        assertEquals(PLAYER_ID, session.getPlayerId());
-        assertEquals(MONUMENT, session.getMonumentPos());
-        assertEquals(start, session.getStartTimeMs());
-        assertEquals(15, session.getRequiredSeconds());
+        assertEquals(PLAYER_ID, s.getPlayerId());
+        assertEquals(Level.OVERWORLD, s.getDimension());
+        assertEquals(MONUMENT, s.getMonumentPos());
+        assertEquals(MONUMENT_TOKEN, s.getMonumentToken());
+        assertEquals(GOD_ID, s.getGodId());
+        assertEquals(500L, s.getStartTick());
+        assertEquals(800L, s.getExpectedCompletionTick());
+        assertEquals(15, s.getRequiredSeconds());
+        assertNotNull(s.getNonce());
     }
 
     @Test
     void getProgress_returnsZeroAtStart() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis(), 10);
-        // Should be very close to 0 since we just created it
-        assertTrue(session.getProgress() < 0.1f);
+        assertEquals(0.0f, session(0L, 10).getProgress(0L), 0.0001f);
     }
 
     @Test
     void getProgress_returnsOneWhenComplete() {
-        // Start time 30 seconds ago, requires 10 seconds
-        long startTime = System.currentTimeMillis() - 30_000;
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, startTime, 10);
-
-        assertEquals(1.0f, session.getProgress(), 0.001f);
+        assertEquals(1.0f, session(0L, 10).getProgress(200L), 0.0001f);
     }
 
     @Test
     void getProgress_clampedAtOne() {
-        // Way in the past
-        long startTime = System.currentTimeMillis() - 1_000_000;
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, startTime, 10);
-
-        assertEquals(1.0f, session.getProgress(), 0.001f);
+        assertEquals(1.0f, session(0L, 10).getProgress(50_000L), 0.0001f);
     }
 
     @Test
-    void isComplete_trueWhenElapsedExceedsRequired() {
-        long startTime = System.currentTimeMillis() - 15_000; // 15s ago
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, startTime, 10); // requires 10s
-
-        assertTrue(session.isComplete());
+    void isComplete_trueWhenElapsedReachesRequired() {
+        assertTrue(session(0L, 10).isComplete(200L));
     }
 
     @Test
     void isComplete_falseWhenInterrupted() {
-        long startTime = System.currentTimeMillis() - 15_000;
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, startTime, 10);
-        session.setInterrupted(true);
-
-        assertFalse(session.isComplete());
+        var s = session(0L, 10);
+        s.setInterrupted(true);
+        assertFalse(s.isComplete(200L));
     }
 
     @Test
-    void isComplete_falseWhenNotEnoughTimeElapsed() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis(), 60);
-        assertFalse(session.isComplete());
+    void isComplete_falseWhenNotEnoughTicksElapsed() {
+        assertFalse(session(0L, 60).isComplete(199L));
     }
 
     @Test
     void getRemainingSeconds_returnsZeroWhenComplete() {
-        long startTime = System.currentTimeMillis() - 15_000;
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, startTime, 10);
-
-        assertEquals(0, session.getRemainingSeconds());
+        assertEquals(0, session(0L, 10).getRemainingSeconds(200L));
     }
 
     @Test
-    void getRemainingSeconds_returnsPositiveValue() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis(), 60);
-        // Should be close to 60 since we just started
-        assertTrue(session.getRemainingSeconds() >= 58);
-        assertTrue(session.getRemainingSeconds() <= 60);
+    void getRemainingSeconds_countsDown() {
+        var s = session(0L, 60);
+        assertEquals(60, s.getRemainingSeconds(0L));
+        assertEquals(30, s.getRemainingSeconds(600L));
     }
 
     @Test
     void setInterrupted_togglesState() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis(), 10);
-        assertFalse(session.isInterrupted());
+        var s = session(0L, 10);
+        assertFalse(s.isInterrupted());
 
-        session.setInterrupted(true);
-        assertTrue(session.isInterrupted());
+        s.setInterrupted(true);
+        assertTrue(s.isInterrupted());
 
-        session.setInterrupted(false);
-        assertFalse(session.isInterrupted());
+        s.setInterrupted(false);
+        assertFalse(s.isInterrupted());
     }
 
     @Test
-    void getElapsedMs_isPositive() {
-        var session = new PrayerSession(PLAYER_ID, MONUMENT, System.currentTimeMillis() - 5000, 10);
-        assertTrue(session.getElapsedMs() >= 4900); // Allow slight tolerance
+    void elapsedTicks_neverGoesNegativeIfTheTickCountIsBehind() {
+        assertEquals(0L, session(100L, 10).getElapsedTicks(50L));
     }
 }

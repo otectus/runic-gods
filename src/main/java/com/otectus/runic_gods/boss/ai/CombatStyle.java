@@ -77,7 +77,7 @@ public enum CombatStyle {
      */
     public static CombatStyle fromWeaponId(String weaponId) {
         if (weaponId == null || weaponId.isEmpty()) return UNARMED;
-        String lower = weaponId.toLowerCase();
+        String lower = weaponId.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains("axe") || lower.contains("hammer") || lower.contains("mace")
                 || lower.contains("halberd") || lower.contains("cleaver")) {
             return AXE;

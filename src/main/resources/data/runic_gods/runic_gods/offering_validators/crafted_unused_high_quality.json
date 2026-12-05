@@ -1,11 +1,23 @@
 {
-  "schema": 1,
+  "schema": 2,
   "id": "crafted_unused_high_quality",
   "type": "item_rule",
+  "comment": "Aurex accepts equipment the offering player crafted themselves (crafting table or furnace) and never used. Craft credit is recorded on the player when the item is crafted, so the stack itself carries no tag. Smithing-table upgrades raise no craft event in Forge 1.20.1, so netherite gear is excluded rather than impossible.",
   "rules": {
     "must_be_crafted": true,
     "must_be_unused": true,
-    "min_rarity": "rare",
-    "deny_tags": ["runic_gods:mass_produced"]
+    "accept_tags": [
+      "runic_gods:artisan_equipment"
+    ],
+    "deny_tags": [
+      "runic_gods:mass_produced",
+      "runic_gods:smithed_upgrades"
+    ]
+  },
+  "value_scoring": {
+    "base_value": 1.5,
+    "enchant_weight": 0.3,
+    "diminishing_factor": 0.8,
+    "minimum_unit_value": 0.05
   }
 }

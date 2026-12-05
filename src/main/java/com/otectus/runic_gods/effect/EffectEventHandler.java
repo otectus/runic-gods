@@ -1,39 +1,60 @@
 package com.otectus.runic_gods.effect;
 
 import com.otectus.runic_gods.RunicGodsMod;
-import com.otectus.runic_gods.effect.effects.*;
-import com.otectus.runic_gods.favor.FavorCalculator;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import com.otectus.runic_gods.boss.GodBossEntity;
+import com.otectus.runic_gods.effect.effects.ConditionalCombatEffect;
+import com.otectus.runic_gods.effect.effects.ExperienceBonusEffect;
+import com.otectus.runic_gods.effect.effects.HarvestBonusEffect;
+import com.otectus.runic_gods.effect.effects.LuckManipulationEffect;
+import com.otectus.runic_gods.effect.effects.NourishmentEffect;
+import com.otectus.runic_gods.effect.effects.PassiveRegenEffect;
+import com.otectus.runic_gods.effect.effects.ReactiveEffectsEffect;
+import com.otectus.runic_gods.effect.effects.TransgressionEffect;
+import com.otectus.runic_gods.worship.WorshipCause;
+import com.otectus.runic_gods.worship.WorshipService;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.Random;
-
+/**
+ * The event-driven half of the blessing effects: everything a compiled profile
+ * grants that is not a held attribute or leased potion. Each handler reads the
+ * player's cached profile, which reconciliation rebuilds whenever tier, state or
+ * content changes, so no handler re-derives a blessing from JSON.
+ */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class EffectEventHandler {
+
+    /** Drops a bonus roll must never copy: boss rewards, relics and progression items. */
+    public static final TagKey<Item> NEVER_DUPLICATE = TagKey.create(Registries.ITEM,
+            new ResourceLocation(RunicGodsMod.MODID, "never_duplicate"));
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // Update favor and state first
-            FavorCalculator.updateOnLogin(player);
-            // Then recompute effects
+            // Settle decay and grace first, then recompute from the settled state
+            WorshipService.settle(player, WorshipCause.LOGIN);
             EffectProfileCache.recompute(player);
         }
     }
@@ -41,37 +62,32 @@ public class EffectEventHandler {
     @SubscribeEvent
     public static void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // Restore retained items from death
-            CompoundTag persistentData = player.getPersistentData();
-            if (persistentData.contains("runic_gods:retained_items", Tag.TAG_LIST)) {
-                ListTag retainedItems = persistentData.getList("runic_gods:retained_items", Tag.TAG_COMPOUND);
-                for (int i = 0; i < retainedItems.size(); i++) {
-                    ItemStack stack = ItemStack.of(retainedItems.getCompound(i));
-                    if (!stack.isEmpty() && !player.getInventory().add(stack)) {
-                        // Inventory full - drop remaining items at player's feet
-                        player.drop(stack, false);
+            EffectProfileCache.recompute(player);
+            if (!event.isEndConquered()) {
+                EffectProfile profile = EffectProfileCache.get(player);
+                if (profile != null) {
+                    for (TierEffect effect : profile.getActiveEffects()) {
+                        if (effect instanceof ReactiveEffectsEffect reactive
+                                && reactive.trigger() == ReactiveEffectsEffect.Trigger.RESPAWN) {
+                            reactive.fire(player);
+                        }
                     }
                 }
-                persistentData.remove("runic_gods:retained_items");
             }
-
-            // Recompute effects after respawn
-            EffectProfileCache.recompute(player);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // Clean up cache entry
             EffectProfileCache.invalidate(player);
+            ReactiveEffectsEffect.forget(player.getUUID());
         }
     }
 
     @SubscribeEvent
     public static void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            // Reapply effects after dimension change
             EffectProfileCache.recompute(player);
         }
     }
@@ -84,29 +100,25 @@ public class EffectEventHandler {
         EffectProfileCache.recompute(player);
     }
 
-    // ==================== COMBAT EFFECTS (Khelr - Pressure) ====================
+    // ==================== COMBAT EFFECTS ====================
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPlayerDamaged(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-
         EffectProfile profile = EffectProfileCache.get(player);
         if (profile == null) {
             return;
         }
-
-        // Apply conditional combat damage resistance
         for (TierEffect effect : profile.getActiveEffects()) {
-            if (effect instanceof ConditionalCombatEffect combatEffect) {
-                if (combatEffect.isConditionMet(player)) {
-                    float resistance = combatEffect.getDamageResistance();
-                    if (resistance > 0) {
-                        float newDamage = event.getAmount() * (1f - resistance);
-                        event.setAmount(newDamage);
-                    }
-                }
+            if (effect instanceof ConditionalCombatEffect combatEffect && combatEffect.getDamageResistance() > 0
+                    && combatEffect.isConditionMet(player)) {
+                event.setAmount(event.getAmount() * (1f - combatEffect.getDamageResistance()));
+            }
+            if (effect instanceof ReactiveEffectsEffect reactive && event.getAmount() > 0
+                    && reactive.trigger() == ReactiveEffectsEffect.Trigger.HURT) {
+                reactive.fire(player);
             }
         }
     }
@@ -114,153 +126,135 @@ public class EffectEventHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPlayerAttack(LivingDamageEvent event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() == player) {
             return;
         }
-
         EffectProfile profile = EffectProfileCache.get(player);
         if (profile == null) {
             return;
         }
-
-        // Apply conditional combat damage bonus
         for (TierEffect effect : profile.getActiveEffects()) {
-            if (effect instanceof ConditionalCombatEffect combatEffect) {
-                if (combatEffect.isConditionMet(player)) {
-                    float bonus = combatEffect.getDamageBonus();
-                    if (bonus > 0) {
-                        float newDamage = event.getAmount() * (1f + bonus);
-                        event.setAmount(newDamage);
-                    }
-                }
+            if (effect instanceof ConditionalCombatEffect combatEffect && combatEffect.getDamageBonus() > 0
+                    && combatEffect.isConditionMet(player)) {
+                event.setAmount(event.getAmount() * (1f + combatEffect.getDamageBonus()));
             }
-
-            // Nyxara transgression combat effects
             if (effect instanceof TransgressionEffect transgression) {
                 switch (transgression.getTransgressionType()) {
-                    case SOUL_LEECH -> {
-                        // Heal attacker for a fraction of damage dealt
-                        float healAmount = event.getAmount() * 0.15f * (1 + transgression.getAmplifier());
-                        player.heal(healAmount);
-                    }
+                    case SOUL_LEECH -> player.heal(Math.min(event.getAmount(), event.getEntity().getHealth())
+                            * 0.15f * (1 + transgression.getAmplifier()));
                     case VOID_TOUCH -> {
-                        // Bonus damage but self-recoil
-                        float bonusMult = 0.2f * (1 + transgression.getAmplifier());
-                        event.setAmount(event.getAmount() * (1f + bonusMult));
+                        event.setAmount(event.getAmount() * (1f + 0.2f * (1 + transgression.getAmplifier())));
                         player.hurt(player.damageSources().magic(), transgression.getSideEffectIntensity());
                     }
-                    default -> {}
+                    default -> {
+                    }
                 }
-            }
-        }
-    }
-
-    // ==================== DEATH EFFECTS (Mortyss - Finality) ====================
-
-    private static final Random RANDOM = new Random();
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onPlayerDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        EffectProfile profile = EffectProfileCache.get(player);
-        if (profile == null) {
-            return;
-        }
-
-        // Store death penalty effects for use in drops event
-        for (TierEffect effect : profile.getActiveEffects()) {
-            if (effect instanceof DeathPenaltyReductionEffect deathEffect) {
-                // Store in player's persistent data for respawn handling
-                player.getPersistentData().putFloat("runic_gods:xp_retention", deathEffect.getXpRetentionPercent());
-                player.getPersistentData().putFloat("runic_gods:item_retention", deathEffect.getItemRetentionChance());
-                player.getPersistentData().putBoolean("runic_gods:keep_hotbar", deathEffect.shouldKeepHotbar());
-                player.getPersistentData().putBoolean("runic_gods:keep_armor", deathEffect.shouldKeepArmor());
-            }
-        }
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void onPlayerDrops(LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
-            return;
-        }
-
-        float itemRetention = player.getPersistentData().getFloat("runic_gods:item_retention");
-        boolean keepHotbar = player.getPersistentData().getBoolean("runic_gods:keep_hotbar");
-        boolean keepArmor = player.getPersistentData().getBoolean("runic_gods:keep_armor");
-
-        if (itemRetention > 0 || keepHotbar || keepArmor) {
-            ListTag retainedItems = new ListTag();
-
-            event.getDrops().removeIf(itemEntity -> {
-                ItemStack stack = itemEntity.getItem();
-
-                if (RANDOM.nextFloat() < itemRetention) {
-                    // Serialize item for restoration on respawn
-                    retainedItems.add(stack.save(new CompoundTag()));
-                    return true;
-                }
-                return false;
-            });
-
-            if (!retainedItems.isEmpty()) {
-                player.getPersistentData().put("runic_gods:retained_items", retainedItems);
-            }
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPlayerXpDrop(PlayerXpEvent.XpChange event) {
-        Player player = event.getEntity();
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return;
-        }
-
-        // Check if this is XP loss from death (negative change)
-        if (event.getAmount() < 0) {
-            float xpRetention = serverPlayer.getPersistentData().getFloat("runic_gods:xp_retention");
-            if (xpRetention > 0) {
-                // Reduce XP loss
-                int reduced = (int) (event.getAmount() * (1f - xpRetention));
-                event.setAmount(reduced);
             }
         }
     }
 
     // ==================== LOOT EFFECTS (Umbriel - Volatility) ====================
 
-    @SubscribeEvent
+    /**
+     * A bonus roll may add one more of an ordinary stackable drop. It never
+     * touches a god's drops, a summoned or spawner-farmed mob's drops, an item in
+     * {@code #runic_gods:never_duplicate}, or anything that does not stack - so
+     * sigils, weapons, relics and quest tokens cannot be copied.
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onMobDrops(LivingDropsEvent event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player)) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() instanceof ServerPlayer) {
             return;
         }
-
+        if (event.getEntity() instanceof GodBossEntity || isFarmedOrSummoned(event.getEntity())) {
+            return;
+        }
         EffectProfile profile = EffectProfileCache.get(player);
         if (profile == null) {
             return;
         }
-
+        float chance = 0f;
         for (TierEffect effect : profile.getActiveEffects()) {
-            if (effect instanceof LuckManipulationEffect luckEffect) {
-                float bonusChance = luckEffect.getBonusDropChance();
-                if (bonusChance > 0 && RANDOM.nextFloat() < bonusChance) {
-                    // Duplicate random drops
-                    event.getDrops().forEach(drop -> {
-                        if (RANDOM.nextFloat() < 0.5f) {
-                            ItemStack bonus = drop.getItem().copy();
-                            drop.getItem().grow(bonus.getCount());
-                        }
-                    });
-                }
+            if (effect instanceof LuckManipulationEffect luck) {
+                chance = Math.max(chance, luck.getBonusDropChance());
             }
+        }
+        if (chance <= 0f || player.getRandom().nextFloat() >= chance) {
+            return;
+        }
+        for (ItemEntity drop : event.getDrops()) {
+            ItemStack stack = drop.getItem();
+            if (stack.isEmpty() || !stack.isStackable() || stack.is(NEVER_DUPLICATE)
+                    || stack.getCount() >= stack.getMaxStackSize()) {
+                continue;
+            }
+            stack.grow(1);
+            break;
         }
     }
 
-    // ==================== COOLDOWN EFFECTS (Chronyx - Momentum) ====================
+    static boolean isFarmedOrSummoned(net.minecraft.world.entity.LivingEntity entity) {
+        if (com.otectus.runic_gods.util.PersistentData.contains(entity, "runic_gods_summon_expire")
+                || com.otectus.runic_gods.util.PersistentData.hasUUID(entity, "runic_gods_weapon_owner")) {
+            return true;
+        }
+        return entity instanceof Mob mob && mob.getSpawnType() == MobSpawnType.SPAWNER;
+    }
+
+    // ==================== HARVEST (Viren - Sustainability) ====================
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onHarvest(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || event.isCanceled()
+                || !(event.getState().getBlock() instanceof CropBlock crop) || !crop.isMaxAge(event.getState())) {
+            return;
+        }
+        EffectProfile profile = EffectProfileCache.get(player);
+        if (profile == null) {
+            return;
+        }
+        float chance = 0f;
+        for (TierEffect effect : profile.getActiveEffects()) {
+            if (effect instanceof HarvestBonusEffect bonus) {
+                chance = Math.max(chance, bonus.chance());
+            }
+        }
+        if (chance <= 0f || player.getRandom().nextFloat() >= chance) {
+            return;
+        }
+        var drops = Block.getDrops(event.getState(), player.serverLevel(), event.getPos(), null);
+        if (drops.isEmpty()) {
+            return;
+        }
+        ItemStack bonus = drops.get(0).copy();
+        bonus.setCount(1);
+        Block.popResource(player.serverLevel(), event.getPos(), bonus);
+    }
+
+    // ==================== EXPERIENCE (Nyxara - Arcane study) ====================
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onXpGain(PlayerXpEvent.XpChange event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0) {
+            return;
+        }
+        EffectProfile profile = EffectProfileCache.get(player);
+        if (profile == null) {
+            return;
+        }
+        float bonus = 0f;
+        for (TierEffect effect : profile.getActiveEffects()) {
+            if (effect instanceof ExperienceBonusEffect xp) {
+                bonus = Math.max(bonus, xp.fraction());
+            }
+        }
+        if (bonus > 0f) {
+            event.setAmount(Math.round(event.getAmount() * (1f + bonus)));
+        }
+    }
+
+    // ==================== TICKED EFFECTS ====================
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
@@ -268,27 +262,27 @@ public class EffectEventHandler {
         if (event.side != LogicalSide.SERVER) return;
         if (!(event.player instanceof ServerPlayer player)) return;
 
-        // Only check every 5 ticks for performance
-        if (player.tickCount % 5 != 0) return;
+        // Five-tick cadence, staggered by entity id so players do not all tick together.
+        if ((player.tickCount + player.getId()) % PassiveRegenEffect.INTERVAL_TICKS != 0) return;
 
         EffectProfile profile = EffectProfileCache.get(player);
-        if (profile == null) return;
+        if (profile == null || profile.isEmpty()) return;
 
-        // Chronyx cooldown acceleration: tick down item cooldowns faster
-        float cooldownMult = profile.getMultiplier(EffectType.COOLDOWN_MODIFIER);
-        if (cooldownMult < 1.0f) {
-            // At 0.70x multiplier, extra tick calls = 30% faster cooldown recovery
-            int extraTicks = (int) ((1.0f - cooldownMult) * 5);
-            for (int i = 0; i < extraTicks; i++) {
-                player.getCooldowns().tick();
+        PassiveRegenEffect.healFromProfile(player, profile);
+        NourishmentEffect.nourishFromProfile(player, profile);
+
+        if ((player.tickCount + player.getId()) % OwnedEffectLedger.LEASE_REFRESH_TICKS
+                < PassiveRegenEffect.INTERVAL_TICKS) {
+            for (TierEffect effect : profile.getActiveEffects()) {
+                if (effect instanceof TierEffect.Leased) {
+                    effect.apply(player);
+                }
             }
         }
     }
 
-    // ==================== DURABILITY EFFECTS (Aurex - Permanence) ====================
-
-    // Durability multiplier is stored in EffectProfile.getMultiplier(EffectType.DURABILITY_MULTIPLIER).
-    // Full integration requires a mixin into ItemStack.hurtAndBreak() to apply the multiplier.
-    // The multiplier value is retrievable via: EffectProfileCache.get(player).getMultiplier(EffectType.DURABILITY_MULTIPLIER)
-    // TODO: Add mixin for complete durability protection
+    /** True for a server level; keeps the client side out of every handler above. */
+    static boolean isServer(net.minecraft.world.level.Level level) {
+        return level instanceof ServerLevel;
+    }
 }

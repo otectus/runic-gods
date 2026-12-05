@@ -78,6 +78,10 @@ public interface BossAbilityProfile {
         return amount;
     }
 
+    /** A hit was accepted by the server, after invulnerability and damage cancellation. */
+    default void onDamageTaken(EncounterContext ctx, DamageSource source, float amount) {
+    }
+
     /**
      * An action has just run its {@code execute}. {@code impactPos} is the point
      * the action resolved at: the target, the locked position, or the boss itself.

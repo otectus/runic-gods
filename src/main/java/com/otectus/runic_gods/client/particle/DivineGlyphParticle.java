@@ -58,6 +58,8 @@ public class DivineGlyphParticle extends TextureSheetParticle {
         public Particle createParticle(DivineGlyphOptions options, ClientLevel level,
                                         double x, double y, double z,
                                         double xSpeed, double ySpeed, double zSpeed) {
+            // Glyphs are tells - Umbriel's and Nyxara's sequences, the rift's landing mark - never decoration,
+            // so no cosmetic setting removes them; the server sends them past Minecraft's particle limiter too.
             return new DivineGlyphParticle(level, x, y, z, options, this.sprites);
         }
     }

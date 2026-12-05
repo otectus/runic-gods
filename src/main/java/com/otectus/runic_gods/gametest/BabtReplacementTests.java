@@ -62,10 +62,9 @@ public class BabtReplacementTests {
         helper.assertTrue(record.center().equals(pos),
                 "record centre " + record.center() + " is not the golem position " + pos);
 
-        helper.runAfterDelay(1, () -> {
+        helper.succeedWhen(() -> {
             assertBossFor(helper, record);
             cleanUp(helper, records);
-            helper.succeed();
         });
     }
 
@@ -78,8 +77,9 @@ public class BabtReplacementTests {
 
         // Every god already owns a tower, so nothing is left to spawn.
         String dimension = level.dimension().location().toString();
+        int anchor = 0;
         for (ResourceLocation godId : RunicGodsDataManager.getGods().keySet()) {
-            state.setTower(godId.toString(), dummyRecord(godId.toString(), dimension));
+            state.setTower(godId.toString(), dummyRecord(godId.toString(), dimension, anchor++));
         }
 
         BlockPos pos = helper.absolutePos(SPAWN);
@@ -107,9 +107,17 @@ public class BabtReplacementTests {
 
         int godCount = RunicGodsDataManager.getGods().size();
         helper.assertTrue(godCount == 8, "expected 8 built-in gods, found " + godCount);
+        var templateSize = level.getStructureManager().getOrCreate(
+                new ResourceLocation(RunicGodsMod.MODID, "gametest_arena")).getSize();
 
         for (int i = 0; i < 9; i++) {
-            BlockPos pos = helper.absolutePos(new BlockPos(2 + (i % 4) * 6, 2, 2 + (i / 4) * 6));
+            // Four columns keep all bosses inside the actual 24-block template.
+            BlockPos relative = new BlockPos(2 + (i % 4) * 6, 2, 2 + (i / 4) * 6);
+            helper.assertTrue(relative.getX() < templateSize.getX() - 1
+                            && relative.getY() < templateSize.getY() - 1
+                            && relative.getZ() < templateSize.getZ() - 1,
+                    "Replacement fixture position falls outside its loaded arena: " + relative);
+            BlockPos pos = helper.absolutePos(relative);
             BossSpawnResult result = BrassAmberBattletowersCompat.handleGolemJoin(
                     level, pos, LAND_GOLEM, level.getBiome(pos));
             BossSpawnResult expected = i < godCount
@@ -122,7 +130,7 @@ public class BabtReplacementTests {
         helper.assertTrue(records.size() == godCount,
                 "expected " + godCount + " tower records, found " + records.size());
 
-        helper.runAfterDelay(1, () -> {
+        helper.succeedWhen(() -> {
             Set<UUID> distinct = new HashSet<>();
             for (TowerAssignment record : records) {
                 assertBossFor(helper, record);
@@ -132,7 +140,6 @@ public class BabtReplacementTests {
                     "expected " + godCount + " distinct bosses, found " + distinct.size());
 
             cleanUp(helper, records);
-            helper.succeed();
         });
     }
 
@@ -141,10 +148,10 @@ public class BabtReplacementTests {
     /**
      * Resolves the one boss a record names and checks it is the boss the spawner
      * claims it is: alive, bound to the record's god, and standing where the
-     * golem stood. Read a tick after the spawn: an arena placed this tick has
-     * entity sections the level's UUID index cannot see yet, so a same-tick
-     * lookup finds nothing even though the boss is in the world. The UUID keeps
-     * this exact - no other test's boss can answer it.
+     * golem stood. The test retries these exact assertions within its timeout:
+     * chunk entity-section visibility is asynchronous and has no one-tick
+     * guarantee when an arena crosses a newly prepared chunk boundary. A
+     * genuinely missing boss still fails; no other test's UUID can answer it.
      */
     private static void assertBossFor(GameTestHelper helper, TowerAssignment record) {
         UUID uuid = record.bossEntityUUID();
@@ -178,9 +185,11 @@ public class BabtReplacementTests {
         GodWorldState.get(helper.getLevel().getServer()).clearAllForTests();
     }
 
-    private static TowerAssignment dummyRecord(String godId, String dimension) {
-        return new TowerAssignment(godId, BlockPos.ZERO,
-                new BoundingBox(0, 0, 0, 1, 1, 1), dimension,
-                0L, 0L, true, null, false);
+    private static TowerAssignment dummyRecord(String godId, String dimension, int anchor) {
+        // Assigned but with no boss up, so a wrongful replacement is the only
+        // thing that could put an entity id on one of these records. Each tower
+        // has its own anchor: an arena's identity is its place.
+        return TowerAssignment.pending(godId, new BlockPos(anchor * 1000, 0, 0),
+                new BoundingBox(0, 0, 0, 1, 1, 1), dimension);
     }
 }
