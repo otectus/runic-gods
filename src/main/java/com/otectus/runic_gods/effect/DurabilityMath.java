@@ -8,6 +8,11 @@ public final class DurabilityMath {
         return Double.isFinite(multiplier) && multiplier >= 0 ? Math.min(4, multiplier) : 1;
     }
 
+    /**
+     * Scales positive durability wear ({@code amount > 0}) deterministically with fractional carry.
+     * Callers intercepting {@code ItemStack#hurt} must pass non-positive deltas (including negative
+     * repair amounts) through unchanged before calling this method.
+     */
     public static Result scale(int amount, double multiplier, double remainder) {
         double carry = Double.isFinite(remainder) && remainder >= 0 && remainder < 1 ? remainder : 0;
         if (amount <= 0) return new Result(0, carry);

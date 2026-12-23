@@ -132,7 +132,16 @@ public class ScarData {
     }
 
     public int getActiveScarCount() {
-        return (int) scars.stream().filter(ScarRecord::active).count();
+        if (scars.isEmpty()) {
+            return 0;
+        }
+        int active = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            if (scars.get(i).active()) {
+                active++;
+            }
+        }
+        return active;
     }
 
     public int getAtonementProgress() {
@@ -165,50 +174,85 @@ public class ScarData {
      * Calculate total health reduction from all scars.
      */
     public float getTotalHealthReduction() {
-        return (float) Math.min(MAX_HEALTH_REDUCTION, scars.stream()
-                .filter(ScarRecord::active)
-                .mapToDouble(ScarRecord::healthReduction)
-                .sum());
+        if (scars.isEmpty()) {
+            return 0f;
+        }
+        double sum = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            ScarRecord scar = scars.get(i);
+            if (scar.active()) {
+                sum += scar.healthReduction();
+            }
+        }
+        return (float) Math.min(MAX_HEALTH_REDUCTION, sum);
     }
 
     /**
      * Calculate total XP penalty from all scars.
      */
     public float getTotalXpPenalty() {
-        return (float) Math.min(MAX_XP_PENALTY, scars.stream()
-                .filter(ScarRecord::active)
-                .mapToDouble(ScarRecord::xpPenalty)
-                .sum());
+        if (scars.isEmpty()) {
+            return 0f;
+        }
+        double sum = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            ScarRecord scar = scars.get(i);
+            if (scar.active()) {
+                sum += scar.xpPenalty();
+            }
+        }
+        return (float) Math.min(MAX_XP_PENALTY, sum);
     }
 
     /**
      * Calculate total death penalty increase from all scars.
      */
     public float getTotalDeathPenalty() {
-        return (float) Math.min(MAX_DEATH_PENALTY, scars.stream()
-                .filter(ScarRecord::active)
-                .mapToDouble(ScarRecord::deathPenaltyIncrease)
-                .sum());
+        if (scars.isEmpty()) {
+            return 0f;
+        }
+        double sum = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            ScarRecord scar = scars.get(i);
+            if (scar.active()) {
+                sum += scar.deathPenaltyIncrease();
+            }
+        }
+        return (float) Math.min(MAX_DEATH_PENALTY, sum);
     }
 
     /**
      * Calculate total luck reduction from all scars.
      */
     public float getTotalLuckReduction() {
-        return (float) Math.min(MAX_LUCK_REDUCTION, scars.stream()
-                .filter(ScarRecord::active)
-                .mapToDouble(ScarRecord::luckReduction)
-                .sum());
+        if (scars.isEmpty()) {
+            return 0f;
+        }
+        double sum = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            ScarRecord scar = scars.get(i);
+            if (scar.active()) {
+                sum += scar.luckReduction();
+            }
+        }
+        return (float) Math.min(MAX_LUCK_REDUCTION, sum);
     }
 
     /**
      * Calculate total durability penalty from all scars.
      */
     public float getTotalDurabilityPenalty() {
-        return (float) Math.min(MAX_DURABILITY_PENALTY, scars.stream()
-                .filter(ScarRecord::active)
-                .mapToDouble(ScarRecord::durabilityPenalty)
-                .sum());
+        if (scars.isEmpty()) {
+            return 0f;
+        }
+        double sum = 0;
+        for (int i = 0, n = scars.size(); i < n; i++) {
+            ScarRecord scar = scars.get(i);
+            if (scar.active()) {
+                sum += scar.durabilityPenalty();
+            }
+        }
+        return (float) Math.min(MAX_DURABILITY_PENALTY, sum);
     }
 
     public CompoundTag save() {

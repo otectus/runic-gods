@@ -22,7 +22,7 @@ The stand and rune are consumed, a carved Monument block rises facing you, and y
 - **Access control:** Monuments start `private`. You can inspect any monument's owner, god, and access mode by sneak-using it with an empty hand (or looking at it with Jade installed). To share a monument you own, look at it (within `6` blocks) or stand with your home monument loaded and run:
   - `/runic_gods monument access private` — only you (and operators)
   - `/runic_gods monument access faith` — anyone bound to the same god
-  - `/runic_gods monument access party` — you plus up to `16` players added with `/runic_gods monument party add <player>` (and `remove <player>`)
+  - `/runic_gods monument access party` — you plus up to `16` players added with `/runic_gods monument party add <player>` (and `remove <player>`), as well as members of your **FTB Teams** party automatically (`FtbTeamsCompat`) when FTB Teams is installed
 - **Ascendant Halo:** Once a monument's owner completes their patron's Ascendant feat, the monument displays a glowing halo above it (players can toggle `ui.monumentHalo` in Display Settings).
 
 ## Favor, tiers, grace, and decay
@@ -57,6 +57,8 @@ New worlds use the **Adventurer** profile (`ONLINE` clock), while worlds upgrade
 
 Right-click your monument with an **empty hand** to begin praying.
 
+![Deity Monument Shrine screen displaying Patron Favor progress, blessings, and Ritual controls](/screenshots/docs/runic-gods/shrine-monument-prayer-overlay.webp "Pray at your built Monument Shrine to raise Favor, check vows, and cast patron Rituals.")
+
 - Stay within `4` blocks of the monument until the prayer bar finishes (`8–15s` depending on the god).
 - Taking damage, moving too far away, dying, changing dimensions, breaking the monument, right-clicking again, or running `/runic_gods prayer cancel` ends the prayer early with no favor and no cooldown.
 - Prayer cooldowns (`240–360s`) always count **play time** on every profile.
@@ -82,7 +84,7 @@ You can still offer protected items intentionally by using **Sneak-Use** to prev
 ### Proof requirements and diminishing returns
 
 Some gods verify **how** you obtained an offering:
-- **Crafted yourself (`must_be_crafted`, Aurex):** Tracked when you craft at a crafting table or smelt in a furnace. Smithing-table upgrades do not trigger Forge craft events in 1.20.1, so netherite upgrades are excluded via `#runic_gods:smithed_upgrades`.
+- **Crafted yourself (`must_be_crafted`, Aurex):** Tracked when you craft at a crafting table, smelt in a furnace, quench at an **Immersive Smithing** trough, stitch leatherwork at an **Immersive Tanning** station (`LeatherworkStitchedEvent`), or craft jewelry at an **Immersive Jewelry** bench (`JewelryCraftedEvent`), with same-tick stack-identity deduplication (`0.3.2`). Smithing-table upgrades do not trigger Forge craft events in 1.20.1, so netherite upgrades are excluded via `#runic_gods:smithed_upgrades`.
 - **Combat kill credit (`requires_kill_credit`, Khelr):** Dropped by hostiles you killed yourself (spawner mobs and player-owned summons never grant credit).
 - **Deathbound (`requires_deathbound`, Mortyss):** Taken from undead mobs you defeated yourself.
 
@@ -93,10 +95,10 @@ Repeating offerings of the same category reduces each successive item's value (`
 ### Passive objectives and contracts
 
 Each god defines three **Devotion Objectives**:
-- **Passive objectives** track normal gameplay automatically (crafting distinct equipment, anvil repairs, trading varied goods, brewing distinct potions, slaying distinct mobs, harvesting & replanting crops within `60s`, healing allies with potions, planting diverse flora, placing a memorial at your death spot, or recovering half your death drops).
+- **Passive objectives** track normal gameplay automatically (crafting distinct equipment including **Immersive Tanning** / **Immersive Jewelry** recipes, anvil repairs, trading varied goods, brewing distinct potions including **Immersive Brewing** kettles/alembics, slaying distinct mobs, enchanting across **Immersive Enchanting** rituals, harvesting & replanting crops within `60s`, healing allies with potions, planting diverse flora, placing a memorial at your death spot, or recovering half your death drops).
 - **Contracts** are started deliberately via `/runic_gods devotion begin <objective>` (or started with a `1.5×` favor bonus by Chronyx's **Time Contract** and Khelr's **War Vow** rituals). Only one contract runs at a time; abandon it anytime with `/runic_gods devotion abandon`. Failing or letting a wager's timer expire forfeits any staked favor.
 
-Automation (fake players/machines) and spawner/summoned mobs never grant devotion credit. If `keepInventory` or grave mods disable item drops, Mortyss's *Reclaim* objective automatically switches to *Night Vigil*.
+Automation (fake players/machines) and spawner/summoned mobs never grant devotion credit. If `keepInventory` is enabled or a grave/corpse mod (`gravestone`, `tombstone`, `corpse`, or `yigd`) intercepts inventory drops (`DevotionService.requirementMet("inventory_drops")`), Mortyss's *Reclaim* objective automatically switches to *Night Vigil*.
 
 ### Vows
 
@@ -129,7 +131,7 @@ Runic Gods records your lifetime mastery per god (objectives completed, contract
 | `trade_efficiency` | Discount on villager trade emerald prices (with optional villager XP bonus and negative-effect suppression) |
 | `cooldown_reduction` | Shortens divine weapon ability cooldowns and vanilla items listed in `blessings.cooldownReducibleItems` (default `ender_pearl`, `chorus_fruit`) |
 | `durability_multiplier` | Reduces item durability wear on `ItemStack.hurt` / `hurtAndBreak` via mixin (`0.5` = half wear) |
-| `death_penalty_reduction` | Retains a fraction of XP and inventory items on death (before grave mods process drops), plus optional hotbar/armor preservation |
+| `death_penalty_reduction` | Retains a fraction of XP and inventory items on death, plus optional deterministic `keep_hotbar` (slots `0–8`) and `keep_armor` (slots `0–3`) preservation. At `LivingDeathEvent`, Runic Gods snapshots matching stack identities (excluding Curse of Vanishing and skipping when `keepInventory` is true) and pulls retained drops at `LivingDropsEvent` (`HIGH` priority) before grave or corpse mods capture remaining drops. |
 | `conditional_combat` | Bonus damage, damage resistance, and speed when a condition holds (`low_health`, `critical_health`, `outnumbered`, `bloodied`, `in_natural_biome`, `last_stand`) |
 | `luck_manipulation` | Boosts Luck, critical hit proc chance, and bonus loot drops |
 | `reactive_effects` | Triggers temporary buffs on `hurt` or `respawn` with an internal cooldown |

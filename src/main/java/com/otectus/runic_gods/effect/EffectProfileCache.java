@@ -49,7 +49,7 @@ public class EffectProfileCache {
     /** Cheap guard for read paths that can run before the listener fires. */
     private static void discardIfStale() {
         long current = RunicGodsDataManager.getSnapshot().generation();
-        if (builtAgainstGeneration.getAndSet(current) != current) {
+        if (builtAgainstGeneration.get() != current && builtAgainstGeneration.getAndSet(current) != current) {
             cache.clear();
         }
     }

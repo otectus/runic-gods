@@ -315,6 +315,7 @@ Below is a complete, minimal copy-pasteable custom god (`mypack:solaris`) showin
 ## Schema reference notes
 
 - **Durations:** Written as `"45s"`, `"20m"`, `"24h"`, `"7d"`, or `"600t"` (ticks).
+- **Blessing `death_penalty_reduction` fields:** Supports `xp_retention` (float fraction), `item_retention` (float fraction), and optional booleans `keep_hotbar` (preserves hotbar slots `0–8`) and `keep_armor` (preserves armor slots `0–3`), both excluding Curse of Vanishing and respecting `keepInventory`. Built-in `mortyss.json` leaves `keep_hotbar` and `keep_armor` `false`; packs can enable either in datapack overrides.
 - **Blessing `always_on`:** Tier blessings replace lower tiers (`initiate` → `devout` → `exalted` → `ascendant`) unless an effect sets `"always_on": true`.
 - **Supported `divine_domain` values:** `creation`, `time`, `war`, `order`, `death`, `arcana`, `chaos`, `life` (legacy names `holy`, `fire`, `ice`, `lightning`, `eldritch`, `nature`, `ender`, `evocation` resolve automatically).
 - **Supported `combat_archetype` IDs:** `runic_gods:melee`, `runic_gods:ranged_bow`, `runic_gods:ranged_crossbow`, `runic_gods:caster`.
@@ -338,8 +339,10 @@ Below is a complete, minimal copy-pasteable custom god (`mypack:solaris`) showin
 | `#runic_gods:jewelry`, `#runic_gods:leatherwork` | Groups jewelry and stitched leatherwork equipment across Immersive mods and vanilla |
 | `#runic_gods:trade_currency` | Currencies excluded from villager barter-loop rejection in `varied_trades` (alongside Emeralds / RunecraftCore coins) |
 | `#runic_gods:combat_trophies`, `#runic_gods:deathbound_relics` | Used by Khelr's and Mortyss's offering rules |
+| `#runic_gods:arcane_artifacts`, `#runic_gods:alchemical`, `#runic_gods:harvested_goods` | Item offering pools for eldritch/arcane artifacts, alchemical goods, and harvested crops/flora |
 | `#runic_gods:worthy_mobs` (entity tag) | Hostile creatures counted by Khelr's *Worthy Foes* objective |
-| `#runic_gods:natural_ground` (block tag) | Ground blocks accepted by Viren's *Restore the Wild* objective and `grove` finale |
+| `#runic_gods:natural_ground` (block tag) | Ground blocks accepted by Viren's *Restore the Wild* objective, `in_natural_biome` ground checks, and `grove` finale |
+| `#runic_gods:natural_biomes` (biome tag) | Biomes matched by `conditional_combat` (`in_natural_biome`) effects alongside `#runic_gods:natural_ground` |
 | `#forge:bosses`, `#c:bosses` (entity tags) | Marks `runic_gods:god_boss` as an untameable/non-bondable boss |
 
 ## Resource packs: VFX profiles, boss rigs, and skins

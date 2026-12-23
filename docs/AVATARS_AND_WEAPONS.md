@@ -30,12 +30,15 @@ When **BrassAmber Battletowers** (`ba_bt`) is installed and `babtIntegration.ena
 
 ### 3. God Locators and Deity Sigil rematches
 
+![Divine Codex Locators chapter illustrating the Civic Seal gold crafting pattern](/screenshots/docs/runic-gods/divine-codex-locator-recipes.webp "Craftable god Locators track known arenas and channel monument rituals.")
+
 - **God Locators** (`Forge Compass`, `Temporal Dial`, etc.): Right-click in the air (`100`-tick cooldown) to check the nearest **recorded** arena of that god (either a discovered Battletower or an active Challenge Rite). Reports distance, compass direction, coordinates, and whether the avatar is present, waiting, or respawning.
 - **Deity Sigils:** On a world where conquered towers stay standing (and `boss.sigilSummonEnabled = true`), right-clicking a Deity Sigil within `48` blocks (or inside the bounds) of that god's dead tower arena consumes `1` sigil and summons an immediate rematch.
 
 ## Encounter mechanics
 
 - **Danger outlines and accessibility:** Every telegraphed attack draws unfilled geometric danger outlines on the ground (`32`-block / `96`-block visibility) regardless of particle tier or Lodestone cosmetic switches. Telegraphs fill toward white as impact approaches, while persistent hazards show a steady outline; center diamonds denote interruptible casts and crosses denote committed attacks.
+- **Non-player & environmental damage reduction (`0.3.2`):** In `GodBossEntity.hurt`, non-player and environmental damage sources (`source.getEntity() == null`, lava, cactus, etc.) deal **75% reduced damage** (`0.25×`) unless bypassing invulnerability (fall damage is ignored completely), while **player-credited summons, tamed pets, Ars Nouveau familiars, Iron's Spellbooks player summons, and Recruits deal full 100% damage**.
 - **Phases and enrage:** Avatars switch to Phase 2 / Enrage at `25%` health (`30%` for Khelr), gaining faster action cadence (`final_phase_action_rate_multiplier`).
 - **Multiplayer scaling:** When `scaling.multiplayerScalingEnabled = true`, avatar health scales by `H_n = H_1 × (1 + 0.55 × (n - 1)^0.75)` and damage by `0.15` coefficient, plus global `difficulty.bossDifficultyMultiplier` (`1.0` default).
 - **Leash and reset:** Avatars remain bound to their `32`-block leash radius. If every player leaves or falls for `boss.resetAfterSeconds` (`120s`), tower avatars reset to full health and Phase 1; Challenge Rite avatars despawn and refund the summoner's token.
@@ -67,21 +70,23 @@ Rewards that do not fit in your inventory are stored safely in the world's `Rewa
 
 In addition to personal sigil/weapon claims, each built-in avatar's entity loot table rolls:
 - `50%` chance for `1–3` **Runic Fragments** (tagged with `SourceGod`)
-- God-specific treasures (`2–5` primary + `1–3` secondary):
-  - **Aurex:** Gold Ingots + Netherite Scraps
-  - **Chronyx:** Diamonds + Bottles o' Enchanting
-  - **Khelr:** Netherite Scraps + Diamonds
-  - **Meridian:** Emeralds + Diamonds
-  - **Mortyss:** Nether Stars + Wither Skeleton Skulls
-  - **Nyxara:** Amethyst Shards + Enchanted Books
-  - **Umbriel:** Ender Pearls + Diamonds
-  - **Viren:** Golden Apples + Emeralds
+- `1` roll picking one god-specific treasure (`2–5` primary **or** `1–3` secondary):
+  - **Aurex:** Gold Ingots or Netherite Scraps
+  - **Chronyx:** Diamonds or Bottles o' Enchanting
+  - **Khelr:** Netherite Scraps or Diamonds
+  - **Meridian:** Emeralds or Diamonds
+  - **Mortyss:** Nether Stars or Wither Skeleton Skulls
+  - **Nyxara:** Amethyst Shards or Enchanted Books
+  - **Umbriel:** Ender Pearls or Diamonds
+  - **Viren:** Golden Apples or Emeralds
 
 ---
 
 ## Divine Weapons
 
 All nine divine weapons are **Epic**, **fire-resistant**, have `3000` durability, mining level `5` (above Netherite), enchantability `22`, and are repaired at an anvil with **Runic Fragments**.
+
+![Divine Codex chapter detailing Gavel of Order and shared weapon safety/cooldown mechanics](/screenshots/docs/runic-gods/divine-codex-weapons-guide.webp "Learn exact cooldown rules and signature abilities for all nine divine weapons.")
 
 - **Shared cooldown persistence:** Ability cooldowns are tracked on both the player and the `ItemStack` using overworld game time—dropping, trading, or relogging cannot reset them.
 - **Patron affinity & blessings:** Worshippers of a weapon's patron god recover its ability `10%` faster, and `cooldown_reduction` blessings (Chronyx / Nyxara) shorten it further.

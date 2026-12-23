@@ -36,4 +36,22 @@ class DurabilityMathTest {
         assertEquals(.5, DurabilityMath.scale(1, .5, Double.NaN).remainder());
         assertEquals(.5, DurabilityMath.scale(1, .5, -100).remainder());
     }
+
+    @Test
+    void nonPositiveAmountsPassThroughDurabilityDamageUntouched() {
+        assertEquals(-50, DurabilityDamage.apply(null, -50, null));
+        assertEquals(Integer.MIN_VALUE, DurabilityDamage.apply(null, Integer.MIN_VALUE, null));
+        assertEquals(0, DurabilityDamage.apply(null, 0, null));
+    }
+
+    @Test
+    void positiveDamageCapPreventsSignedOverflowInVanillaAddition() {
+        assertEquals(15, DurabilityDamage.capPositiveDamage(10, 15));
+        assertEquals(Integer.MAX_VALUE - 10, DurabilityDamage.capPositiveDamage(10, Integer.MAX_VALUE));
+        assertEquals(Integer.MAX_VALUE, 10 + DurabilityDamage.capPositiveDamage(10, Integer.MAX_VALUE));
+        assertEquals(0, DurabilityDamage.capPositiveDamage(Integer.MAX_VALUE, 5));
+        assertEquals(0, DurabilityDamage.capPositiveDamage(10, 0));
+        assertEquals(0, DurabilityDamage.capPositiveDamage(10, -5));
+        assertEquals(Integer.MAX_VALUE, DurabilityDamage.capPositiveDamage(-5, Integer.MAX_VALUE));
+    }
 }

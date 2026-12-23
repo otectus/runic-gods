@@ -4,6 +4,28 @@ All notable changes to Runic Gods are documented in this file. The format is bas
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.4] — 2026-12-23
+
+Durability compatibility and hot-path hardening release fixing cross-mod durability repair failures and broken-item deletion while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1–0.3.3.
+
+### Fixed
+
+- **Cross-mod durability repairs and Afterwear broken-item deletion (`ItemStackDurabilityMixin`, `DurabilityDamage`).** Relocated `ItemStackDurabilityMixin`'s `@ModifyVariable` from `@At("HEAD")` into vanilla `ItemStack.hurt`'s positive-damage branch (`if (pAmount > 0)`) immediately before `GETSTATIC Enchantments.UNBREAKING`, and changed `DurabilityDamage.apply` to pass non-positive amounts (`amount <= 0`) through unchanged instead of rewriting them to `0`. Previously (since `0.2.1`), negative-amount `ItemStack.hurt` repairs (such as **Iron Repair Kits** and Duct Tape) silently left damaged items unrepaired while still draining or consuming the kit, and attempting to repair an **Afterwear** broken item (`damage >= maxDamage`) caused vanilla `ItemStack.hurt` to return `true` ("broken") and permanently delete the item.
+- **Spurious breakage return when Aurex scales positive wear to `0`.** Moving `ItemStackDurabilityMixin` inside `if (pAmount > 0)` ensures zero-scaled hits take vanilla's `if (pAmount <= 0) return false;` early exit instead of falling through to `setDamageValue` and `l >= getMaxDamage()`. It also orders Runic Gods strictly after upstream `HEAD` cancellers and wear-negators (such as Relicera, RunicSkills, ImmersiveSmithing, and ImmersiveTanning) and vanilla's `isDamageableItem()` check.
+- **`FakePlayer` durability isolation, scar overflow guard, and stale carry cleanup.** `DurabilityDamage.apply` now excludes `net.minecraftforge.common.util.FakePlayer` (preventing automated machines sharing a player's UUID from inheriting divine wear multipliers), caps positive scaled wear to prevent 32-bit signed overflow in `currentDamage + pAmount` under apostasy scar multipliers, and clears leftover `runic_gods_durability_remainder` carry via non-allocating `PersistentData.peek` whenever the net modifier returns to `1.0`.
+
+### Performance
+
+- **Durability hot-path allocations and atomic writes.** `ScarEffectHandler.getDurabilityPenaltyMultiplier` now reads `PlayerDivinityCapability.DIVINITY` with `orElse(null)` instead of `getOrCreate`, `ScarData` active counts and penalty totals use loop-based aggregation instead of streams, and `EffectProfileCache.discardIfStale()` checks `AtomicLong.get()` before calling `getAndSet`.
+
+## [0.3.3] — 2026-12-12
+
+Hotfix release preventing worship settlement from running against invalidated capabilities on dead players while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1–0.3.2.
+
+### Fixed
+
+- **Dead-player worship settlement and repeated clock-conversion logs.** `WorshipService.submit` now resolves `PlayerDivinityCapability.DIVINITY` directly and rejects the transaction with `WorshipRejection.Reason.NO_ACTOR` when the capability is absent or invalidated instead of falling back to `PlayerDivinityCapability.getOrCreate(...)`. Previously, once a dead player entity was removed (~1 second after death) and before the respawn clone revived its capabilities, the periodic `WorshipTickHandler` settlement operated on a throwaway `PlayerDivinityData` instance—discarding its work and repeatedly re-running `FaithClock.convertIfNeeded` (logging `"Converted divinity deadlines from ..."` on every 5-second interval under the `ONLINE` clock).
+
 ## [0.3.2] — 2026-12-05
 
 Modpack integration, stability, and dedicated-server hardening release focused on full interoperability with the **Runecraft RPG** modpack while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1.
@@ -465,7 +487,11 @@ bringing the mod in line with the Runecraft-native pantheon design.
 - Added GitHub Actions build workflow (`.github/workflows/build.yml`).
 - Retained legacy schematics-folder migration in `RunicGodsMod.java` for users upgrading from `config/spells_n_gods/`.
 
-[Unreleased]: https://github.com/otectus/runic-gods/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/otectus/runic-gods/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/otectus/runic-gods/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/otectus/runic-gods/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/otectus/runic-gods/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/otectus/runic-gods/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/otectus/runic-gods/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/otectus/runic-gods/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/otectus/runic-gods/compare/v0.2.0...v0.2.1

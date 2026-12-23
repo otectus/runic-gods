@@ -57,7 +57,14 @@ public final class WorshipService {
             return WorshipResult.rejected(WorshipRejection.of(WorshipRejection.Reason.WRONG_SIDE));
         }
 
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(actor);
+        // A dead player is removed about a second after dying, which invalidates its capabilities
+        // until the respawn clone revives them. Settling then would work on a throwaway record:
+        // the clock "converts" every interval and nothing it computes is kept.
+        Optional<PlayerDivinityData> held = actor.getCapability(PlayerDivinityCapability.DIVINITY).resolve();
+        if (held.isEmpty()) {
+            return WorshipResult.rejected(WorshipRejection.of(WorshipRejection.Reason.NO_ACTOR));
+        }
+        PlayerDivinityData data = held.get();
 
         // --- 1. Validate. Nothing above this point has touched the capability. ---
         WorshipRejection rejection = validate(request, data);

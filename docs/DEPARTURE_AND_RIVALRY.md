@@ -30,7 +30,7 @@ Leaving a god in Runic Gods is a deliberate, previewed ordeal with lasting conse
 | `escort` | Mortyss | Lead a Lost Soul safely to its resting coordinates. |
 | `sequence` | Nyxara | Face each announced direction (`north`, `east`, `south`, `west`, `up`, `down`) in order and crouch. |
 | `gamble` | Umbriel | A seeded coin flip: Heads frees you immediately; Tails inflicts Weakness and Hunger until the phase ends. |
-| `grove` | Viren | Plant `6` saplings or flowers on soil. |
+| `grove` | Viren | Plant `6` saplings or flowers on `#minecraft:dirt` or `#runic_gods:natural_ground` (modded soils). |
 | `legacy` | Classic worlds | Defeat or outlast your god's champion (`0.2` behavior). |
 
 If you miss an objective finale before time runs out, it retries once; enduring that second attempt completes the trial.
@@ -40,6 +40,8 @@ If you miss an objective finale before time runs out, it retries once; enduring 
 ## Curses, scars, atonement, and Return
 
 Passing the trial severs your binding, transforms your monument into a **Ruined Idol**, starts your binding cooldown (`30` minutes of play under Adventurer; `21` real days under Classic), and leaves a **Latent Curse** plus a **Scar**.
+
+![Divine Codex patron sheet comparing Initiate, Devout, Exalted, and Ascendant tier blessings](/screenshots/docs/runic-gods/divine-codex-patron-benefits.webp "Compare every tier blessing, Apostasy penance, and patron vow inside the Codex.")
 
 ### Latent curses
 

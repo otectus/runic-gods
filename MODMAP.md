@@ -8,6 +8,7 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
+| Loader | forge-1.20.1 |
 | Minecraft | 1.20.1 |
 | Forge | 47.2.0 |
 | Java | 17 |
@@ -231,9 +232,10 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 
 
+
 ## Current focus
 
-Release 0.3.2: full Runecraft RPG compatibility, bug fixes (`keep_hotbar`/`keep_armor`, fast-kill boss eligibility, environmental damage reduction, effect-source attribution), dedicated-server Jade/JEI client isolation, and complete non-allocating `util/PersistentData` adoption across hot paths.
+Release 0.3.4: cross-mod durability repair compatibility (`ItemStackDurabilityMixin` relocated inside `ItemStack.hurt`'s positive-damage branch before `Enchantments.UNBREAKING`; non-positive passthrough, `FakePlayer` exclusion, overflow cap, carry cleanup, and hot-path allocation reduction) on top of the 0.3.3 dead-player worship settlement hotfix.
 
 ## Roadmap
 
@@ -254,6 +256,7 @@ Release 0.3.2: full Runecraft RPG compatibility, bug fixes (`keep_hotbar`/`keep_
 - Optional `mods.toml` dependency ranges stay `[0,)`. Version compatibility and reflection adapter health are reported at runtime by `IntegrationRegistry`.
 - `RitualLibrary$CivicTithe` and `DevotionEvents#onTrade` preserve `RunecraftCore`'s mixin call sites (`Inventory.countItem(Item)`, `ItemStack.is(Items.EMERALD)`).
 - `EntityPersistentDataAccessor` and `util/PersistentData` prevent `getPersistentData()` from allocating empty `CompoundTag`s on read-only checks.
+- `ItemStackDurabilityMixin` injects inside vanilla `ItemStack.hurt`'s `if (pAmount > 0)` branch at `GETSTATIC Enchantments.UNBREAKING` (never at `@At("HEAD")`), and `DurabilityDamage.apply` returns `amount <= 0` unchanged. This preserves negative-`hurt` repair contracts (e.g., Iron Repair Kits + Afterwear), ensures `1 -> 0` Aurex scaling takes vanilla's `if (pAmount <= 0) return false;` early exit, and orders Runic Gods after `HEAD` cancellers and `isDamageableItem()`.
 - The Divine Codex is built in (no Patchouli). Players get it on first join, and it can be crafted from a book and a gold nugget.
 - The codex's structure is resource-pack JSON and all of its words are lang keys. Its hand-written chapters name only rules fixed in code, such as the four-block prayer range and the 17×17 challenge site. Anything data or configuration can change appears only on the pages the server writes (`codex/CodexService`): thresholds, rates, recipes and cooldowns. A balance change, a config change or a datapack god therefore never leaves the book out of date.
 - Bare content ids in a god's own files resolve in the declaring namespace. Item, tag and effect ids default to `minecraft`.

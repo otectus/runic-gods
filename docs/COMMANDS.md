@@ -68,6 +68,14 @@ All `/runic_gods admin` subcommands require permission level `2`, route mutation
 
 ---
 
+## Client Diagnostic Command
+
+| Command | Permission | What it does |
+|---|---|---|
+| `/runic_vfx_stats` | Client-side (local player) | Registered by `DivineVfxEngine` on the client command dispatcher; prints active/accepted/rejected semantic VFX descriptor counts, emitted count, cached styles, vanilla accent count, `ParticleBudget` sprites admitted/refused and busiest tick, plus `CosmeticParticleHandler` bursts/asked/made/dashed marker counts. |
+
+---
+
 ## Legacy 0.2 operator debug commands
 
 Retained for server administration and testing (all require permission level `2` except `getstatus` above):

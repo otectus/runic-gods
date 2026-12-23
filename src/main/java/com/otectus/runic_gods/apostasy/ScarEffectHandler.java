@@ -211,15 +211,13 @@ public class ScarEffectHandler {
      * Combined with the active blessing by DurabilityDamage before vanilla Unbreaking.
      */
     public static float getDurabilityPenaltyMultiplier(ServerPlayer player) {
-        PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
-        ScarData scarData = data.getScarData();
-
-        if (scarData.getActiveScarCount() == 0) {
+        PlayerDivinityData data = player.getCapability(PlayerDivinityCapability.DIVINITY).orElse(null);
+        if (data == null) {
             return 1.0f;
         }
-
+        float penalty = data.getScarData().getTotalDurabilityPenalty();
         // Return multiplier > 1 to increase durability loss
-        return 1.0f + scarData.getTotalDurabilityPenalty();
+        return penalty > 0f ? 1.0f + penalty : 1.0f;
     }
 
     /**

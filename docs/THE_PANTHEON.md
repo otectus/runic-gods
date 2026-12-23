@@ -6,6 +6,8 @@ For custom datapack gods, see [Pack Authors](PACK_AUTHORS.md) — any loaded dat
 
 ## Pantheon overview
 
+![Open Divine Codex table of contents indexing Getting Started, Monuments, Worship, and The Pantheon](/screenshots/docs/runic-gods/divine-codex-home-screen.webp "Server-synced Divine Codex provides full searchable chapters in game.")
+
 | God | Domain (`divine_domain`) | Title | Rivals (Primary / Secondary) | Locator | Offering focus | Trial finale | Signature weapon |
 |---|---|---|---|---|---|---|---|
 | **Aurex** | `creation` | The Architect | Umbriel / Chronyx | Forge Compass | Self-crafted, unused equipment | `mend` | Worldshaper's Hammer |
@@ -47,12 +49,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Commission* (`commission`, contract): Craft requested iron/utility gear within `20m` (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of Thrift* (`no_item_break`) — `1h` play without breaking an item (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Aurex's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`2` Iron Golems) / `180s` (Warden + `mend` finale). Classic curse (`72h`): Weakness II, Unluck I, `1.15×` damage, `1.2×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-2` luck, `+15%` durability wear.
-- **Avatar:** `350` HP, `12` Armor, `12` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:worldshaper_hammer` plus `2–5` Gold Ingots, `1–3` Netherite Scraps, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers mountains, hills, plains, hot/dry biomes).
+- **Apostasy:** Phases `60s` / `120s` (`2` Iron Golems) / `180s` (Warden + `mend` finale). Classic curse (`72h`): Weakness II, Unluck I, `1.15×` damage, `1.2×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.02` luck, `+15%` durability wear.
+- **Avatar:** `350` HP, `12` Armor, `12` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:worldshaper_hammer` plus `1` roll of either `2–5` Gold Ingots or `1–3` Netherite Scraps, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers mountains, hills, plains, hot/dry biomes).
 
 ---
 
 ## Chronyx — The Temporal Knight
+
+![Chronyx the Temporal Knight duel with expanding blue time ring floor indicator](/screenshots/docs/runic-gods/chronyx-temporal-telegraph.webp "Chronyx manipulates attack cadence and timed bursts during arena encounters.")
 
 - **ID:** `runic_gods:chronyx` | **Domains:** `time`, `change`, `causality`
 - **Philosophy:** *"All things move. Even gods."*
@@ -78,12 +82,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Time to Spare* (`reserved_time`): Finish `2` Chronyx contracts with ≥`40%` time remaining (`+1.5` favor, `30m` cooldown, `3h` window).
 - **Vow:** *Vow of the Straight Path* (`no_teleport`) — `1h` play without teleporting (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Chronyx's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`4` Endermen) / `180s` (Warden + `route` finale). Classic curse (`72h`): Slowness III, Mining Fatigue II, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-6%` XP, `+10%` death loss, `-3` luck, `+12%` durability wear.
-- **Avatar:** `300` HP, `8` Armor, `12` Attack, `0.35` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:chrono_rapier` plus `2–5` Diamonds, `1–3` Bottles o' Enchanting, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers hot/arid/mountain/hill biomes).
+- **Apostasy:** Phases `45s` / `100s` (`4` Endermen) / `180s` (Warden + `route` finale). Classic curse (`72h`): Slowness III, Mining Fatigue II, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
+- **Avatar:** `300` HP, `8` Armor, `12` Attack, `0.35` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:chrono_rapier` plus `1` roll of either `2–5` Diamonds or `1–3` Bottles o' Enchanting, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers hot/arid/mountain/hill biomes).
 
 ---
 
 ## Khelr — The Warmonger
+
+![Khelr the Warmonger enraged inside a fiery bastion courtyard arena](/screenshots/docs/runic-gods/khelr-warlord-enrage-phase.webp "Defeat the Warmonger avatar's enrage phase to unlock Ascendant favor and weapons.")
 
 - **ID:** `runic_gods:khelr` | **Domains:** `war`, `strife`, `honor`
 - **Philosophy:** *"Peace is earned only through strength."*
@@ -109,8 +115,8 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Hold the Line* (`hold_ground`, contract): Kill `6` hostiles within a `24`-block ring over `5m` (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of the Sworn Guardian* (`keep_ward`) — Keep a nearby ally (`8` blocks) alive for `30m` play (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Khelr's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`2` Ravagers) / `180s` (Warden + `duel` finale). Classic curse (`72h`): Weakness II, Slowness II, `1.3×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-5%` XP, `+12%` death loss, `-2` luck, `+10%` durability wear.
-- **Avatar:** `350` HP, `12` Armor, `16` Attack, `0.32` Speed, `0.6` KB Res, melee archetype (enrages at `30%` HP). Drops `runic_gods:warblade_of_khelr` plus `2–5` Netherite Scraps, `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=3`, `nether=2`.
+- **Apostasy:** Phases `45s` / `100s` (`2` Ravagers) / `180s` (Warden + `duel` finale). Classic curse (`72h`): Weakness II, Slowness II, `1.3×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-5%` XP, `+12%` death loss, `-0.02` luck, `+10%` durability wear.
+- **Avatar:** `350` HP, `12` Armor, `16` Attack, `0.32` Speed, `0.6` KB Res, melee archetype (enrages at `30%` HP). Drops `runic_gods:warblade_of_khelr` plus `1` roll of either `2–5` Netherite Scraps or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=3`, `nether=2`.
 
 ---
 
@@ -140,12 +146,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Town Warden* (`settlement_defense`): Defeat `5` hostiles within `48` blocks of a village meeting bell (`+2.0` favor, `20m` cooldown, `1h` window).
 - **Vow:** *Vow of Fair Dealing* (`harm_no_citizen`) — `1h` play harming no villager, wandering trader, iron golem, or peaceful recruit (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Meridian's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`3` Vindicators) / `180s` (Warden + `edict` finale). Classic curse (`72h`): Weakness II, Bad Omen II, `1.15×` damage, `1.2×` hunger drain. Scar: `-2%` max HP, `-5%` XP, `+10%` death loss, `-5` luck, `+10%` durability wear.
-- **Avatar:** `320` HP, `14` Armor, `10` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:gavel_of_order` plus `2–5` Emeralds, `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers `plains=3`).
+- **Apostasy:** Phases `60s` / `120s` (`3` Vindicators) / `180s` (Warden + `edict` finale). Classic curse (`72h`): Weakness II, Bad Omen II, `1.15×` damage, `1.2×` hunger drain. Scar: `-2%` max HP, `-5%` XP, `+10%` death loss, `-0.05` luck, `+10%` durability wear.
+- **Avatar:** `320` HP, `14` Armor, `10` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:gavel_of_order` plus `1` roll of either `2–5` Emeralds or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers `plains=3`).
 
 ---
 
 ## Mortyss — The Pale Reaper
+
+![Mortyss the Pale Reaper channeling cyan soul floor sigils at twilight](/screenshots/docs/runic-gods/mortyss-death-sigil-phase.webp "Endure Mortyss's soul-mark phases to claim the Soul Scythe and Ascendant tier.")
 
 - **ID:** `runic_gods:mortyss` | **Domains:** `death`, `transition`, `souls`
 - **Philosophy:** *"Nothing escapes the ledger."*
@@ -171,12 +179,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Reclaim* (`recover_belongings`): Recover ≥`50%` of your dropped items within `10m` (`+2.0` favor, `30m` cooldown). Automatically switches to *Night Vigil* (kill `5` undead at night, max `2` per type) if `keepInventory` or grave/corpse mods (`gravestone`, `tombstone`, `corpse`, `yigd`) prevent item drops.
 - **Vow:** *Vow of the Still Heart* (`no_death`) — `1h` play without dying (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Mortyss's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`4` Wither Skeletons) / `180s` (Warden + `escort` finale). Classic curse (`72h`): Wither II, Hunger II, `1.25×` damage, `1.5×` hunger drain. Scar: `-5%` max HP, `-8%` XP, `+12%` death loss, `-4` luck, `+12%` durability wear.
-- **Avatar:** `320` HP, `8` Armor, `14` Attack, `0.28` Speed, `0.5` KB Res, melee archetype (applies `Death Mark` stacks and spawns Soul Candles). Drops `runic_gods:soul_scythe` plus `2–5` Nether Stars, `1–3` Wither Skeleton Skulls, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=2`, `nether=2` (prefers cold/taiga/swamp/mushroom biomes).
+- **Apostasy:** Phases `60s` / `120s` (`4` Wither Skeletons) / `180s` (Warden + `escort` finale). Classic curse (`72h`): Wither II, Hunger II, `1.25×` damage, `1.5×` hunger drain. Scar: `-5%` max HP, `-8%` XP, `+12%` death loss, `-0.04` luck, `+12%` durability wear.
+- **Avatar:** `320` HP, `8` Armor, `14` Attack, `0.28` Speed, `0.5` KB Res, melee archetype (applies `Death Mark` stacks and spawns Soul Candles). Drops `runic_gods:soul_scythe` plus `1` roll of either `2–5` Nether Stars or `1–3` Wither Skeleton Skulls, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=2`, `nether=2` (prefers cold/taiga/swamp/mushroom biomes).
 
 ---
 
 ## Nyxara — The Archmagus
+
+![Nyxara the Archmagus hovering above a luminous violet arcane star glyph](/screenshots/docs/runic-gods/nyxara-arcane-star-phase.webp "Spellcasting patrons like Nyxara test ranged mobility across enchanted courtyards.")
 
 - **ID:** `runic_gods:nyxara` | **Domains:** `magic`, `arcana`, `knowledge`
 - **Philosophy:** *"Power is curiosity made dangerous."*
@@ -202,12 +212,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Spell Variety* (`afflict_distinct`): Inflict `3` distinct harmful effects on hostiles (`+1.5` favor, `20m` cooldown, `2h` window).
 - **Vow:** *Vow of the Clear Mind* (`no_potions`) — `1h` play without drinking potions or eating golden apples (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Nyxara's avatar.
-- **Apostasy:** Phases `50s` / `110s` (`3` Evokers) / `180s` (Warden + `sequence` finale). Classic curse (`72h`): Wither II, Darkness I, `1.25×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-6%` XP, `+10%` death loss, `-3` luck, `+12%` durability wear.
-- **Avatar:** `280` HP, `6` Armor, `14` Attack, `0.30` Speed, `0.4` KB Res, `caster` archetype. Drops `runic_gods:staff_of_the_veil` plus `2–5` Amethyst Shards, `1–3` Enchanted Books, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `end=3` (prefers jungle, forest, swamp, mushroom biomes).
+- **Apostasy:** Phases `50s` / `110s` (`3` Evokers) / `180s` (Warden + `sequence` finale). Classic curse (`72h`): Wither II, Darkness I, `1.25×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
+- **Avatar:** `280` HP, `6` Armor, `14` Attack, `0.30` Speed, `0.4` KB Res, `caster` archetype. Drops `runic_gods:staff_of_the_veil` plus `1` roll of either `2–5` Amethyst Shards or `1–3` Enchanted Books, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `end=3` (prefers jungle, forest, swamp, mushroom biomes).
 
 ---
 
 ## Umbriel — The Trickster
+
+![Umbriel the Trickster glowing star sigil telegraph in an amethyst-walled arena](/screenshots/docs/runic-gods/umbriel-chaos-ring-telegraph.webp "Bosses project ground sigil telegraphs before unleashing signature divine attacks.")
 
 - **ID:** `runic_gods:umbriel` | **Domains:** `chaos`, `freedom`, `entropy`
 - **Philosophy:** *"Certainty is the enemy of possibility."*
@@ -233,12 +245,14 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Marked Hunt* (`marked_hunt`, contract): Defeat `4` hostiles within `4m` while carrying a random debuff without curing with milk (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of the Gambler's Mark* (`carry_mark`) — Carry a random debuff (`45m` play) without curing it (`+5.0` favor / `-1.5` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Umbriel's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`4` Witches) / `180s` (Warden + `gamble` finale). Classic curse (`72h`): Unluck III, Nausea I, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-6` luck, `+14%` durability wear.
-- **Avatar:** `300` HP, `6` Armor, `12` Attack, `0.32` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:entropy_blade` plus `2–5` Ender Pearls, `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `nether=1`, `end=2` (prefers `swamp=3`, `mushroom=3`).
+- **Apostasy:** Phases `45s` / `100s` (`4` Witches) / `180s` (Warden + `gamble` finale). Classic curse (`72h`): Unluck III, Nausea I, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.06` luck, `+14%` durability wear.
+- **Avatar:** `300` HP, `6` Armor, `12` Attack, `0.32` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:entropy_blade` plus `1` roll of either `2–5` Ender Pearls or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `nether=1`, `end=2` (prefers `swamp=3`, `mushroom=3`).
 
 ---
 
 ## Viren — The Verdant Warden
+
+![Viren the Verdant Warden boss circling inside a mossy courtyard telegraph ring](/screenshots/docs/runic-gods/viren-nature-arena-telegraph.webp "Clean arena telegraphs give melee and ranged builds fair counterplay windows.")
 
 - **ID:** `runic_gods:viren` | **Domains:** `life`, `nature`, `growth`
 - **Philosophy:** *"Take only what you return."*
@@ -264,5 +278,5 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Restore the Wild* (`plant_habitat`): Plant `8` saplings or flowers of ≥`3` kinds on `#runic_gods:natural_ground` (`+2.0` favor, `30m` cooldown, `2h` window).
 - **Vow:** *Vow of the Green Hand* (`harm_no_wildlife`) — `1h` play harming no passive animal (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Viren's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`6` Wolves) / `180s` (Warden + `grove` finale). Classic curse (`72h`): Poison II, Hunger II, `1.2×` damage, `1.6×` hunger drain. Scar: `-5%` max HP, `-4%` XP, `+8%` death loss, `-3` luck, `+10%` durability wear.
-- **Avatar:** `300` HP, `8` Armor, `10` Attack, `0.28` Speed, `0.5` KB Res, `ranged_bow` archetype. Drops `runic_gods:lifewood_bow` plus `2–5` Golden Apples, `1–3` Emeralds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers jungle, forest, taiga, snowy/cold biomes).
+- **Apostasy:** Phases `60s` / `120s` (`6` Wolves) / `180s` (Warden + `grove` finale). Classic curse (`72h`): Poison II, Hunger II, `1.2×` damage, `1.6×` hunger drain. Scar: `-5%` max HP, `-4%` XP, `+8%` death loss, `-0.03` luck, `+10%` durability wear.
+- **Avatar:** `300` HP, `8` Armor, `10` Attack, `0.28` Speed, `0.5` KB Res, `ranged_bow` archetype. Drops `runic_gods:lifewood_bow` plus `1` roll of either `2–5` Golden Apples or `1–3` Emeralds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers jungle, forest, taiga, snowy/cold biomes).

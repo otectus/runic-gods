@@ -6,7 +6,7 @@ Everything in the pantheon is data-driven, and the built-in **Divine Codex** boo
 
 ## Requirements
 
-Install Runic Gods (`0.3.2`) and its required libraries on both the client and the server. Client and server must run the same Runic Gods version (network protocol `7`).
+Install Runic Gods (`0.3.4`) and its required libraries on both the client and the server. Client and server must run the same Runic Gods version (network protocol `7`).
 
 | Mod / Dependency | Version | Requirement | Side | Notes |
 |---|---|---|---|---|
@@ -110,6 +110,8 @@ Deity Sigil:
 Only an **unbound** Rune can be used in a Bind Rune recipe. The Locator is never consumed when binding a rune, because it also serves as your god's ritual relic before you defeat an avatar.
 
 ## First 10 minutes
+
+![Confronting Aurex the Golden Guardian inside a sandstone monument temple arena](/screenshots/docs/runic-gods/aurex-temple-arena-battle.webp "Challenge physical Avatar Manifestations across consecrated arena monuments.")
 
 1. **Read the Divine Codex.** Open the book you joined with (or craft one from a Book and a Gold Nugget) and check **The Pantheon** chapter to pick a patron whose playstyle fits you (mining/crafting for Aurex, farming/healing for Viren, combat for Khelr, villagers/trading for Meridian, enchanting/brewing for Nyxara, undead/death recovery for Mortyss, speed/timed challenges for Chronyx, or high-risk luck for Umbriel).
 2. **Craft an Unbound Rune and your god's Locator.** Surround a Smooth Stone with four Amethyst Shards for the Rune, and surround your god's core material with four Gold Ingots for the Locator.
