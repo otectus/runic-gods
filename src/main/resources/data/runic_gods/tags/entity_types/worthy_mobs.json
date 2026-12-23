@@ -70,6 +70,8 @@
     { "id": "deeperdarker:stalker", "required": false },
     { "id": "deeperdarker:shattered", "required": false },
     { "id": "deeperdarker:shriek_worm", "required": false },
-    { "id": "deeperdarker:sculk_centipede", "required": false }
+    { "id": "deeperdarker:sculk_centipede", "required": false },
+    { "id": "mca:male_zombie_villager", "required": false },
+    { "id": "mca:female_zombie_villager", "required": false }
   ]
 }

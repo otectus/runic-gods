@@ -3,6 +3,7 @@ package com.otectus.runic_gods.devotion;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
+import com.otectus.runic_gods.compat.ModEntityRelations;
 import com.otectus.runic_gods.compat.RunicGodsEvents;
 import com.otectus.runic_gods.offering.EvidenceTracker;
 import net.minecraft.core.BlockPos;
@@ -28,10 +29,8 @@ import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ThrownPotion;
 import net.minecraft.world.inventory.EnchantmentMenu;
@@ -425,12 +424,23 @@ public final class DevotionEvents {
         if (player == null || target == player) {
             return;
         }
-        if (target instanceof AbstractVillager || target instanceof IronGolem
-                || com.otectus.runic_gods.compat.ModEntityRelations.isFriendlyRecruit(target, player)) {
+        VowType violated = harmVowViolation(target, player);
+        if (violated == VowType.HARM_NO_CITIZEN) {
             DevotionService.violate(player, VowType.HARM_NO_CITIZEN, "runic_gods.vow.reason.harmed_citizen");
-        } else if (target instanceof Animal && !(target instanceof Enemy)) {
+        } else if (violated == VowType.HARM_NO_WILDLIFE) {
             DevotionService.violate(player, VowType.HARM_NO_WILDLIFE, "runic_gods.vow.reason.harmed_wildlife");
         }
+    }
+
+    @Nullable
+    public static VowType harmVowViolation(LivingEntity target, ServerPlayer player) {
+        if (ModEntityRelations.isFriendlyCitizen(target, player)) {
+            return VowType.HARM_NO_CITIZEN;
+        }
+        if (target instanceof Animal && !(target instanceof Enemy)) {
+            return VowType.HARM_NO_WILDLIFE;
+        }
+        return null;
     }
 
     // --- Trade -----------------------------------------------------------------------------

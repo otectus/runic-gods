@@ -26,18 +26,29 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
  * Unified companion, summon, and peaceful citizen resolution across vanilla and
  * Runecraft RPG optional mods ({@code petting}, {@code recruits}, {@code irons_spellbooks}
- * player summons, and {@code ars_nouveau} familiars), plus untameable guards for
- * avatars and runic summons.
+ * player summons, {@code ars_nouveau} familiars, and {@code mca} hostile villager checks),
+ * plus untameable guards for avatars and runic summons.
  */
 @Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class ModEntityRelations {
+
+    static final String[] MCA_VILLAGER_CLASS_CANDIDATES = {
+            "forge.net.conczin.mca.entity.VillagerEntityMCA",
+            "net.conczin.mca.entity.VillagerEntityMCA",
+            "forge.net.mca.entity.VillagerEntityMCA",
+            "net.mca.entity.VillagerEntityMCA"
+    };
 
     private static volatile boolean initialized;
 
@@ -49,6 +60,9 @@ public final class ModEntityRelations {
 
     private static volatile IntegrationRegistry.State arsState = IntegrationRegistry.State.NOT_INSTALLED;
     private static volatile String arsDetail = "-";
+
+    private static volatile IntegrationRegistry.State mcaState = IntegrationRegistry.State.NOT_INSTALLED;
+    private static volatile String mcaDetail = "-";
 
     @Nullable
     private static Method pettingIsTamed;
@@ -70,6 +84,22 @@ public final class ModEntityRelations {
     @Nullable
     private static Method familiarGetOwnerId;
 
+    @Nullable
+    private static volatile McaHostileProbe mcaHostileProbe;
+
+    record McaHostileProbe(Class<?> villagerClass, MethodHandle isHostileHandle) {
+        boolean isHostile(@Nullable Object entity) {
+            if (entity == null || !villagerClass.isInstance(entity)) {
+                return false;
+            }
+            try {
+                return (boolean) isHostileHandle.invokeExact(entity);
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+    }
+
     private ModEntityRelations() {
     }
 
@@ -77,11 +107,12 @@ public final class ModEntityRelations {
         if (initialized) {
             return;
         }
-        initialized = true;
         initPetting();
         initRecruits();
         initIronsSummons();
         initArsFamiliars();
+        initMca();
+        initialized = true;
     }
 
     private static boolean modLoaded(String modId) {
@@ -158,6 +189,70 @@ public final class ModEntityRelations {
         }
     }
 
+    private static void initMca() {
+        if (!modLoaded("mca")) {
+            mcaHostileProbe = null;
+            mcaState = IntegrationRegistry.State.NOT_INSTALLED;
+            mcaDetail = "-";
+            return;
+        }
+        try {
+            McaHostileProbe probe = resolveMcaHostileProbe(MCA_VILLAGER_CLASS_CANDIDATES);
+            if (probe == null) {
+                mcaHostileProbe = null;
+                mcaState = IntegrationRegistry.State.FAILED;
+                mcaDetail = "VillagerEntityMCA#isHostile() not found";
+                RunicGodsMod.LOGGER.warn("[RunicGods] MCA relation adapter failed: {}", mcaDetail);
+                return;
+            }
+            mcaHostileProbe = probe;
+            mcaState = IntegrationRegistry.State.ACTIVE;
+            mcaDetail = "hostile MCA villagers excluded from citizen protection; MCA zombie villagers count as worthy foes";
+        } catch (Throwable t) {
+            mcaHostileProbe = null;
+            mcaState = IntegrationRegistry.State.FAILED;
+            mcaDetail = t.getClass().getSimpleName() + ": " + t.getMessage();
+            RunicGodsMod.LOGGER.warn("[RunicGods] MCA relation adapter failed: {}", mcaDetail);
+        }
+    }
+
+    @Nullable
+    static McaHostileProbe resolveMcaHostileProbe(String... candidateClassNames) {
+        ClassLoader loader = ModEntityRelations.class.getClassLoader();
+        for (String className : candidateClassNames) {
+            try {
+                Class<?> cls = Class.forName(className, false, loader);
+                Method method = cls.getMethod("isHostile");
+                if (Modifier.isStatic(method.getModifiers())
+                        || (method.getReturnType() != boolean.class && method.getReturnType() != Boolean.class)) {
+                    continue;
+                }
+                MethodHandle handle = MethodHandles.publicLookup()
+                        .unreflect(method)
+                        .asType(MethodType.methodType(boolean.class, Object.class));
+                return new McaHostileProbe(cls, handle);
+            } catch (ClassNotFoundException ignored) {
+                // Probe next MCA package layout candidate.
+            } catch (Throwable t) {
+                RunicGodsMod.LOGGER.warn("[RunicGods] Failed to bind {}#isHostile(): {}", className, t.getMessage());
+            }
+        }
+        return null;
+    }
+
+    static synchronized AutoCloseable withMcaHostileProbeForTests(@Nullable McaHostileProbe probe) {
+        boolean prevInitialized = initialized;
+        McaHostileProbe prevProbe = mcaHostileProbe;
+        initialized = true;
+        mcaHostileProbe = probe;
+        return () -> {
+            synchronized (ModEntityRelations.class) {
+                mcaHostileProbe = prevProbe;
+                initialized = prevInitialized;
+            }
+        };
+    }
+
     public static IntegrationRegistry.State pettingStatus() {
         if (!initialized) init();
         return pettingState;
@@ -186,6 +281,16 @@ public final class ModEntityRelations {
     public static String arsDetail() {
         if (!initialized) init();
         return arsDetail;
+    }
+
+    public static IntegrationRegistry.State mcaStatus() {
+        if (!initialized) init();
+        return mcaState;
+    }
+
+    public static String mcaDetail() {
+        if (!initialized) init();
+        return mcaDetail;
     }
 
     /**
@@ -263,15 +368,33 @@ public final class ModEntityRelations {
         return companionOwnerUuid(entity) != null;
     }
 
+    /**
+     * True when {@code target} is a hostile MCA villager (such as an Outlaw/Bandit/Cultist)
+     * as reported reflectively by {@code VillagerEntityMCA#isHostile()}.
+     */
+    public static boolean isHostileMcaVillager(@Nullable Entity target) {
+        if (target == null) {
+            return false;
+        }
+        if (!initialized) {
+            init();
+        }
+        McaHostileProbe probe = mcaHostileProbe;
+        return probe != null && probe.isHostile(target);
+    }
+
     /** Peaceful village/settlement defender or citizen not currently hostile toward {@code actor}. */
     public static boolean isFriendlyCitizen(@Nullable Entity target, @Nullable LivingEntity actor) {
-        if (target == null) {
+        if (target == null || target instanceof Enemy) {
             return false;
         }
         if (target instanceof Mob mob && actor != null && mob.getTarget() == actor) {
             return false;
         }
-        if (target instanceof AbstractVillager || target instanceof AbstractGolem) {
+        if (target instanceof AbstractVillager) {
+            return !isHostileMcaVillager(target);
+        }
+        if (target instanceof AbstractGolem) {
             return true;
         }
         return isFriendlyRecruit(target, actor);

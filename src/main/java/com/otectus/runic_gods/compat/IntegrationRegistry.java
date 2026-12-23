@@ -69,7 +69,7 @@ public final class IntegrationRegistry {
         NUMISMATIC_OVERHAUL("numismaticoverhaul", null, false, "no adapter; coins excluded from duplication and pouches protected from offering"),
         RIGHT_CLICK_HARVEST("rightclickharvest", null, false, "no adapter; fires BreakEvent and EntityPlaceEvent for harvest/replant tracking"),
         KINDRED("kindred", null, false, "no adapter; god avatars excluded from bonding via entity type boss tags"),
-        MCA_REBORN("mca", null, false, "no adapter; MCA villagers integrate as vanilla Villager subclasses"),
+        MCA_REBORN("mca", null, false, "hostile MCA villagers excluded from citizen protection; MCA zombie villagers count as worthy foes"),
         RUNIC_SKILLS("runicskills", null, false, "no adapter; interoperates through shared Forge events"),
         RUNIC_RACES("runic_races", null, false, "no adapter; interoperates cleanly alongside racial attributes"),
         RUNIC_CLASSES("runicclasses", null, false, "no adapter; interoperates cleanly alongside class progression"),
@@ -193,6 +193,7 @@ public final class IntegrationRegistry {
                 case PETTING -> new Report(integration, ModEntityRelations.pettingStatus(), version, ModEntityRelations.pettingDetail());
                 case RECRUITS -> new Report(integration, ModEntityRelations.recruitsStatus(), version, ModEntityRelations.recruitsDetail());
                 case ARS_NOUVEAU -> new Report(integration, ModEntityRelations.arsStatus(), version, ModEntityRelations.arsDetail());
+                case MCA_REBORN -> new Report(integration, ModEntityRelations.mcaStatus(), version, ModEntityRelations.mcaDetail());
                 case CORPSE -> new Report(integration, CorpseCompat.status(), version, CorpseCompat.detail());
                 case JADE, JEI, PLAYER_ANIMATOR -> HOOKED.containsKey(integration)
                         ? new Report(integration, State.ACTIVE, version, HOOKED.get(integration))

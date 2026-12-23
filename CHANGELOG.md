@@ -4,6 +4,19 @@ All notable changes to Runic Gods are documented in this file. The format is bas
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.5] — 2026-12-23
+
+MCA Reborn and citizen-protection compatibility release while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1–0.3.4.
+
+### Fixed
+
+- **Hostile MCA Reborn villagers no longer trigger citizen protection (`ModEntityRelations`, `DevotionEvents`, `IntegrationRegistry`).** Added a reflective `VillagerEntityMCA#isHostile()` check (with no static MCA dependency) and reported its live status in `/runic_gods admin integrations`. Hostile MCA villagers (such as outlaws, bandits, and cultists) are no longer treated as friendly citizens, so fighting them no longer violates `harm_no_citizen` vows, blocks aimed divine weapon abilities, or treats them as allies, while peaceful MCA and vanilla villagers remain protected.
+- **Enemy golems (Shulkers) and self-defense against attacking villagers/golems (`ModEntityRelations`, `DevotionEvents`).** `ModEntityRelations.isFriendlyCitizen` now excludes `Enemy` entities (preventing `Shulker`, which extends `AbstractGolem`, from being treated as a friendly citizen by divine weapon targeting), and `DevotionEvents.onHurt` now delegates to `ModEntityRelations.isFriendlyCitizen` so defending yourself against an Iron Golem or villager actively targeting you no longer breaks `harm_no_citizen`.
+
+### Changed
+
+- **MCA Reborn zombie villagers in `#runic_gods:worthy_mobs`.** Added optional (`required: false`) entries for `mca:male_zombie_villager` and `mca:female_zombie_villager` alongside `minecraft:zombie_villager` so MCA zombie villagers count toward Khelr's worthy-foe devotion objective.
+
 ## [0.3.4] — 2026-12-23
 
 Durability compatibility and hot-path hardening release fixing cross-mod durability repair failures and broken-item deletion while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1–0.3.3.
