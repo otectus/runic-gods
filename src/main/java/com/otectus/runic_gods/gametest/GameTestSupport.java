@@ -119,6 +119,13 @@ public class GameTestSupport {
     private static boolean arenaChunksEntityReady(ServerLevel level, int minCx, int maxCx, int minCz, int maxCz) {
         for (int cx = minCx; cx <= maxCx; cx++) {
             for (int cz = minCz; cz <= maxCz; cz++) {
+                if (!level.hasChunk(cx, cz)) {
+                    return false;
+                }
+            }
+        }
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
                 ChunkPos cp = new ChunkPos(cx, cz);
                 if (!level.isNaturalSpawningAllowed(cp) || !level.areEntitiesLoaded(cp.toLong())) {
                     return false;

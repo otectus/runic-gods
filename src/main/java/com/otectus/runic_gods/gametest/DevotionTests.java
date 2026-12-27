@@ -27,6 +27,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
@@ -127,19 +128,28 @@ public class DevotionTests {
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         String key = "runic_gods:viren/harvest_and_replant";
         BlockPos plot = new BlockPos(4, 2, 4);
-        helper.setBlock(plot.below(), Blocks.FARMLAND);
-        // Crops need light to be placed; let the light engine settle before replanting.
+        helper.setBlock(plot.below().west(), Blocks.WATER);
+        helper.setBlock(plot.below(), Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+        // Crops need light to be placed; wait for the async light engine rather than a fixed tick guess.
         helper.setBlock(plot.east(), Blocks.GLOWSTONE);
-        helper.runAfterDelay(5, () -> {
+        BlockPos absolute = helper.absolutePos(plot);
+        java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean(false);
+        helper.onEachTick(() -> {
+            if (ran.get() || helper.getLevel().getRawBrightness(absolute, 0) < 8) {
+                return;
+            }
+            ran.set(true);
             for (int cycle = 0; cycle < 2; cycle++) {
+                helper.setBlock(plot.below(), Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
                 helper.setBlock(plot, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
-                BlockPos absolute = helper.absolutePos(plot);
                 player.gameMode.destroyBlock(absolute);
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
                 BlockPos farmland = absolute.below();
                 player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
                         new BlockHitResult(Vec3.atCenterOf(farmland).add(0, 0.5, 0), Direction.UP, farmland, false));
-                helper.assertTrue(helper.getLevel().getBlockState(absolute).is(Blocks.WHEAT), "the replant did not place a crop");
+                helper.assertTrue(helper.getLevel().getBlockState(absolute).is(Blocks.WHEAT),
+                        "the replant did not place a crop (below=" + helper.getLevel().getBlockState(farmland)
+                                + ", light=" + helper.getLevel().getRawBrightness(absolute, 0) + ")");
             }
             helper.assertTrue(progress(player, key).progress() == 1,
                     "replanting the same plot twice counted " + progress(player, key).progress() + " cycles");

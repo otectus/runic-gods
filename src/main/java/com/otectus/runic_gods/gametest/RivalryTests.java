@@ -90,7 +90,10 @@ public class RivalryTests {
     private static void contest(GameTestHelper helper) {
         GodWorldState state = GodWorldState.get(helper.getLevel().getServer());
         for (TowerAssignment arena : List.copyOf(state.getAllArenas())) {
-            if (arena.center().distSqr(helper.absolutePos(MONUMENT_POS)) < 128 * 128) state.removeArena(arena.arenaId());
+            if (arena.source() == TowerAssignment.Source.RITE
+                    || arena.center().distSqr(helper.absolutePos(MONUMENT_POS)) < 128 * 128) {
+                state.removeArena(arena.arenaId());
+            }
         }
         ChallengeRite.clearReservations();
         ServerPlayer player = worshipper(helper, KHELR, new BlockPos(4, 2, 12), 40f);
@@ -106,7 +109,15 @@ public class RivalryTests {
                         == MonumentActionResolver.ItemKind.OTHER_TOKEN, "a non-rival's token reads as a contest");
 
         var token = PendingConfirmation.MonumentToken.of(helper.getLevel(), monument);
+        var refusal = ChallengeRite.preconditions(player, helper.getLevel());
+        helper.assertTrue(refusal == null, "contest refused: " + (refusal == null ? "" : refusal.getString()));
+        ChallengeRite.Site site = ChallengeRite.evaluate(helper.getLevel(), monument, player);
+        helper.assertTrue(site.ok(), "contest site unfit: "
+                + site.problems().stream().map(net.minecraft.network.chat.Component::getString).toList()
+                + " badFloor=" + site.badFloor().size() + " blocked=" + site.blocked().size());
         ChallengeRite.gesture(player, monument, token, player.getMainHandItem());
+        helper.assertTrue(PendingConfirmation.hasPending(player.getUUID(), token, PendingConfirmation.Action.CHALLENGE),
+                "contest preview was not recorded on first gesture");
         ChallengeRite.gesture(player, monument, token, player.getMainHandItem());
         TowerAssignment arena = state.getAllArenas().stream()
                 .filter(record -> player.getUUID().equals(record.summoner())).findFirst().orElse(null);
