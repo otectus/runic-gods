@@ -100,15 +100,33 @@ mixin {
 
 repositories {
     mavenCentral()
-    maven { url = "https://maven.blamejared.com" }  // JEI
-    maven { url = "https://www.cursemaven.com" }    // CurseForge mods
-    maven { url = "https://maven.theillusivec4.top/" }  // Curios
-    maven { url = "https://modmaven.dev" }  // Various mods
-    maven { url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }  // GeckoLib
-    maven { url = "https://maven.kosmx.dev/" }  // playerAnimator
+    maven {
+        url = "https://maven.blamejared.com"  // JEI
+        content { includeGroup "mezz.jei" }
+    }
+    maven {
+        url = "https://www.cursemaven.com"    // CurseForge mods
+        content { includeGroup "curse.maven" }
+    }
+    maven {
+        url = "https://maven.theillusivec4.top/"  // Curios
+        content { includeGroup "top.theillusivec4.curios" }
+    }
+    maven {
+        url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/"  // GeckoLib
+        content {
+            includeGroup "software.bernie.geckolib"
+            includeGroup "com.eliotlash.mclib"
+        }
+    }
+    maven {
+        url = "https://maven.kosmx.dev/"  // playerAnimator
+        content { includeGroup "dev.kosmx.player-anim" }
+    }
     maven {
         name = "Iron's Spells Maven"
         url = "https://code.redspace.io/releases"
+        content { includeGroup "io.redspace.ironsspellbooks" }
     }
 }
 
