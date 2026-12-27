@@ -17,7 +17,9 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.phys.Vec3;
 
+import net.minecraft.world.level.ChunkPos;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Shared helpers for the mod's GameTests. Server-side only - nothing in here
@@ -84,5 +86,45 @@ public class GameTestSupport {
     /** Sets the boss to the given fraction of its max health. */
     public static void damageToPercent(GodBossEntity boss, float pct) {
         boss.setHealth(boss.getMaxHealth() * pct);
+    }
+
+    /**
+     * In Minecraft 1.20.1 GameTestServer, freshly force-loaded arena chunks can start
+     * executing tick-0 test code before PersistentEntitySectionManager promotes their
+     * entity sections from HIDDEN to TICKING -- causing addFreshEntity to return true
+     * while immediate getEntity(UUID) / getEntitiesOfClass lookups return null/empty.
+     * Wait until every chunk covering the 24x24 arena has entity-ticking sections loaded.
+     */
+    public static void whenArenaEntitiesReady(GameTestHelper helper, Runnable action) {
+        ServerLevel level = helper.getLevel();
+        BlockPos a = helper.absolutePos(new BlockPos(0, 2, 0));
+        BlockPos b = helper.absolutePos(new BlockPos(23, 2, 23));
+        int minCx = Math.min(a.getX(), b.getX()) >> 4;
+        int maxCx = Math.max(a.getX(), b.getX()) >> 4;
+        int minCz = Math.min(a.getZ(), b.getZ()) >> 4;
+        int maxCz = Math.max(a.getZ(), b.getZ()) >> 4;
+        if (arenaChunksEntityReady(level, minCx, maxCx, minCz, maxCz)) {
+            action.run();
+            return;
+        }
+        AtomicBoolean ran = new AtomicBoolean(false);
+        helper.onEachTick(() -> {
+            if (!ran.get() && arenaChunksEntityReady(level, minCx, maxCx, minCz, maxCz)) {
+                ran.set(true);
+                action.run();
+            }
+        });
+    }
+
+    private static boolean arenaChunksEntityReady(ServerLevel level, int minCx, int maxCx, int minCz, int maxCz) {
+        for (int cx = minCx; cx <= maxCx; cx++) {
+            for (int cz = minCz; cz <= maxCz; cz++) {
+                ChunkPos cp = new ChunkPos(cx, cz);
+                if (!level.isNaturalSpawningAllowed(cp) || !level.areEntitiesLoaded(cp.toLong())) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 }

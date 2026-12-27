@@ -289,8 +289,12 @@ public class LivingPantheonTests {
     }
 
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
-              timeoutTicks = 120, batch = "living_pantheon_weapons")
+              timeoutTicks = 200, batch = "living_pantheon_weapons")
     public static void weaponReworksAndAttunementApplyCleanly(GameTestHelper helper) {
+        GameTestSupport.whenArenaEntitiesReady(helper, () -> runWeaponReworksAndAttunement(helper));
+    }
+
+    private static void runWeaponReworksAndAttunement(GameTestHelper helper) {
         ServerPlayer player = GameTestSupport.mockServerPlayer(helper, PLAYER_POS);
         WorshipService.submit(WorshipRequest.bind(player, WorshipCause.BINDING, "runic_gods:aurex"));
         WorshipService.submit(WorshipRequest.setFavor(player, WorshipCause.ADMIN_COMMAND, 250.0f)); // Devout+

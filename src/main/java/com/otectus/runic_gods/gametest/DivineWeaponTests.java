@@ -51,6 +51,10 @@ public class DivineWeaponTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "divine_crossbow")
     public static void ensnaringBoltReachesTheImpactHandler(GameTestHelper helper) {
+        GameTestSupport.whenArenaEntitiesReady(helper, () -> runEnsnaringBoltTest(helper));
+    }
+
+    private static void runEnsnaringBoltTest(GameTestHelper helper) {
         helper.assertTrue(ModItems.LIFEWOOD_CROSSBOW.get() instanceof DivineCrossbowItem,
                 "the divine crossbow is not registered");
 

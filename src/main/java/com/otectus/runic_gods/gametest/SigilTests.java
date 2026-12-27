@@ -40,6 +40,10 @@ public class SigilTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 400, batch = "sigil_summon")
     public static void sigilSummonsRematchAtTower(GameTestHelper helper) {
+        GameTestSupport.whenArenaEntitiesReady(helper, () -> runSigilSummonsRematch(helper));
+    }
+
+    private static void runSigilSummonsRematch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         GodWorldState state = GodWorldState.get(level.getServer());
         state.clearAllForTests();

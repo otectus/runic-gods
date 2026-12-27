@@ -74,6 +74,10 @@ public class ArenaTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "arena_rite")
     public static void theRiteCallsAnAvatarAndReturnsTheTokenIfItDeparts(GameTestHelper helper) {
+        GameTestSupport.whenArenaEntitiesReady(helper, () -> runRiteCallsAvatar(helper));
+    }
+
+    private static void runRiteCallsAvatar(GameTestHelper helper) {
         clearNearby(helper);
         ServerPlayer player = worshipper(helper, 12f);
         MonumentBlockEntity monument = monument(helper, player);

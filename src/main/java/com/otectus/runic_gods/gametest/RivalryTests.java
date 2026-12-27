@@ -84,8 +84,7 @@ public class RivalryTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "rivalry_contest")
     public static void aRivalTokenAtYourOwnAltarCallsAContest(GameTestHelper helper) {
-        // A few ticks in, so the avatar's chunk is visible and the test can remove it again.
-        helper.runAfterDelay(10, () -> contest(helper));
+        GameTestSupport.whenArenaEntitiesReady(helper, () -> contest(helper));
     }
 
     private static void contest(GameTestHelper helper) {
