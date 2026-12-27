@@ -68,4 +68,8 @@ public class CodexRequestPacket {
     public static void forget(UUID player) {
         LAST.remove(player);
     }
+
+    public static void clearAll() {
+        LAST.clear();
+    }
 }

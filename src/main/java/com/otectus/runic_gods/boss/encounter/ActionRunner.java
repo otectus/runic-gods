@@ -187,15 +187,17 @@ public class ActionRunner {
         GodDefinition god = boss.getGodDefinition();
         var definition = god == null ? GodDefinition.BossDefinition.defaultBoss() : god.boss();
         double radius = switch (path) {
-            case "life/roots", "chaos/upheaval" -> 3;
-            case "creation/knockup" -> 3;
-            case "time/slow_zone", "creation/shockwave", "death/wither_pulse", "default/nova" -> 4;
+            case "life/roots", "chaos/upheaval", "creation/knockup", "creation/raise_wall",
+                 "war/finisher", "chaos/entropy_slash", "arcana/rift" -> 3;
+            case "time/slow_zone", "creation/shockwave", "death/wither_pulse", "default/nova",
+                 "chaos/entropy_burst" -> 4;
             case "time/chrono_zone" -> definition.getEncounterDouble("slow_zone_radius", 4);
             case "order/suppression_zone" -> 4.5;
             case "war/shockwave", "war/shout" -> 5;
             default -> 0;
         };
-        boolean self = GodDefinition.SpellEntry.TRACKING_NONE.equals(action.tracking());
+        boolean self = GodDefinition.SpellEntry.TRACKING_NONE.equals(action.tracking())
+                || "war/finisher".equals(path) || "chaos/entropy_slash".equals(path);
         Vec3 center = self ? boss.position() : lockedPos;
         VfxShape shape = radius > 0 ? VfxShape.RING : self ? VfxShape.POINT : VfxShape.LINE;
         EncounterVfx.send(boss, event, shape, action.id().toString(),

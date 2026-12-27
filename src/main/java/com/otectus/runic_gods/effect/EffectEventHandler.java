@@ -25,6 +25,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
@@ -104,7 +105,7 @@ public class EffectEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPlayerDamaged(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);
@@ -126,7 +127,7 @@ public class EffectEventHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPlayerAttack(LivingDamageEvent event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() == player) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getEntity() == player) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);
@@ -164,7 +165,7 @@ public class EffectEventHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onMobDrops(LivingDropsEvent event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() instanceof ServerPlayer) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getEntity() instanceof ServerPlayer) {
             return;
         }
         if (event.getEntity() instanceof GodBossEntity || isFarmedOrSummoned(event.getEntity())) {
@@ -206,7 +207,7 @@ public class EffectEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHarvest(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || event.isCanceled()
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer || event.isCanceled()
                 || !(event.getState().getBlock() instanceof CropBlock crop) || !crop.isMaxAge(event.getState())) {
             return;
         }
@@ -223,11 +224,19 @@ public class EffectEventHandler {
         if (chance <= 0f || player.getRandom().nextFloat() >= chance) {
             return;
         }
-        var drops = Block.getDrops(event.getState(), player.serverLevel(), event.getPos(), null);
+        var drops = Block.getDrops(event.getState(), player.serverLevel(), event.getPos(), null, player, player.getMainHandItem());
         if (drops.isEmpty()) {
             return;
         }
-        ItemStack bonus = drops.get(0).copy();
+        ItemStack seedItem = crop.getCloneItemStack(player.serverLevel(), event.getPos(), event.getState());
+        ItemStack chosen = drops.get(0);
+        for (ItemStack candidate : drops) {
+            if (!candidate.isEmpty() && !ItemStack.isSameItem(candidate, seedItem)) {
+                chosen = candidate;
+                break;
+            }
+        }
+        ItemStack bonus = chosen.copy();
         bonus.setCount(1);
         Block.popResource(player.serverLevel(), event.getPos(), bonus);
     }
@@ -236,7 +245,7 @@ public class EffectEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onXpGain(PlayerXpEvent.XpChange event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getAmount() <= 0) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);

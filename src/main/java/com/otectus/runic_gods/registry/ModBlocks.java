@@ -30,6 +30,30 @@ public final class ModBlocks {
                     .strength(2.0f, 4.0f)
                     .noOcclusion()));
 
+    // --- Sacred Site architecture & ceremonial blocks ---
+
+    public static final RegistryObject<Block> SACRED_ALTAR = BLOCKS.register("sacred_altar",
+            () -> new com.otectus.runic_gods.content.SacredAltarBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS)
+                    .strength(4.0f, 1200.0f)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(com.otectus.runic_gods.content.SacredAltarBlock.CONSECRATED) ? 6 : 0)
+                    .pushReaction(PushReaction.BLOCK)));
+
+    public static final RegistryObject<Block> SACRED_BRAZIER = BLOCKS.register("sacred_brazier",
+            () -> new com.otectus.runic_gods.content.SacredBrazierBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS)
+                    .strength(2.5f, 6.0f)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(com.otectus.runic_gods.content.SacredBrazierBlock.LIT) ? 13 : 0)));
+
+    public static final RegistryObject<Block> INSCRIBED_STELE = BLOCKS.register("inscribed_stele",
+            () -> new com.otectus.runic_gods.content.InscribedSteleBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS)
+                    .strength(2.5f, 6.0f)
+                    .noOcclusion()));
+
+    public static final RegistryObject<Block> SANCTUARY_PILLAR = BLOCKS.register("sanctuary_pillar",
+            () -> new com.otectus.runic_gods.content.SanctuaryPillarBlock(BlockBehaviour.Properties.copy(Blocks.STONE_BRICKS)
+                    .strength(2.5f, 6.0f)));
+
     // --- Temporary arena blocks ---
     // Raised by a boss for the length of one fight: free to break, drop nothing,
     // and swept up by the encounter controller when the fight ends.

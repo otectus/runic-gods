@@ -215,12 +215,32 @@ public class ApostasyTrialManager {
         }
     }
 
-    /** Every tick, for the one finale that reads a gesture: the arcane sequence. */
+    /** Every tick, for gesture/movement finales (sequence crouch and fast-moving route/escort checks). */
     public static void playerTick(ServerPlayer player) {
         TrialRecord record = PlayerDivinityCapability.getOrCreate(player).getTrial();
         if (record == null || record.status() != TrialRecord.Status.ACTIVE || record.phase() != 3
-                || record.warmupTicks() > 0 || record.finale() != TrialFinale.SEQUENCE
-                || !record.data().getBoolean("FinaleBegun")) {
+                || record.warmupTicks() > 0 || !record.data().getBoolean("FinaleBegun")) {
+            return;
+        }
+        if (record.finale() == TrialFinale.ROUTE && player.tickCount % 5 == 0) {
+            long[] route = record.data().getLongArray("SeededRoute");
+            int next = record.objectiveProgress();
+            if (next < route.length
+                    && player.level().dimension().location().toString().equals(record.data().getString("SeededRouteDim"))) {
+                BlockPos waypoint = BlockPos.of(route[next]);
+                double dx = waypoint.getX() + 0.5 - player.getX();
+                double dz = waypoint.getZ() + 0.5 - player.getZ();
+                if (dx * dx + dz * dz <= REACH_SQR) {
+                    record.addProgress(1);
+                    announceWaypoint(player, record);
+                    if (finaleWon(player, record)) {
+                        completeTrial(player, true);
+                    }
+                }
+            }
+            return;
+        }
+        if (record.finale() != TrialFinale.SEQUENCE) {
             return;
         }
         boolean sneaking = player.isShiftKeyDown();
@@ -442,10 +462,13 @@ public class ApostasyTrialManager {
             case EDICT -> {
             }
             case ESCORT -> {
-                if (!record.data().contains("SeededRestX")) {
+                String dim = player.level().dimension().location().toString();
+                if (!record.data().contains("SeededRestX")
+                        || !dim.equals(record.data().getString("SeededRestDim"))) {
                     double angle = seeded.nextDouble() * Math.PI * 2;
                     record.data().putInt("SeededRestX", player.getBlockX() + (int) Math.round(Math.cos(angle) * ESCORT_DISTANCE));
                     record.data().putInt("SeededRestZ", player.getBlockZ() + (int) Math.round(Math.sin(angle) * ESCORT_DISTANCE));
+                    record.data().putString("SeededRestDim", dim);
                 }
                 keep(player, record, "Soul", spawnOne(player, record, EntityType.ALLAY, 2,
                         Component.translatable("runic_gods.trial.soul_name"), entity -> {
@@ -587,6 +610,10 @@ public class ApostasyTrialManager {
             case ESCORT -> {
                 LivingEntity soul = summon(player, record, "Soul");
                 if (soul == null || !soul.isAlive()) yield false;
+                String restDim = record.data().getString("SeededRestDim");
+                if (!restDim.isEmpty() && !restDim.equals(soul.level().dimension().location().toString())) {
+                    yield false;
+                }
                 double dx = record.data().getInt("SeededRestX") + 0.5 - soul.getX();
                 double dz = record.data().getInt("SeededRestZ") + 0.5 - soul.getZ();
                 yield dx * dx + dz * dz <= REACH_SQR;
@@ -852,6 +879,12 @@ public class ApostasyTrialManager {
         TrialRecord record = PlayerDivinityCapability.getOrCreate(player).getTrial();
         GodDefinition god = record == null ? null : resolve(record.abandonedGodId());
         if (record != null && god != null && record.status() == TrialRecord.Status.ACTIVE) {
+            // Clear dimension-bound finale coordinates so ROUTE and ESCORT re-seed in the new dimension.
+            record.data().remove("SeededRoute");
+            record.data().remove("SeededRouteDim");
+            record.data().remove("SeededRestX");
+            record.data().remove("SeededRestZ");
+            record.data().remove("SeededRestDim");
             restart(player, god, record, "runic_gods.trial.setback.dimension");
         }
     }

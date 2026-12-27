@@ -144,6 +144,9 @@ public final class ClientPacketHooks {
 
     public static void handleSessionReset(ClientSessionResetPacket.Scope scope) {
         ClientSessionState.reset(scope);
+        if (scope == ClientSessionResetPacket.Scope.SESSION) {
+            ClientCeremonyCache.clear();
+        }
     }
 
     public static void handleDisplaySnapshot(java.util.UUID session, com.otectus.runic_gods.data.DisplaySnapshot snapshot) {

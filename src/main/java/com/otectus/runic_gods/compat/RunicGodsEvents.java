@@ -420,4 +420,126 @@ public class RunicGodsEvents {
         public String getSeverity() { return severity; }
         public java.util.List<java.util.UUID> getAffectedPlayers() { return affectedPlayers; }
     }
+
+    /** Fired when a player unlocks a new Divine Attunement tier on a divine weapon. */
+    public static class WeaponAttunedEvent extends Event {
+        private final ServerPlayer player;
+        private final String godId;
+        private final net.minecraft.world.item.ItemStack weapon;
+        private final int tier;
+
+        public WeaponAttunedEvent(ServerPlayer player, String godId, net.minecraft.world.item.ItemStack weapon, int tier) {
+            this.player = player;
+            this.godId = godId;
+            this.weapon = weapon;
+            this.tier = tier;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getGodId() { return godId; }
+        public net.minecraft.world.item.ItemStack getWeapon() { return weapon; }
+        public int getTier() { return tier; }
+    }
+
+    /** Fired the first time a player discovers a Sacred Site. */
+    public static class SacredSiteDiscoveredEvent extends Event {
+        private final ServerPlayer player;
+        private final String godId;
+        private final java.util.UUID siteId;
+        private final com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind siteKind;
+        private final net.minecraft.core.BlockPos center;
+
+        public SacredSiteDiscoveredEvent(ServerPlayer player, String godId, java.util.UUID siteId,
+                                         com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind siteKind,
+                                         net.minecraft.core.BlockPos center) {
+            this.player = player;
+            this.godId = godId;
+            this.siteId = siteId;
+            this.siteKind = siteKind;
+            this.center = center;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getGodId() { return godId; }
+        public java.util.UUID getSiteId() { return siteId; }
+        public com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind getSiteKind() { return siteKind; }
+        public net.minecraft.core.BlockPos getCenter() { return center; }
+    }
+
+    /** Fired when an in-world ceremony completes at a Monument or Sacred Altar. */
+    public static class CeremonyCompletedEvent extends Event {
+        private final ServerPlayer player;
+        private final String godId;
+        private final String ceremonyKind;
+        private final net.minecraft.core.BlockPos altarPos;
+
+        public CeremonyCompletedEvent(ServerPlayer player, String godId, String ceremonyKind, net.minecraft.core.BlockPos altarPos) {
+            this.player = player;
+            this.godId = godId;
+            this.ceremonyKind = ceremonyKind;
+            this.altarPos = altarPos;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getGodId() { return godId; }
+        public String getCeremonyKind() { return ceremonyKind; }
+        public net.minecraft.core.BlockPos getAltarPos() { return altarPos; }
+    }
+
+    /** Fired when a player completes a Divine Quest chain. */
+    public static class DivineQuestCompletedEvent extends Event {
+        private final ServerPlayer player;
+        private final String questId;
+        private final String godId;
+
+        public DivineQuestCompletedEvent(ServerPlayer player, String questId, String godId) {
+            this.player = player;
+            this.questId = questId;
+            this.godId = godId;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getQuestId() { return questId; }
+        public String getGodId() { return godId; }
+    }
+
+    /** Fired when a personal or world Divine Omen manifests. */
+    public static class DivineOmenEvent extends Event {
+        private final ServerPlayer player;
+        private final String omenId;
+        private final String godId;
+        private final String category;
+
+        public DivineOmenEvent(ServerPlayer player, String omenId, String godId, String category) {
+            this.player = player;
+            this.omenId = omenId;
+            this.godId = godId;
+            this.category = category;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getOmenId() { return omenId; }
+        public String getGodId() { return godId; }
+        public String getCategory() { return category; }
+    }
+
+    /** Fired when a player advances in rank within a Religious Order. */
+    public static class OrderRankChangedEvent extends Event {
+        private final ServerPlayer player;
+        private final String orderId;
+        private final String oldRank;
+        private final String newRank;
+
+        public OrderRankChangedEvent(ServerPlayer player, String orderId, String oldRank, String newRank) {
+            this.player = player;
+            this.orderId = orderId;
+            this.oldRank = oldRank;
+            this.newRank = newRank;
+        }
+
+        public ServerPlayer getPlayer() { return player; }
+        public String getOrderId() { return orderId; }
+        public String getOldRank() { return oldRank; }
+        public String getNewRank() { return newRank; }
+    }
 }

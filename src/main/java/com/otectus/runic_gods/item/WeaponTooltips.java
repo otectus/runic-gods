@@ -36,6 +36,8 @@ public final class WeaponTooltips {
                     number(p, "hit_count"), number(p, "damage_per_hit"), number(p, "target_range"));
             case "self_buff" -> line(tooltip, "runic_gods.weapon.numbers.self_buff",
                     number(p, "sacrifice_health"));
+            case "targeted_debuff" -> line(tooltip, "runic_gods.weapon.numbers.targeted_debuff",
+                    number(p, "damage"), number(p, "range"), seconds(p, "mark_duration_ticks"));
             default -> {
             }
         }

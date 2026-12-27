@@ -23,8 +23,9 @@ public class ModNetwork {
      *    server-written codex pages and their request.
      * 7: decorative particle bursts expanded under each client's own settings and budget, and the
      *    Challenge Rite's site markers.
+     * 8: Living Pantheon ceremony sync and expanded HUD state (Sanguine Pact, Entropy outcome, quests, omens).
      */
-    private static final String PROTOCOL_VERSION = "7";
+    private static final String PROTOCOL_VERSION = "8";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(RunicGodsMod.MODID, "main"),
@@ -145,6 +146,9 @@ public class ModNetwork {
         CHANNEL.registerMessage(packetId++, SiteMarkersPacket.class, SiteMarkersPacket::encode,
                 SiteMarkersPacket::decode, SiteMarkersPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(packetId++, CeremonySyncPacket.class, CeremonySyncPacket::encode,
+                CeremonySyncPacket::decode, CeremonySyncPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** A codex page request from this client. */
@@ -215,6 +219,9 @@ public class ModNetwork {
     }
 
     public static void sendToTrackingAndSelf(ServerPlayer player, Object packet) {
+        if (player.connection == null) {
+            return;
+        }
         TRACKING_SENDS.incrementAndGet();
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), packet);
     }

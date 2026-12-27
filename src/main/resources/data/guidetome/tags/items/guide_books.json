@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "runic_gods:divine_codex",
+      "required": false
+    }
+  ]
+}

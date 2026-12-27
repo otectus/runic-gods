@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:chronyx_myth",
+  "title": "Chronicle of Chronyx",
+  "author": "Keepers of the Pendulum",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 2,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Chronyx, patron of Time. \"Every hour is lent; spend none twice.\"",
+    "Chronyx counts neither gold nor blood, only rhythm. Step lightly and keep the appointed hour.",
+    "Between pendulum and star-glass, Chronyx pauses the reckless. Present a Challenge Token at this altar to face the Keeper of Hours."
+  ]
+}

@@ -102,7 +102,8 @@ public class DivineBowItem extends BowItem {
                         power * 3.0f, 0.5f);
 
                 // Divine bow bonuses, on top of whatever the arrow itself brings
-                arrow.setBaseDamage(arrow.getBaseDamage() + ARROW_DAMAGE_BONUS);
+                int attune = DivineAttunement.activeTier(player, "runic_gods:viren");
+                arrow.setBaseDamage(arrow.getBaseDamage() + ARROW_DAMAGE_BONUS + (attune > 0 ? 0.35 * attune : 0.0));
                 arrow.setNoGravity(true);
                 WeaponProjectiles.mark(arrow);
 
@@ -235,7 +236,13 @@ public class DivineBowItem extends BowItem {
         // Persisted ability timers do not block the vanilla bow draw pipeline.
         LegacyAbilityCooldown.migrate(stack, entity, this, ABILITY_COOLDOWN_TICKS);
 
+        if (player.tickCount % 40 == 0) {
+            DivineAttunement.syncStackDisplay(player, stack);
+        }
         if (player.getMainHandItem() != stack) return;
+        if (player.tickCount % 20 == 0) {
+            DivineAttunement.syncStackDisplay(player, stack);
+        }
 
         // Speed I (refresh every 3 seconds to keep it active)
         if (level.getGameTime() % 60 == 0) {
@@ -255,6 +262,10 @@ public class DivineBowItem extends BowItem {
         // Shift-use while recovering reports the authoritative remainder in the action bar.
         tooltip.add(Component.translatable("runic_gods.weapon.cooldown", String.format("%.1f", ABILITY_COOLDOWN_TICKS / 20.0))
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("runic_gods.weapon.affinity",
+                com.otectus.runic_gods.data.DisplayNames.god(new net.minecraft.resources.ResourceLocation("runic_gods", "viren")))
+                .withStyle(ChatFormatting.GRAY));
+        DivineAttunement.appendTooltip(stack, tooltip);
         tooltip.add(Component.empty());
         tooltip.add(Component.translatable("runic_gods.weapon.passive",
                 Component.translatable("runic_gods.weapon.lifewood_bow.passive")).withStyle(ChatFormatting.LIGHT_PURPLE));

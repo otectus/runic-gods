@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rivalry",
+  "sort": 45,
+  "icon": "runic_gods:order_insignia",
+  "pages": [
+    {
+      "type": "spotlight",
+      "item": "runic_gods:order_insignia",
+      "text": "runic_gods.codex.entry.orders_and_acolytes.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.orders_and_acolytes.2.title",
+      "text": "runic_gods.codex.entry.orders_and_acolytes.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:rivals",
+    "runic_gods:sacred_sites",
+    "runic_gods:quests_and_omens"
+  ]
+}

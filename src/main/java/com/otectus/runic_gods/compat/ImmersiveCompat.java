@@ -46,6 +46,9 @@ public final class ImmersiveCompat {
     private static volatile IntegrationRegistry.State jewelryState = IntegrationRegistry.State.NOT_INSTALLED;
     private static volatile String jewelryDetail = "-";
 
+    private static volatile IntegrationRegistry.State woolState = IntegrationRegistry.State.NOT_INSTALLED;
+    private static volatile String woolDetail = "-";
+
     private ImmersiveCompat() {
     }
 
@@ -58,6 +61,7 @@ public final class ImmersiveCompat {
         initEnchanting();
         initTanning();
         initJewelry();
+        initWool();
     }
 
     private static boolean modLoaded(String modId) {
@@ -224,6 +228,60 @@ public final class ImmersiveCompat {
         }
     }
 
+    private static void initWool() {
+        if (!modLoaded("immersive_wool")) {
+            woolState = IntegrationRegistry.State.NOT_INSTALLED;
+            woolDetail = "-";
+            return;
+        }
+        try {
+            Class<?> wovenCls = Class.forName("com.otectus.immersivewool.api.TextileWovenEvent");
+            Method wovenFinisher = wovenCls.getMethod("finisher");
+            Method wovenOutput = wovenCls.getMethod("output");
+            Method wovenPractice = wovenCls.getMethod("practice");
+            subscribe(wovenCls, event -> {
+                try {
+                    if (Boolean.TRUE.equals(wovenPractice.invoke(event))) return;
+                    creditWool(wovenFinisher.invoke(event), wovenOutput.invoke(event));
+                } catch (Throwable ignored) {
+                }
+            });
+
+            Class<?> spunCls = Class.forName("com.otectus.immersivewool.api.WoolSpunEvent");
+            Method spunFinisher = spunCls.getMethod("finisher");
+            Method spunOutput = spunCls.getMethod("output");
+            Method spunPractice = spunCls.getMethod("practice");
+            subscribe(spunCls, event -> {
+                try {
+                    if (Boolean.TRUE.equals(spunPractice.invoke(event))) return;
+                    creditWool(spunFinisher.invoke(event), spunOutput.invoke(event));
+                } catch (Throwable ignored) {
+                }
+            });
+            woolState = IntegrationRegistry.State.ACTIVE;
+            woolDetail = "woven textiles and spun wool credit Aurex craft evidence and equipment devotion";
+        } catch (ClassNotFoundException | NoSuchMethodException e) {
+            woolState = IntegrationRegistry.State.UNSUPPORTED_VERSION;
+            woolDetail = "Immersive Wool TextileWovenEvent/WoolSpunEvent API not found";
+        } catch (Throwable t) {
+            woolState = IntegrationRegistry.State.FAILED;
+            woolDetail = t.getClass().getSimpleName() + ": " + t.getMessage();
+            RunicGodsMod.LOGGER.warn("[RunicGods] Immersive Wool adapter failed: {}", woolDetail);
+        }
+    }
+
+    private static void creditWool(@Nullable Object rawUuid, @Nullable Object rawStack) {
+        if (!(rawUuid instanceof java.util.UUID uuid) || !(rawStack instanceof ItemStack stack) || stack.isEmpty()) {
+            return;
+        }
+        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        ServerPlayer player = server.getPlayerList().getPlayer(uuid);
+        if (player == null) return;
+        EvidenceTracker.creditCrafted(player, stack);
+        DevotionEvents.creditCrafted(player, stack);
+    }
+
     private static Class<?> firstExisting(String primary, String secondary) throws ClassNotFoundException {
         try {
             return Class.forName(primary);
@@ -270,5 +328,15 @@ public final class ImmersiveCompat {
     public static String jewelryDetail() {
         if (!initialized) init();
         return jewelryDetail;
+    }
+
+    public static IntegrationRegistry.State woolStatus() {
+        if (!initialized) init();
+        return woolState;
+    }
+
+    public static String woolDetail() {
+        if (!initialized) init();
+        return woolDetail;
     }
 }

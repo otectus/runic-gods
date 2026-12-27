@@ -16,7 +16,7 @@ public final class WeaponBarrage {
  private static final class Burst {
   final ServerPlayer owner; final LivingEntity target; final ItemStack weapon;
   final float damage; final double rangeSquared;
-  int hits; long nextTick;
+  int hits; int occludedTicks; long nextTick;
   Burst(ServerPlayer owner,LivingEntity target,ItemStack weapon,int hits,float damage,double range) {
    this.owner=owner;this.target=target;this.weapon=weapon.copy();this.hits=hits;this.damage=damage;this.rangeSquared=range*range;
    nextTick=owner.level().getGameTime()+1;
@@ -35,11 +35,14 @@ public final class WeaponBarrage {
      ||owner.distanceToSqr(target)>burst.rangeSquared) {iterator.remove();continue;}
    long now=owner.level().getGameTime();if(now<burst.nextTick)continue;
    if(owner.hasLineOfSight(target)&&AbilitySupport.canHit(owner,target)) {
+    burst.occludedTicks=0;
     boolean hit=target.hurt(owner.damageSources().playerAttack(owner),burst.damage);
     AbilitySupport.visual(owner.serverLevel(),owner,burst.weapon,VfxShape.LINE,owner.getEyePosition(),target.getEyePosition(),0.4);
     if(hit)AbilitySupport.impact(owner.serverLevel(),owner,burst.weapon,target.getEyePosition(),0.65);
+    if(--burst.hits<=0)iterator.remove();else burst.nextTick=now+10;
+   } else {
+    if(++burst.occludedTicks>=3)iterator.remove();else burst.nextTick=now+10;
    }
-   if(--burst.hits<=0)iterator.remove();else burst.nextTick=now+10;
   }
  }
  @SubscribeEvent public static void stop(ServerStoppedEvent event){ACTIVE.clear();}

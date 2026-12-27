@@ -12,16 +12,17 @@ public class TeleportAbility implements DivineAbility {
   var end=safeDestination(level,player,player.getLookAngle(),number(p,"max_distance",16,0,64));
   if(start.distanceToSqr(end)<0.25)return false;
   if(!teleport(player,end))return false;
+  var arrived=player.position();
   double radius=number(p,"arrival_radius",3,0,32);
   for(LivingEntity target:level.getEntitiesOfClass(LivingEntity.class,player.getBoundingBox().inflate(radius),
-    e->canHit(player,e)&&e.distanceToSqr(end)<=radius*radius&&player.hasLineOfSight(e))) {
+    e->canHit(player,e)&&e.distanceToSqr(arrived)<=radius*radius&&player.hasLineOfSight(e))) {
    target.hurt(level.damageSources().playerAttack(player),(float)number(p,"arrival_damage",4,0,100));
-   effects(p,"arrival_effects",target);
+   effects(p,"arrival_effects",target,player);
   }
-  effects(p,"self_effects",player);
-  visual(level,player,weapon,VfxShape.LINE,start,player.position(),radius);
+  effects(p,"self_effects",player,player);
+  visual(level,player,weapon,VfxShape.LINE,start,arrived,radius);
   // Anchor the arrival to the accepted teleport, including a destination adjusted by another mod.
-  impact(level,player,weapon,player.position(),radius);
+  impact(level,player,weapon,arrived,radius);
   return true;
  }
  public String getType(){return "teleport";}

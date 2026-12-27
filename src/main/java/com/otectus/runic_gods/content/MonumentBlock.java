@@ -200,6 +200,7 @@ public class MonumentBlock extends Block implements EntityBlock {
                 }
             }
             PendingConfirmation.clearForMonument(level, pos);
+            com.otectus.runic_gods.ceremony.CeremonyManager.cancelForAltar(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

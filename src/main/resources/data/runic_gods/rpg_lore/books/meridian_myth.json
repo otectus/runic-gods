@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:meridian_myth",
+  "title": "Chronicle of Meridian",
+  "author": "Magistrates of the Seal",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 4,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Meridian, patron of Order. \"Peace is built one kept promise at a time.\"",
+    "Where road meets hearth, Meridian sets the boundary stone. Defend settlements and honor every oath.",
+    "Beneath the Civic Colonnade, Meridian hears both petition and challenge. Present a Challenge Token at this altar to face the Arbiter of Order."
+  ]
+}

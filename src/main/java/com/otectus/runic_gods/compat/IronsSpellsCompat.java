@@ -243,6 +243,22 @@ public class IronsSpellsCompat {
                 return false;
             }
 
+            // Cap Iron's Spellbooks healing spells on god avatars so optional spellbooks cannot
+            // bypass per-phase encounter healing limits and create endless stall fights.
+            if (caster instanceof com.otectus.runic_gods.boss.GodBossEntity boss
+                    && (spellRL.getPath().equals("heal") || spellRL.getPath().equals("healing_circle")
+                    || spellRL.getPath().equals("blessing_of_life"))) {
+                var memory = boss.getEncounterController().memory();
+                String key = "irons_heals_phase_" + boss.getEncounterController().phaseIndex();
+                long now = boss.level().getGameTime();
+                if (memory.getInt(key) >= 2 || boss.getHealth() >= boss.getMaxHealth() * 0.85f
+                        || now < memory.getLong("irons_next_heal")) {
+                    return false;
+                }
+                memory.addInt(key, 1);
+                memory.putLong("irons_next_heal", now + 400L);
+            }
+
             // Aim the caster's eyes at the target's body, so directional spells fire
             // correctly and a targeted spell's pre-cast raycast finds the target.
             Vec3 look = target.getBoundingBox().getCenter().subtract(caster.getEyePosition()).normalize();

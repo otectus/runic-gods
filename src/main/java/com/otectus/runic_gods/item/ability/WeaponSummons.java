@@ -5,8 +5,9 @@ import com.otectus.runic_gods.util.PersistentData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.*;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -48,8 +49,8 @@ public final class WeaponSummons {
   if(owner==null||!owner.isAlive()||owner.level()!=level||mob.distanceToSqr(owner)>64*64
     ||DivineCooldowns.now(owner)>=data.getLong(EXPIRY)) {mob.discard();return;}
   if((mob.tickCount+mob.getId())%20!=0)return;
-  var target=level.getEntitiesOfClass(Monster.class,mob.getBoundingBox().inflate(16),
-   e->AbilitySupport.canHit(owner,e)&&mob.hasLineOfSight(e)).stream()
+  var target=level.getEntitiesOfClass(LivingEntity.class,mob.getBoundingBox().inflate(16),
+   e->e instanceof Enemy&&AbilitySupport.canHit(owner,e)&&mob.hasLineOfSight(e)).stream()
    .min(Comparator.comparingDouble(mob::distanceToSqr)).orElse(null);
   mob.setTarget(target);
  }

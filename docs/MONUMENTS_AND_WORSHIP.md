@@ -128,11 +128,11 @@ Runic Gods records your lifetime mastery per god (objectives completed, contract
 | `nourishment` | Restores food periodically up to a cap (`max_food`) |
 | `harvest_bonus` | Percentage chance for bonus drops when harvesting ripe crops |
 | `experience_bonus` | Bonus percentage multiplier on experience gained |
-| `trade_efficiency` | Discount on villager trade emerald prices (with optional villager XP bonus and negative-effect suppression) |
-| `cooldown_reduction` | Shortens divine weapon ability cooldowns and vanilla items listed in `blessings.cooldownReducibleItems` (default `ender_pearl`, `chorus_fruit`) |
-| `durability_multiplier` | Reduces item durability wear on `ItemStack.hurt` / `hurtAndBreak` via mixin (`0.5` = half wear) |
+| `trade_efficiency` | Percentage discount (`trade_discount`, `0–60%`) on villager trade emerald prices (and coin prices when bridged by Runecraft Core) |
+| `cooldown_reduction` | Shortens divine weapon ability cooldowns and vanilla items listed in `blessings.cooldownReducibleItems` (default `ender_pearl`, `chorus_fruit`), `multiplier` `0.2–1.0` |
+| `durability_multiplier` | Scales positive item durability wear inside `ItemStack.hurt` (immediately before `Enchantments.UNBREAKING`, `0.5` = half wear). Non-positive repair deltas pass through untouched (preserving repair kits and Afterwear broken items), and `FakePlayer` machines are excluded (`0.3.4`). |
 | `death_penalty_reduction` | Retains a fraction of XP and inventory items on death, plus optional deterministic `keep_hotbar` (slots `0–8`) and `keep_armor` (slots `0–3`) preservation. At `LivingDeathEvent`, Runic Gods snapshots matching stack identities (excluding Curse of Vanishing and skipping when `keepInventory` is true) and pulls retained drops at `LivingDropsEvent` (`HIGH` priority) before grave or corpse mods capture remaining drops. |
-| `conditional_combat` | Bonus damage, damage resistance, and speed when a condition holds (`low_health`, `critical_health`, `outnumbered`, `bloodied`, `in_natural_biome`, `last_stand`) |
-| `luck_manipulation` | Boosts Luck, critical hit proc chance, and bonus loot drops |
+| `conditional_combat` | Bonus `damage_bonus` (`0–1000%`) and `damage_resistance` (`0–95%`) while a condition holds: `low_health` (`< 50%` HP), `critical_health` (`< 25%` HP), `last_stand` (`< 20%` HP and hit within `10s`), `outnumbered` (`≥ 3` hostiles targeting you within `16` blocks), `bloodied` (while hurt), or `in_natural_biome` (`#runic_gods:natural_biomes` under open sky or on `#runic_gods:natural_ground`) |
+| `luck_manipulation` | Grants the Luck mob effect (`luck_amplifier`, `0–9`) and optional `bonus_drop_chance` (`0–100%`) |
 | `reactive_effects` | Triggers temporary buffs on `hurt` or `respawn` with an internal cooldown |
 | `transgression` | Rule-bending abilities with trade-offs (`shadow_sight`, `phase_walk`, `soul_leech`, `void_touch`, `ethereal_form`) |

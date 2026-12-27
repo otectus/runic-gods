@@ -153,7 +153,14 @@ public class PrayerManager {
      * for the same session is a no-op, so a duplicated completion grants nothing.
      */
     static boolean claimCompletion(PrayerSession session) {
+        if (completedNonces.size() > 4096) {
+            completedNonces.clear();
+        }
         return completedNonces.add(session.getNonce());
+    }
+
+    public static void clearCompletedNonces() {
+        completedNonces.clear();
     }
 
     /** Cleared on server start and stop: a session cannot outlive the world it began in. */

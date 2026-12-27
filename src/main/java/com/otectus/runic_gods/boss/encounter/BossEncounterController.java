@@ -139,6 +139,11 @@ public class BossEncounterController {
                 : GodDefinition.BossDefinition.DEFAULT_ABILITY_PROFILE);
     }
 
+    /** Synchronizes the controller phase after a world reload without replaying transition presentation. */
+    public void syncPhaseAfterLoad(int restoredPhase) {
+        this.phaseIndex = Math.max(0, Math.min(1, restoredPhase));
+    }
+
     /** Drops the encounter into a state without walking the machine. Tests only. */
     public void forceStateForTests(EncounterState forced) {
         this.state = forced;
@@ -258,6 +263,14 @@ public class BossEncounterController {
             memory.summons().removeIf(id -> level.getEntity(id) == null);
             memory.tempBlocks().removeIf(pos -> level.hasChunkAt(pos)
                     && !(level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock));
+            memory.candlePositions().removeIf(pos -> level.hasChunkAt(pos)
+                    && !(level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock));
+            if (state.isCombat()) {
+                int currentPlayers = countPlayersInArena();
+                if (currentPlayers > scaledPlayerCount) {
+                    applyScaling(currentPlayers);
+                }
+            }
         }
         if (state != EncounterState.LEASH_RETURN) targeting.tick(hasCommittedAction());
         LivingEntity target = boss.getTarget();

@@ -144,9 +144,11 @@ public final class RitualAuras {
             return;
         }
         Level level = event.getEntity().level();
+        long now = level.getServer() != null ? level.getServer().overworld().getGameTime() : level.getGameTime();
         Vec3 at = new Vec3(event.getX(), event.getY(), event.getZ());
         for (Aura aura : AURAS) {
-            if (aura.rule() == Rule.SANCTUARY && aura.dimension() == level.dimension()
+            if (aura.rule() == Rule.SANCTUARY && now < aura.expiresTick()
+                    && aura.dimension() == level.dimension()
                     && aura.center().distanceToSqr(at) <= aura.radius() * aura.radius()) {
                 event.setSpawnCancelled(true);
                 return;

@@ -91,6 +91,7 @@ public class EntropyRotationAbility implements DivineAbility {
             });
         }
         advance(player, outcome);
+        syncToWeapon(player, weapon);
         visual(level, player, weapon, outcome.key(), com.otectus.runic_gods.vfx.VfxEvent.WEAPON,
                 VfxShape.RING, player.position(), player.position(), radius);
         level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.0f, 0.6f);
@@ -98,6 +99,15 @@ public class EntropyRotationAbility implements DivineAbility {
                 Component.translatable("runic_gods.weapon.entropy." + outcome.key()),
                 Component.translatable("runic_gods.weapon.entropy." + next(player).key())).withStyle(ChatFormatting.LIGHT_PURPLE), true);
         return true;
+    }
+
+    /** Mirrors the player's next seeded outcome onto the blade's display tag for client tooltips. */
+    public static void syncToWeapon(Player player, ItemStack weapon) {
+        if (weapon.isEmpty()) return;
+        String nextKey = next(player).key();
+        if (!weapon.hasTag() || !nextKey.equals(weapon.getTag().getString("EntropyNext"))) {
+            weapon.getOrCreateTag().putString("EntropyNext", nextKey);
+        }
     }
 
     /** The outcome the blade will perform next for this player. */

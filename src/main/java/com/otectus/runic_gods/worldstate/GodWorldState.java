@@ -35,8 +35,8 @@ import java.util.UUID;
  */
 public class GodWorldState extends SavedData {
     private static final String DATA_NAME = "runic_gods_world_state";
-    /** Current on-disk layout. Absent in files written before towers were transactional. */
-    public static final int SCHEMA_VERSION = 5;
+    /** Current on-disk layout. Schema 6 (0.4.0) adds sacred sites, settlement faith, world omens, and seasonal plot cooldowns. */
+    public static final int SCHEMA_VERSION = 6;
     /** NBT key holding the per-player boss progress list. Absent before schema 3. */
     public static final String PLAYER_PROGRESS_KEY = "PlayerProgress";
     private static final String PROGRESS_PLAYER = "Player";
@@ -45,6 +45,10 @@ public class GodWorldState extends SavedData {
     private final Map<UUID, Map<String, BossProgress>> playerProgress = new HashMap<>();
     private final RewardLedger rewards = new RewardLedger();
     private final com.otectus.runic_gods.rivalry.RivalryLedger rivalry = new com.otectus.runic_gods.rivalry.RivalryLedger();
+    private final com.otectus.runic_gods.site.SacredSiteRegistry sacredSites = new com.otectus.runic_gods.site.SacredSiteRegistry();
+    private final com.otectus.runic_gods.order.SettlementFaithRegistry settlements = new com.otectus.runic_gods.order.SettlementFaithRegistry();
+    private final com.otectus.runic_gods.omen.WorldOmenState worldOmen = new com.otectus.runic_gods.omen.WorldOmenState();
+    private final Map<String, Long> seasonalPlotCooldowns = new LinkedHashMap<>();
     @Nullable
     private CompoundTag legacyTowers;
     private int schemaVersion = SCHEMA_VERSION;
@@ -97,6 +101,21 @@ public class GodWorldState extends SavedData {
         }
         if (tag.contains("Rivalry", Tag.TAG_COMPOUND)) {
             rivalry.load(tag.getCompound("Rivalry"));
+        }
+        if (tag.contains("SacredSites", Tag.TAG_LIST)) {
+            sacredSites.load(tag.getList("SacredSites", Tag.TAG_COMPOUND));
+        }
+        if (tag.contains("SettlementFaith", Tag.TAG_LIST)) {
+            settlements.load(tag.getList("SettlementFaith", Tag.TAG_COMPOUND));
+        }
+        if (tag.contains("WorldOmen", Tag.TAG_COMPOUND)) {
+            worldOmen.load(tag.getCompound("WorldOmen"));
+        }
+        if (tag.contains("SeasonalPlots", Tag.TAG_COMPOUND)) {
+            CompoundTag plots = tag.getCompound("SeasonalPlots");
+            for (String key : plots.getAllKeys()) {
+                seasonalPlotCooldowns.put(key, plots.getLong(key));
+            }
         }
         if (schemaVersion < SCHEMA_VERSION) {
             schemaVersion = SCHEMA_VERSION;
@@ -284,7 +303,46 @@ public class GodWorldState extends SavedData {
         arenas.clear();
         playerProgress.clear();
         rewards.load(new ListTag());
+        sacredSites.clear();
+        settlements.clear();
+        worldOmen.clearAll();
+        seasonalPlotCooldowns.clear();
         setDirty();
+    }
+
+    // --- Living Pantheon world registries ---
+
+    public com.otectus.runic_gods.site.SacredSiteRegistry sacredSites() {
+        return sacredSites;
+    }
+
+    public com.otectus.runic_gods.order.SettlementFaithRegistry settlements() {
+        return settlements;
+    }
+
+    public com.otectus.runic_gods.omen.WorldOmenState worldOmen() {
+        return worldOmen;
+    }
+
+    /** Last game tick Seasonal Rite advanced the crop plot {@code key}, or -1 if unrecorded. */
+    public long seasonalPlotLastTick(String key) {
+        return seasonalPlotCooldowns.getOrDefault(key, -1L);
+    }
+
+    /** Records that Seasonal Rite advanced {@code key} at {@code nowTick}, pruning stale entries. */
+    public void recordSeasonalPlot(String key, long nowTick, long cooldownTicks) {
+        if (seasonalPlotCooldowns.size() > 4096) {
+            seasonalPlotCooldowns.entrySet().removeIf(entry -> nowTick - entry.getValue() >= cooldownTicks);
+        }
+        seasonalPlotCooldowns.put(key, nowTick);
+        setDirty();
+    }
+
+    public void clearSeasonalPlotsForTests() {
+        if (!seasonalPlotCooldowns.isEmpty()) {
+            seasonalPlotCooldowns.clear();
+            setDirty();
+        }
     }
 
     // --- Rewards ---
@@ -395,6 +453,14 @@ public class GodWorldState extends SavedData {
         root.put(PLAYER_PROGRESS_KEY, savePlayerProgress(playerProgress));
         root.put("Rewards", rewards.save());
         root.put("Rivalry", rivalry.save());
+        root.put("SacredSites", sacredSites.save());
+        root.put("SettlementFaith", settlements.save());
+        root.put("WorldOmen", worldOmen.save());
+        if (!seasonalPlotCooldowns.isEmpty()) {
+            CompoundTag plots = new CompoundTag();
+            seasonalPlotCooldowns.forEach(plots::putLong);
+            root.put("SeasonalPlots", plots);
+        }
         root.putInt("SchemaVersion", SCHEMA_VERSION);
         root.putBoolean("LegacyWorld", legacyWorld);
         return root;

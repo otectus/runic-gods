@@ -1,0 +1,46 @@
+{
+  "structures": [
+    {
+      "structure": "runic_gods:shrine_aurex",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_chronyx",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_khelr",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_meridian",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_mortyss",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_nyxara",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_umbriel",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:shrine_viren",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 28,
+    "separation": 14,
+    "salt": 91734121,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 2
+    }
+  }
+}

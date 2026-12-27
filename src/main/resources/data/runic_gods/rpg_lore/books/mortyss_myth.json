@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:mortyss_myth",
+  "title": "Chronicle of Mortyss",
+  "author": "Wardens of the Quiet Ledger",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 5,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Mortyss, patron of Death. \"All names are written; none are stolen.\"",
+    "Mortyss is neither cruel nor hurried. Light a soul flame in remembrance and lay the restless dead to rest.",
+    "Beyond the Quiet Ledger waits the final audit. Lay a Challenge Token upon this altar to summon Mortyss's Avatar."
+  ]
+}

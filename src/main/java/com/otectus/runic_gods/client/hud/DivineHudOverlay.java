@@ -194,6 +194,28 @@ public final class DivineHudOverlay {
                     hud.atonementNeeded())
                     : Component.translatable("runic_gods.hud.scars", hud.activeScars()), TextPalette.SCAR));
         }
+        if (hud.sanguinePactTicks() > 0) {
+            long remMs = Math.max(0L, hud.sanguinePactTicks() * 50L - age);
+            if (remMs > 0L) {
+                lines.add(Component.translatable("runic_gods.hud.sanguine_pact",
+                        String.format(java.util.Locale.ROOT, "%.1fs", remMs / 1000.0)).withStyle(ChatFormatting.RED));
+            }
+        }
+        if (hud.questSummary() != null && !hud.questSummary().isEmpty()) {
+            String[] parts = hud.questSummary().split("\\|");
+            if (parts.length == 3) {
+                lines.add(Component.translatable("runic_gods.hud.quest",
+                        Component.translatableWithFallback("runic_gods.quest." + parts[0] + ".title", parts[0]),
+                        parts[1], parts[2]).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        if (hud.activeOmen() != null && !hud.activeOmen().isEmpty()) {
+            String path = hud.activeOmen().contains(":")
+                    ? hud.activeOmen().substring(hud.activeOmen().indexOf(':') + 1) : hud.activeOmen();
+            lines.add(Component.translatable("runic_gods.hud.omen",
+                    Component.translatableWithFallback("runic_gods.omen." + path + ".title", path))
+                    .withStyle(ChatFormatting.GOLD));
+        }
         return bar;
     }
 

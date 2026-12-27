@@ -151,4 +151,42 @@ class GodWorldStateMigrationTest {
         assertTrue(reloaded.rewards().pendingFor(player).isEmpty());
         assertTrue(reloaded.rewards().has(id), "the delivered receipt was forgotten at once");
     }
+
+    @Test
+    void schema5Release035WorldStateMigratesLosslesslyToSchema6() {
+        UUID playerUuid = UUID.randomUUID();
+        UUID arenaId = UUID.randomUUID();
+        CompoundTag root = new CompoundTag();
+        root.putInt("SchemaVersion", 5);
+
+        // Build a valid Schema-5 state using current serializer minus 0.4.0 keys, stamped as SchemaVersion=5
+        GodWorldState seed = new GodWorldState();
+        TowerAssignment arena = TowerAssignment.pending(LIAR,
+                new net.minecraft.core.BlockPos(120, 68, -44),
+                new net.minecraft.world.level.levelgen.structure.BoundingBox(104, 60, -60, 136, 92, -28),
+                "minecraft:overworld");
+        seed.putArena(arena);
+        seed.setProgress(playerUuid, new net.minecraft.resources.ResourceLocation("runic_gods", "aurex"), new BossProgress(3, 1));
+        String rewardId = RewardLedger.rewardId(arenaId, playerUuid, "first_victory");
+        seed.rewards().grant(rewardId, playerUuid, LIAR, RewardLedger.Kind.WEAPON,
+                net.minecraft.world.item.ItemStack.EMPTY, 12_345L);
+
+        CompoundTag schema5 = seed.save(new CompoundTag());
+        schema5.putInt("SchemaVersion", 5);
+        schema5.remove("SacredSites");
+        schema5.remove("SettlementFaith");
+
+        GodWorldState migrated = GodWorldState.load(schema5);
+        assertEquals(GodWorldState.SCHEMA_VERSION, migrated.schemaVersion());
+        assertEquals(6, migrated.schemaVersion());
+        assertEquals(1, migrated.getAllArenas().size());
+        assertEquals(3, migrated.getProgress(playerUuid, new net.minecraft.resources.ResourceLocation("runic_gods", "aurex")).kills());
+        assertEquals(1, migrated.rewards().pendingFor(playerUuid).size());
+        assertTrue(migrated.sacredSites().all().isEmpty());
+        assertTrue(migrated.settlements().all().isEmpty());
+
+        CompoundTag resaved = migrated.save(new CompoundTag());
+        assertEquals(6, resaved.getInt("SchemaVersion"));
+        assertEquals(resaved, GodWorldState.load(resaved).save(new CompoundTag()));
+    }
 }

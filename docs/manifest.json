@@ -4,10 +4,12 @@
   "mod_id": "runic_gods",
   "publish_to_site": true,
   "versions": [
-    "1.20.1"
+    "1.20.1",
+    "1.21.1"
   ],
   "loaders": [
-    "Forge"
+    "Forge",
+    "NeoForge"
   ],
   "guides": [
     {
@@ -17,7 +19,16 @@
       "nav_title": "Getting Started",
       "section": "players",
       "order": 1,
-      "summary": "Installing Runic Gods on Forge 1.20.1, controls, crafting runes and locators, raising your first monument, and earning Initiate favor."
+      "summary": "Installing Runic Gods 0.4.0 on Forge 1.20.1 or NeoForge 1.21.1, controls, crafting runes and ceremonial items, raising monuments, and starting worship."
+    },
+    {
+      "file": "LIVING_PANTHEON.md",
+      "slug": "runic-gods-living-pantheon",
+      "title": "Runic Gods: The Living Pantheon",
+      "nav_title": "Living Pantheon",
+      "section": "players",
+      "order": 2,
+      "summary": "Sacred sites (shrines and temple sanctuaries), staged ceremonies, ceremonial items, multi-stage divine quests, omens, religious orders, temple acolytes, settlement patronage, and weapon attunement."
     },
     {
       "file": "THE_PANTHEON.md",
@@ -89,7 +100,7 @@
       "nav_title": "Compatibility",
       "section": "pack-makers",
       "order": 9,
-      "summary": "Runic Gods 0.3.4 requirements, Battletowers/Iron's Spells/JEI/Jade, Runecraft ecosystem integrations (Immersive workshops, FTB Teams, Petting, Recruits, Corpse), Forge events, KubeJS API, and save upgrades."
+      "summary": "Runic Gods 0.4.0 requirements across Forge 1.20.1 and NeoForge 1.21.1, platform compatibility matrix (MCA ecosystem, Townstead, Runic suite, Immersive workshops, Magic mods, Battletowers), public events/API, and 0.3.x-to-0.4.0 save upgrades."
     },
     {
       "file": "PACK_AUTHORS.md",

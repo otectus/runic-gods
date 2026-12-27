@@ -44,6 +44,14 @@ public final class ModCreativeTabs {
                         }
                         output.accept(ModItems.MONUMENT.get());
                         output.accept(ModItems.RUINED_IDOL.get());
+                        output.accept(ModItems.SACRED_ALTAR.get());
+                        output.accept(ModItems.SACRED_BRAZIER.get());
+                        output.accept(ModItems.INSCRIBED_STELE.get());
+                        output.accept(ModItems.SANCTUARY_PILLAR.get());
+                        output.accept(ModItems.CEREMONIAL_INCENSE.get());
+                        output.accept(ModItems.PILGRIM_LANTERN.get());
+                        output.accept(ModItems.ORDER_INSIGNIA.get());
+                        output.accept(ModItems.SANCTUARY_SCROLL.get());
                         // Divine weapons
                         for (RegistryObject<Item> weapon : ModItems.getAllDivineWeapons()) {
                             output.accept(weapon.get());

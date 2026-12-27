@@ -21,7 +21,7 @@ Stay within `4` blocks of your monument until the bar finishes (`8–15s`). Taki
 **Why was my offering rejected?**
 - **Not accepted:** Check `/runic_gods offerings` or the god's patron page in the Divine Codex.
 - **Protected valuable:** Named, enchanted, written/enchanted books, filled containers, divine weapons, and `#runic_gods:offering_protected` items cannot be quick-offered with a plain click. Use **Sneak + Right-click** to preview and confirm deliberately.
-- **Missing proof:** **Aurex** requires gear you crafted/smelted yourself (`#runic_gods:smithed_upgrades` / netherite smithing upgrades are excluded because Forge 1.20.1 fires no craft event on smithing tables). **Khelr** requires trophies from hostiles you killed yourself (no spawners/summons). **Mortyss** requires deathbound drops from undead you killed yourself.
+- **Missing proof:** **Aurex** requires gear you crafted or smelted yourself (crafting table, furnace, or supported Immersive Smithing / Tanning / Jewelry stations; `#runic_gods:smithed_upgrades` / netherite smithing upgrades are excluded because Forge 1.20.1 fires no craft event on smithing tables). **Khelr** requires trophies from hostiles you killed yourself (no spawners/summons). **Mortyss** requires deathbound drops from undead you killed yourself.
 - **Diminished to minimum:** Repeated offerings of one category drop in worth; give that category time to recover (`60m` play time under Adventurer, `12h` real time under Classic).
 
 **My blessings stopped working even though I am still bound.**
@@ -66,6 +66,9 @@ While unbound, **Sneak + Right-click** your own **Ruined Idol** with an empty ha
 
 **My 0.2.x world upgraded and uses real-time decay / longer cooldowns.**
 By design, `progression.profile = AUTO` resolves to `CLASSIC` for upgraded 0.2.x worlds so existing rules do not change unexpectedly. To switch an upgraded world to the play-time `ADVENTURER` profile, set `progression.profile = "ADVENTURER"` in `<world>/serverconfig/runic_gods/runic_gods-server.toml` (check with `/runic_gods admin config effective`).
+
+**Repair kits or broken items (e.g., Iron Repair Kits, Afterwear) aren't repairing properly, or automated machines are inheriting durability modifiers.**
+Update to Runic Gods **0.3.4**. In `0.3.4`, `ItemStackDurabilityMixin` runs inside vanilla `ItemStack.hurt`'s positive-damage branch (`if (pAmount > 0)`), passes non-positive repair deltas through untouched, avoids spurious breakage returns when Aurex scales wear to `0`, and excludes `FakePlayer` machines from divine durability scaling.
 
 **Custom datapack gods vanished after `/reload`.**
 With `data.strictDataValidation = true` (default), **any** JSON syntax or validation error rejects the reload atomically and keeps the previous snapshot live. Run `/runic_gods validate` or check `logs/latest.log` for `runic_gods data: [ERROR]` lines naming the god, field, and error.

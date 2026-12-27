@@ -305,7 +305,9 @@ public final class DevotionService {
         long halfLife = categoryHalfLife();
         String categoryKey = com.otectus.runic_gods.offering.OfferingLedger.key(god, spec.category());
         double recent = data.getDevotion().categories().count(categoryKey, now, halfLife);
-        float reward = (float) (spec.favor() * Math.max(CATEGORY_FLOOR, Math.pow(CATEGORY_FACTOR, recent)));
+        double baseFavor = spec.type() == ObjectiveType.WAGER
+                ? spec.doubleParam("payout", spec.favor()) : spec.favor();
+        float reward = (float) (baseFavor * Math.max(CATEGORY_FLOOR, Math.pow(CATEGORY_FACTOR, recent)));
         if (finished != null && finished.data.contains("RewardMultiplier")) {
             reward *= (float) finished.data.getDouble("RewardMultiplier");
         }
@@ -430,6 +432,7 @@ public final class DevotionService {
                 }
                 terms.putUUID("Ward", ward.getUUID());
                 terms.putString("WardName", ward.getName().getString());
+                terms.putLong("AttackerMemoryTicks", spec.intParam("attacker_memory_ticks", 200));
                 published = Component.translatable("runic_gods.devotion.terms.ward", ward.getName(), goal,
                         FaithClock.describeTicks(duration));
             }
@@ -457,8 +460,9 @@ public final class DevotionService {
                 }
                 goal = spec.intParam("kills", spec.goal());
                 terms.putFloat("Stake", stake);
+                double payout = spec.doubleParam("payout", spec.favor());
                 published = Component.translatable("runic_gods.devotion.terms.wager", String.format("%.1f", stake),
-                        goal, FaithClock.describeTicks(duration), String.format("%.1f", spec.favor()));
+                        goal, FaithClock.describeTicks(duration), String.format("%.1f", payout));
             }
             case MARKED_HUNT -> {
                 var marks = spec.params().getAsJsonArray("marks");
@@ -538,11 +542,15 @@ public final class DevotionService {
     @Nullable
     public static DevotionState.Contract activeContract(ServerPlayer player, ObjectiveType type) {
         PlayerDivinityData data = PlayerDivinityCapability.get(player).orElse(null);
-        if (data == null || data.getDevotion().contract() == null || !participating(data)) {
+        if (data == null || !participating(data)) {
             return null;
         }
-        ObjectiveSpec spec = specFor(player, definition(godKey(data)), data.getDevotion().contract().objective);
-        return spec != null && spec.type() == type ? data.getDevotion().contract() : null;
+        DevotionState.Contract contract = data.getDevotion().contract();
+        if (contract == null) {
+            return null;
+        }
+        ObjectiveSpec spec = specFor(player, definition(godKey(data)), contract.objective);
+        return spec != null && spec.type() == type ? contract : null;
     }
 
     /**

@@ -53,6 +53,22 @@ public final class RunicGodsDataManager {
         return SNAPSHOT.get().compiled().get(godId);
     }
 
+    public static Map<ResourceLocation, com.otectus.runic_gods.site.SacredSiteDefinition> getSacredSites() {
+        return SNAPSHOT.get().sacredSites();
+    }
+
+    public static Map<ResourceLocation, com.otectus.runic_gods.quest.DivineQuestDefinition> getQuests() {
+        return SNAPSHOT.get().quests();
+    }
+
+    public static Map<ResourceLocation, com.otectus.runic_gods.omen.OmenDefinition> getOmens() {
+        return SNAPSHOT.get().omens();
+    }
+
+    public static Map<ResourceLocation, com.otectus.runic_gods.order.ReligiousOrderDefinition> getOrders() {
+        return SNAPSHOT.get().orders();
+    }
+
     /**
      * Drops everything a stopped server loaded. An integrated client that leaves
      * one world and joins another must not keep reading the first world's gods.
@@ -89,11 +105,26 @@ public final class RunicGodsDataManager {
                                       Map<ResourceLocation, EffectDefinition> effects,
                                       Map<ResourceLocation, CompiledGod> compiled,
                                       Map<ResourceLocation, com.otectus.runic_gods.offering.OfferingValidator> compiledValidators) {
+        return commit(gods, offeringValidators, monuments, effects, compiled, compiledValidators,
+                Map.of(), Map.of(), Map.of(), Map.of());
+    }
+
+    public static DataSnapshot commit(Map<ResourceLocation, GodDefinition> gods,
+                                      Map<ResourceLocation, OfferingValidatorDefinition> offeringValidators,
+                                      Map<ResourceLocation, MonumentDefinition> monuments,
+                                      Map<ResourceLocation, EffectDefinition> effects,
+                                      Map<ResourceLocation, CompiledGod> compiled,
+                                      Map<ResourceLocation, com.otectus.runic_gods.offering.OfferingValidator> compiledValidators,
+                                      Map<ResourceLocation, com.otectus.runic_gods.site.SacredSiteDefinition> sacredSites,
+                                      Map<ResourceLocation, com.otectus.runic_gods.quest.DivineQuestDefinition> quests,
+                                      Map<ResourceLocation, com.otectus.runic_gods.omen.OmenDefinition> omens,
+                                      Map<ResourceLocation, com.otectus.runic_gods.order.ReligiousOrderDefinition> orders) {
         DataSnapshot committed = SNAPSHOT.updateAndGet(previous -> new DataSnapshot(
-                previous.generation() + 1, gods, offeringValidators, monuments, effects, compiled, compiledValidators));
-        RunicGodsMod.LOGGER.info("[RunicGods] DataManager: committed generation {} — {} gods, {} validators, {} monuments, {} effects",
+                previous.generation() + 1, gods, offeringValidators, monuments, effects, compiled, compiledValidators,
+                sacredSites, quests, omens, orders));
+        RunicGodsMod.LOGGER.info("[RunicGods] DataManager: committed generation {} — {} gods, {} validators, {} sites, {} quests, {} omens, {} orders",
                 committed.generation(), committed.gods().size(), committed.offeringValidators().size(),
-                committed.monuments().size(), committed.effects().size());
+                committed.sacredSites().size(), committed.quests().size(), committed.omens().size(), committed.orders().size());
         return committed;
     }
 
@@ -101,7 +132,8 @@ public final class RunicGodsDataManager {
     public static void setGods(Map<ResourceLocation, GodDefinition> data) {
         DataSnapshot committed = SNAPSHOT.updateAndGet(previous -> new DataSnapshot(
                 previous.generation() + 1, data, previous.offeringValidators(),
-                previous.monuments(), previous.effects(), previous.compiled(), previous.compiledValidators()));
+                previous.monuments(), previous.effects(), previous.compiled(), previous.compiledValidators(),
+                previous.sacredSites(), previous.quests(), previous.omens(), previous.orders()));
         RunicGodsMod.LOGGER.info("[RunicGods] DataManager: stored {} god definitions. Keys: {}",
                 data.size(), data.keySet());
         RunicGodsMod.LOGGER.debug("[RunicGods] DataManager: generation now {}", committed.generation());

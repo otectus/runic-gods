@@ -1,0 +1,13 @@
+{
+  "scope": "world",
+  "category": "rivalry_omen",
+  "min_tier": 2,
+  "duration_ticks": 3600,
+  "cooldown_ticks": 96000,
+  "peaceful_safe": true,
+  "effect_id": "minecraft:hero_of_the_village",
+  "effect_amplifier": 0,
+  "favor_bonus": 0.0,
+  "title_key": "runic_gods.omen.rivalry_challenge_call.title",
+  "message_key": "runic_gods.omen.rivalry_challenge_call.msg"
+}

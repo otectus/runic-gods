@@ -110,6 +110,11 @@
         },
         {
           "type": "conditional_combat",
+          "condition": "outnumbered",
+          "damage_bonus": 0.15
+        },
+        {
+          "type": "conditional_combat",
           "condition": "low_health",
           "damage_bonus": 0.25,
           "damage_resistance": 0.15
@@ -134,6 +139,11 @@
           "attribute": "minecraft:generic.knockback_resistance",
           "amount": 0.4,
           "operation": "addition"
+        },
+        {
+          "type": "conditional_combat",
+          "condition": "outnumbered",
+          "damage_bonus": 0.2
         },
         {
           "type": "conditional_combat",

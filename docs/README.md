@@ -7,6 +7,7 @@ Read these roughly in order the first time; each guide also stands on its own as
 | Page | What it covers |
 |---|---|
 | [Getting Started](GETTING_STARTED.md) | Overview, requirements, controls, core crafting recipes, and your first ten minutes |
+| [The Living Pantheon](LIVING_PANTHEON.md) | Sacred sites (shrines & temples), staged ceremonies, divine quests, omens, religious orders, acolytes, and weapon attunement |
 | [The Pantheon](THE_PANTHEON.md) | All eight patron gods: domains, offerings, blessings, devotions, trials, and avatars |
 | [Monuments & Worship](MONUMENTS_AND_WORSHIP.md) | Raising and sharing monuments, favor, grace, decay, prayer, offerings, devotions, vows, and titles |
 | [Rituals](RITUALS.md) | How monument rituals work, targeting and cooldown rules, and all 33 ritual entries |

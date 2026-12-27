@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:umbriel_myth",
+  "title": "Chronicle of Umbriel",
+  "author": "Fools of the Shifting Die",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 7,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Umbriel, patron of Chaos. \"Certainty is a cage; throw the dice and dance.\"",
+    "Umbriel laughs at neat ledgers and straight roads. Take a wager, welcome surprise, and stay quick on your feet.",
+    "The Shifting Court never plays the same hand twice. Place a Challenge Token upon this altar to invite Umbriel to the board."
+  ]
+}

@@ -74,7 +74,10 @@ public final class DivineCooldowns {
      * no per-tick acceleration.
      */
     public static void startAbility(Player player, ItemStack stack, int ticks) {
-        float multiplier = affinity(player, stack) ? AFFINITY_COOLDOWN : 1.0f;
+        int attunement = DivineAttunement.activeTier(player, godOf(stack));
+        float multiplier = attunement > 0
+                ? (float) DivineAttunement.cooldownMultiplier(attunement)
+                : (affinity(player, stack) ? AFFINITY_COOLDOWN : 1.0f);
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             var profile = com.otectus.runic_gods.effect.EffectProfileCache.get(serverPlayer);
             if (profile != null) {
@@ -82,6 +85,8 @@ public final class DivineCooldowns {
                 if (Float.isFinite(value) && value > 0f) multiplier *= Math.min(1.0f, Math.max(0.2f, value));
             }
         }
+        // Hard combined floor prevents attunement + blessing multipliers from stacking into ability spam.
+        multiplier = Math.max(0.50f, multiplier);
         start(player, stack, Math.max(1, Math.round(ticks * multiplier)));
     }
 

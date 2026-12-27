@@ -19,19 +19,19 @@ Leaving a god in Runic Gods is a deliberate, previewed ordeal with lasting conse
 
 - **Phase 1 (Marked for Wrath):** You glow and move slowly while the countdown runs.
 - **Phase 2 (Divine Pursuit):** Your god's chosen pursuers hunt you (e.g., Iron Golems, Endermen, Ravagers, Vindicators, Wither Skeletons, Evokers, Witches, or Wolves).
-- **Phase 3 (Trial Finale):** A Warden pursuer plus your god's signature finale (Classic worlds always use `legacy`):
+- **Phase 3 (Trial Finale):** Under **Adventurer** (and `CUSTOM` with `classicDepartures = false`), Phase 3 runs **only** your god's signature finale below (no Warden spawns alongside themed finales). Under **Classic** (or `CUSTOM` with `classicDepartures = true`, or a custom god that declares no recognized `finale`), Phase 3 instead runs the `legacy` finale, spawning the god's `phase_3.pursuer_type` (a **Warden** for all eight built-in gods):
 
 | Finale ID | Gods | Objective |
 |---|---|---|
-| `mend` | Aurex, Halvane (example) | Mend your god's broken iron construct with Iron Ingots (`3` ingots). |
-| `route` | Chronyx | Reach `3` seeded coordinate waypoints before the timer runs out. |
-| `duel` | Khelr | Defeat your god's champion or hold the dueling ground without fleeing. |
-| `edict` | Meridian | Strike nothing that has not struck you first for the phase duration. |
-| `escort` | Mortyss | Lead a Lost Soul safely to its resting coordinates. |
-| `sequence` | Nyxara | Face each announced direction (`north`, `east`, `south`, `west`, `up`, `down`) in order and crouch. |
-| `gamble` | Umbriel | A seeded coin flip: Heads frees you immediately; Tails inflicts Weakness and Hunger until the phase ends. |
-| `grove` | Viren | Plant `6` saplings or flowers on `#minecraft:dirt` or `#runic_gods:natural_ground` (modded soils). |
-| `legacy` | Classic worlds | Defeat or outlast your god's champion (`0.2` behavior). |
+| `mend` | Aurex, Halvane (example) | Mend your god's broken iron construct (`Iron Golem` starting at `25/100` HP) with `3` Iron Ingots. |
+| `route` | Chronyx | Reach `3` seeded coordinate waypoints (`28`-block legs) before the timer runs out. |
+| `duel` | Khelr | Defeat your god's champion (`Vindicator`) or endure the phase inside the `24`-block dueling ring without fleeing. |
+| `edict` | Meridian | Strike nothing that has not struck or targeted you first for the phase duration. |
+| `escort` | Mortyss | Lead a Lost Soul (`Allay`) safely to its resting coordinates (`36` blocks away). |
+| `sequence` | Nyxara | Face each of `5` announced directions (`north`, `east`, `south`, `west`, `up`, `down`) in order and crouch. |
+| `gamble` | Umbriel | A seeded coin flip: Heads frees you immediately; Tails inflicts Weakness I and Hunger I until the phase ends. |
+| `grove` | Viren | Plant `6` distinct saplings or flowers on `#minecraft:dirt` or `#runic_gods:natural_ground` (modded soils). |
+| `legacy` | Classic / `classicDepartures = true` | Defeat or outlast your god's `phase_3.pursuer_type` (`Warden` for built-in gods; `0.2` behavior). |
 
 If you miss an objective finale before time runs out, it retries once; enduring that second attempt completes the trial.
 

@@ -72,9 +72,12 @@ public class BossSpawnAnimationHandler {
         BlockPos center = record.center();
         boss.setArenaId(record.arenaId());
 
+        double startOffset = record.source() == TowerAssignment.Source.BATTLETOWER ? START_Y_OFFSET : 0.0;
+        double endOffset = record.source() == TowerAssignment.Source.BATTLETOWER ? END_Y_OFFSET : 0.1;
+
         // If spawn animation is disabled, place the boss instantly at final position
         if (!RunicGodsConfig.COMMON.bossSpawnAnimationEnabled.get()) {
-            boss.moveTo(center.getX() + 0.5, center.getY() + END_Y_OFFSET,
+            boss.moveTo(center.getX() + 0.5, center.getY() + endOffset,
                         center.getZ() + 0.5, 0.0F, 0.0F);
             boss.initializeForGod(record.godId());
             if (!level.addFreshEntity(boss)) {
@@ -86,7 +89,7 @@ public class BossSpawnAnimationHandler {
             return Optional.of(boss.getUUID());
         }
 
-        double startY = center.getY() + START_Y_OFFSET;
+        double startY = center.getY() + startOffset;
 
         boss.moveTo(center.getX() + 0.5, startY, center.getZ() + 0.5, 0.0F, 0.0F);
         boss.initializeForGod(record.godId());
@@ -100,7 +103,7 @@ public class BossSpawnAnimationHandler {
         // This prevents a race where the entity's first tick checks hasActiveSequence()
         // before the sequence is registered, which would immediately cancel the animation.
         String divineDomain = god.divineDomain();
-        activeSequences.add(new SpawnSequence(boss, center, level, divineDomain));
+        activeSequences.add(new SpawnSequence(boss, center, level, divineDomain, startOffset, endOffset));
         activeBosses.add(boss);
 
         if (!level.addFreshEntity(boss)) {
@@ -155,6 +158,14 @@ public class BossSpawnAnimationHandler {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             activeSequences.removeIf(seq -> {
                 if (seq.level == serverLevel) {
+                    if (seq.boss.isAlive()) {
+                        seq.boss.teleportTo(seq.center.getX() + 0.5, seq.center.getY() + seq.endOffset,
+                                seq.center.getZ() + 0.5);
+                        seq.boss.setNoAi(false);
+                        seq.boss.setInvulnerable(false);
+                        seq.boss.setEmerging(false);
+                        seq.boss.removeEffect(MobEffects.INVISIBILITY);
+                    }
                     activeBosses.remove(seq.boss);
                     return true;
                 }
@@ -170,8 +181,8 @@ public class BossSpawnAnimationHandler {
 
         // Smooth cubic ease-out for Y position
         double easedProgress = 1.0 - Math.pow(1.0 - progress, 3);
-        double currentY = seq.center.getY() + START_Y_OFFSET
-                + (END_Y_OFFSET - START_Y_OFFSET) * easedProgress;
+        double currentY = seq.center.getY() + seq.startOffset
+                + (seq.endOffset - seq.startOffset) * easedProgress;
 
         seq.boss.teleportTo(
                 seq.center.getX() + 0.5,
@@ -219,7 +230,7 @@ public class BossSpawnAnimationHandler {
         // Snap to final position
         boss.teleportTo(
                 seq.center.getX() + 0.5,
-                seq.center.getY() + END_Y_OFFSET,
+                seq.center.getY() + seq.endOffset,
                 seq.center.getZ() + 0.5);
 
         // Enable AI and combat
@@ -230,7 +241,7 @@ public class BossSpawnAnimationHandler {
 
         // Dramatic reveal burst
         double cx = seq.center.getX() + 0.5;
-        double cy = seq.center.getY() + END_Y_OFFSET;
+        double cy = seq.center.getY() + seq.endOffset;
         double cz = seq.center.getZ() + 0.5;
 
         Vec3 reveal = new Vec3(cx, cy, cz);
@@ -260,14 +271,18 @@ public class BossSpawnAnimationHandler {
         final BlockPos center;
         final ServerLevel level;
         final String divineDomain;
+        final double startOffset;
+        final double endOffset;
         int ticksElapsed;
 
         SpawnSequence(GodBossEntity boss, BlockPos center, ServerLevel level,
-                      String divineDomain) {
+                      String divineDomain, double startOffset, double endOffset) {
             this.boss = boss;
             this.center = center;
             this.level = level;
             this.divineDomain = divineDomain;
+            this.startOffset = startOffset;
+            this.endOffset = endOffset;
             this.ticksElapsed = 0;
         }
     }

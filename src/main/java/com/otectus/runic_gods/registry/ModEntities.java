@@ -18,4 +18,12 @@ public class ModEntities {
                     .clientTrackingRange(64)
                     .fireImmune()
                     .build("god_boss"));
+
+    public static final RegistryObject<EntityType<com.otectus.runic_gods.entity.DivineAcolyteEntity>> DIVINE_ACOLYTE =
+            ENTITIES.register("acolyte",
+                    () -> EntityType.Builder.<com.otectus.runic_gods.entity.DivineAcolyteEntity>of(
+                                    com.otectus.runic_gods.entity.DivineAcolyteEntity::new, MobCategory.CREATURE)
+                            .sized(0.6F, 1.95F)
+                            .clientTrackingRange(32)
+                            .build("acolyte"));
 }

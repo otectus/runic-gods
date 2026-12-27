@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:khelr",
+  "name_key": "runic_gods.order.order_khelr.name",
+  "motto_key": "runic_gods.order.order_khelr.motto",
+  "rival_orders": [
+    "runic_gods:order_meridian",
+    "runic_gods:order_viren"
+  ],
+  "representative_title": "order_khelr"
+}

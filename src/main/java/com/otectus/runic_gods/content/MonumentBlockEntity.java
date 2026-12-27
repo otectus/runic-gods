@@ -260,8 +260,9 @@ public class MonumentBlockEntity extends BlockEntity {
         if (tag.contains("OwnerName", Tag.TAG_STRING)) {
             ownerName = tag.getString("OwnerName");
         }
-        if (tag.contains("GodId")) {
-            godId = tag.getString("GodId");
+        if (tag.contains("GodId", Tag.TAG_STRING)) {
+            String rawGod = tag.getString("GodId");
+            godId = rawGod.isEmpty() ? null : rawGod;
         }
         if (tag.hasUUID("MonumentId")) {
             monumentId = tag.getUUID("MonumentId");
@@ -322,14 +323,10 @@ public class MonumentBlockEntity extends BlockEntity {
         if (!ownerName.isEmpty()) {
             tag.putString("OwnerName", ownerName);
         }
-        if (godId != null) {
-            tag.putString("GodId", godId);
-        }
+        tag.putString("GodId", godId == null ? "" : godId);
         tag.putUUID("MonumentId", getMonumentId());
         tag.putString("Access", accessMode.name());
-        if (!displayRitual.isEmpty()) {
-            tag.putString("DisplayRitual", displayRitual);
-        }
+        tag.putString("DisplayRitual", displayRitual);
         tag.putBoolean("Desecrated", desecrated);
         if (halo) {
             tag.putBoolean("Halo", true);

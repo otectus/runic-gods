@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:nyxara",
+  "kind": "temple",
+  "structure_id": "runic_gods:temple_nyxara",
+  "radius": 18,
+  "pilgrimage_favor": 6.0,
+  "order_standing": 12,
+  "lore_key": "runic_gods.stele.nyxara.temple",
+  "allow_avatar_summon": true
+}

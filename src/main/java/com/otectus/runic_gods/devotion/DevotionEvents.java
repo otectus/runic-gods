@@ -363,11 +363,13 @@ public final class DevotionEvents {
             return true;
         }
         long now = level.getServer().overworld().getGameTime();
+        long memoryTicks = contract.data.contains("AttackerMemoryTicks")
+                ? Math.max(20L, contract.data.getLong("AttackerMemoryTicks")) : 200L;
         ListTag attackers = contract.data.getList("Attackers", Tag.TAG_STRING);
         for (int i = 0; i < attackers.size(); i++) {
             String[] parts = attackers.getString(i).split("@");
             if (parts.length == 2 && parts[0].equals(victim.getUUID().toString())
-                    && now - Long.parseLong(parts[1]) <= 200L) {
+                    && now - Long.parseLong(parts[1]) <= memoryTicks) {
                 return true;
             }
         }
@@ -409,6 +411,10 @@ public final class DevotionEvents {
         // Remember who struck a ward, so killing its attacker counts as defending it.
         if (attacker != null && server != null && !(target instanceof Enemy)) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                PlayerDivinityData div = PlayerDivinityCapability.get(player).orElse(null);
+                if (div == null || div.getDevotion().contract() == null) {
+                    continue;
+                }
                 DevotionState.Contract contract = DevotionService.activeContract(player, ObjectiveType.PROTECT_WARD);
                 if (contract != null && contract.data.hasUUID("Ward") && contract.data.getUUID("Ward").equals(target.getUUID())) {
                     ListTag attackers = contract.data.getList("Attackers", Tag.TAG_STRING);
@@ -627,7 +633,11 @@ public final class DevotionEvents {
             }
         }
         if (effect == MobEffects.REGENERATION && DevotionService.isLegitimateAlly(target)) {
-            HEAL_MARKS.put(target.getUUID(), new HealMark(player.getUUID(), gameTime(player) + instance.getDuration()));
+            long now = gameTime(player);
+            if (HEAL_MARKS.size() > 256) {
+                HEAL_MARKS.values().removeIf(mark -> now > mark.untilTick());
+            }
+            HEAL_MARKS.put(target.getUUID(), new HealMark(player.getUUID(), now + instance.getDuration()));
         }
     }
 
@@ -829,6 +839,8 @@ public final class DevotionEvents {
         UUID id = event.getEntity().getUUID();
         ENCHANT_SEEDS.remove(id);
         HARVESTS.remove(id);
+        HEAL_MARKS.values().removeIf(mark -> mark.healer().equals(id));
+        RECENT_DROPS.remove(id);
         LAST_CRAFT_CREDIT.remove(id);
         LAST_ENCHANT_CREDIT.remove(id);
     }

@@ -4,6 +4,42 @@ All notable changes to Runic Gods are documented in this file. The format is bas
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] — 2026-12-27 — The Living Pantheon & NeoForge 1.21.1
+
+Major content expansion and full **NeoForge 1.21.1** port with core feature parity across both **Minecraft 1.20.1 (Forge)** and **Minecraft 1.21.1 (NeoForge)**. Updates network protocol to **`8`**, player save schema to **`4`**, and world save schema to **`6`** with lossless in-place migration for Forge 1.20.1 `0.2.x` and `0.3.x` worlds.
+
+### Highlights
+
+- **Full NeoForge 1.21.1 Port:** Native NeoForge `21.1.x` / Java `21` edition (`ModDevGradle`, `DataComponents`, `AttachmentType`, `CustomPacketPayload` + `StreamCodec`, singular datapack folders, and native vanilla VFX without requiring Lodestone or Curios) shipping at full parity with Forge 1.20.1.
+- **Sacred Sites & Worldgen:** Sixteen data-driven structures (**8 Roadside Shrines** and **8 Temple Sanctuaries** with hidden underground reliquary chambers, loot tables, and **Inscribed Steles**) generate across biome-matched Overworld regions for all eight deities, using `minecraft:villages` exclusion zones (`2` chunks for shrines, `4` chunks for temples) to prevent village collisions while staying within settlement recognition range. Temple Sanctuaries also provide a standalone Avatar summoning route without BrassAmber Battletowers.
+- **Staged In-World Ceremonies:** Server-authoritative ceremony state machine (`CeremonyManager`, `CeremonySyncPacket`) with multiplayer altar locks, automatic **Sacred Brazier** ignition, floating offering presentation, re-validated commit checks, and clean cancellation on movement, altar destruction, death, dimension travel, or disconnect.
+- **Divine Quests, Omens, Religious Orders & Temple Acolytes:** Data-driven multi-stage pilgrimage/atonement quests with idempotent `RewardLedger` (`QUEST_REWARD`) delivery, periodic personal/world omens, eight **Religious Orders** with five standing ranks, **Temple Acolyte** NPCs wearing eight unique ceremonial robe skins, and deduplicated persistent **Settlement Patronage**.
+- **Weapon Reworks & 3-Tier Attunement:** Reworked underwhelming weapon passives (**Masterwork Tempering** on Worldshaper's Hammer, **Temporal Stagger** on Chrono-Rapier with rhythmic cooldown, **Veil Echo** on Staff of the Veil, **Verdant Mend** ally healing/cleanse on Lifewood Crossbow, live Sanguine Pact HUD countdown, and Entropy Blade next-outcome tooltip) plus permanent 3-tier **Weapon Attunement** (`/runic_gods attune`) that pauses cleanly on deity switch and enforces a `50%` combined cooldown floor.
+
+### Added
+
+- **Sacred Blocks & Architectural Models:** `sacred_altar` (`SacredAltarBlockEntity`), `sacred_brazier` (lit/unlit states), `inscribed_stele` (`InscribedSteleBlockEntity`), and `sanctuary_pillar` — all with authored 3D Java block models, deity-aware blockstates, and crafted recipes.
+- **Ceremonial Items:** `ceremonial_incense`, `pilgrim_lantern`, `order_insignia`, and `sanctuary_scroll` with 16×16 pixel-art icons and recipes.
+- **Temple Acolytes (`runic_gods:divine_acolyte`):** Humanoid priests and pilgrims with 8 deity-specific 64×64 robe textures, persistent NBT roles, ceremonial exchanges, quest/order interaction, and unaffiliated-friendly greetings.
+- **Datapack Registries & Commands:** Atomic, fail-closed loaders for `sacred_sites/`, `quests/`, `omens/`, and `orders/`; player commands `/runic_gods site <list|locate|register>`, `/runic_gods quest [list|accept|abandon]`, `/runic_gods order [list|join|insignia]`, `/runic_gods attune`, and operator `/runic_gods admin omen trigger <omen>`.
+- **Expanded HUD, Status & Divine Codex:** Added Sanguine Pact countdown, active Divine Quest summary, and active Omen indicator to `DivineHudOverlay`; added Quest, Sacred Site, Omen, Order standing, and Settlement Patronage sections to `StatusService`; added 5 new Codex entries (`sacred_sites`, `staged_ceremonies`, `quests_and_omens`, `orders_and_acolytes`, `weapon_attunement`) inside the existing 13 chapters.
+- **Ecosystem & MCA Integrations (optional, reflection-guarded):** Added configurable adapters (`integrations.mcaIntegrationEnabled`, `integrations.townsteadIntegrationEnabled`, `integrations.ecosystemIntegrationEnabled`) for **MCA: Conversations** (`McaConversationsApi v1`), **MCA: Quests** (+ schema-valid Cleric quest `runic_gods:sacred_pilgrimage`), **MCA: Reputation**, **MCA: Kingdoms**, **MCA: Crime**, **MCA: Activities**, **Townstead** (`0.8+`, with clean `UNSUPPORTED_VERSION` fallback for `0.7.x`), **Runic Skills**, **RPG Lore** (+ 8 datapack deity chronicles with `base_chance: 0.0`), **Guide Tome** (`#guidetome:guide_books`), **Magic NPCs**, and **Ars 'n Spells** on **both** loaders, plus Forge-only adapters for **Runic Classes**, **Runic Races**, and **Immersive Wool**.
+- **Public API Events (`RunicGodsEvents`):** Added `SacredSiteDiscoveredEvent`, `CeremonyCompletedEvent`, `DivineQuestCompletedEvent`, `DivineOmenEvent`, `OrderStandingChangedEvent`, and `WeaponAttunedEvent`.
+- **Configuration:** Added server `livingPantheon.*` controls (`sacredSitesEnabled`, `ceremonyDurationTicks`, `questsEnabled`, `omensEnabled`, `omenMinIntervalTicks`, `acolyteSpawnsEnabled`, `settlementPatronageEnabled`) and common `integrations.*` toggles (`mcaIntegrationEnabled`, `townsteadIntegrationEnabled`, `ecosystemIntegrationEnabled`).
+
+### Changed
+
+- **God Locators:** Fall back to guiding players toward their deity's nearest **Temple Sanctuary** or **Roadside Shrine** when no Battletower or Challenge Rite arena is recorded.
+- **Weapon Ready Notifications (`WeaponReadyNotifier`):** Only notify when the player still carries the weapon whose ability expired.
+- **Seasonal Rite Plot Cooldowns (`RitualLibrary`, `GodWorldState`):** Persisted in `GodWorldState` (Schema 6) instead of volatile memory so server restarts cannot bypass per-plot cooldowns.
+- **NeoForge 1.21.1 Item Protection (`offering_protected.json`, `OfferingProtection`):** Replaced the removed vanilla `#minecraft:music_discs` tag with optional `#c:music_discs` plus a `DataComponents.JUKEBOX_PLAYABLE` check and `minecraft:heavy_core` so tag loading succeeds with zero warnings and all 1.21.1 music discs stay protected.
+
+### Migration & Compatibility
+
+- **Forge 1.20.1 Player Save Schema `3 → 4` and World Save Schema `5 → 6`:** Upgrade in place automatically on Forge 1.20.1; all existing bindings, favor, tiers, mastery, vows, scars, home monuments, monument cooldowns, arenas, boss progress, and pending reward claims are preserved. Cross-Minecraft-version world migration (`1.20.1 → 1.21.1`) is not claimed or supported.
+- **Network Protocol `7 → 8`:** Client and server must both run `0.4.0`.
+- **Platform Differences:** Forge-only third-party mods (`ba_bt`, `runicclasses`, `runic_races`, `immersive_wool`) are safely omitted on NeoForge 1.21.1 with standalone native fallbacks. See [Compatibility](docs/COMPATIBILITY.md).
+
 ## [0.3.5] — 2026-12-23
 
 MCA Reborn and citizen-protection compatibility release while keeping network protocol 7 and saved data (player schema 3, world schema 5) fully compatible with 0.3.1–0.3.4.

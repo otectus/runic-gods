@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:viren",
+  "name_key": "runic_gods.order.order_viren.name",
+  "motto_key": "runic_gods.order.order_viren.motto",
+  "rival_orders": [
+    "runic_gods:order_mortyss",
+    "runic_gods:order_khelr"
+  ],
+  "representative_title": "order_viren"
+}

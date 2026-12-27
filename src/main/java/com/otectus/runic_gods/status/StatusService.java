@@ -329,6 +329,22 @@ public final class StatusService {
             lines.add(muted("runic_gods.status.feat.none"));
         }
         mastery(lines, data);
+        // Active Divine Quest & Discovered Sacred Sites
+        lines.add(header("runic_gods.status.quests.header"));
+        var activeQuest = com.otectus.runic_gods.quest.DivineQuestManager.activeDefinition(data);
+        if (activeQuest != null) {
+            int idx = data.getQuests().stageIndex();
+            var stage = activeQuest.stages().get(Math.min(idx, activeQuest.stages().size() - 1));
+            lines.add(text("runic_gods.status.quests.active",
+                    Component.translatable(activeQuest.titleKey()),
+                    idx + 1, activeQuest.stages().size(),
+                    data.getQuests().stageProgress(), stage.count()));
+            lines.add(muted("runic_gods.status.quests.stage_desc", Component.translatable(stage.descriptionKey())));
+        } else {
+            lines.add(muted("runic_gods.status.quests.none", data.getQuests().completedQuests().size()));
+        }
+        lines.add(header("runic_gods.status.sites.header"));
+        lines.add(text("runic_gods.status.sites.discovered", data.getPilgrimages().discoveredCount()));
         return lines;
     }
 
@@ -454,6 +470,15 @@ public final class StatusService {
         if (Atonement.hasSomethingToAtone(data)) {
             lines.add(text("runic_gods.status.atonement", scars.getAtonementProgress(), Atonement.required()));
         }
+        long nowTick = player.getServer() == null ? 0L : player.getServer().overworld().getGameTime();
+        if (data.getOmens().hasActiveOmen(nowTick)) {
+            String omenId = String.valueOf(data.getOmens().activeOmenId());
+            String path = omenId.contains(":") ? omenId.substring(omenId.indexOf(':') + 1) : omenId;
+            lines.add(header("runic_gods.status.omen.header"));
+            lines.add(good("runic_gods.status.omen.active",
+                    Component.translatableWithFallback("runic_gods.omen." + path + ".title", path),
+                    FaithClock.describeTicks(Math.max(0L, data.getOmens().activeUntilTick() - nowTick))));
+        }
         return lines;
     }
 
@@ -522,6 +547,28 @@ public final class StatusService {
             lines.add(text("runic_gods.status.rivalry.here", Math.round(pressure * 100), standing.victories(),
                     standing.reconciliations()));
             lines.add(muted("runic_gods.status.rivalry.how"));
+        }
+        // Religious Orders standing & Settlement Patronage
+        PlayerDivinityData pData = PlayerDivinityCapability.getOrCreate(player);
+        lines.add(header("runic_gods.status.orders.header"));
+        if (pData.getOrders().allStanding().isEmpty()) {
+            lines.add(muted("runic_gods.status.orders.none"));
+        } else {
+            pData.getOrders().allStanding().forEach((orderId, pts) -> {
+                var rank = pData.getOrders().rank(orderId);
+                lines.add(text("runic_gods.status.orders.line",
+                        com.otectus.runic_gods.order.OrderService.displayName(orderId),
+                        Component.translatable("runic_gods.order.rank." + rank.key()), pts));
+            });
+        }
+        if (player.getServer() != null) {
+            var settlement = com.otectus.runic_gods.order.SettlementFaithService.findAt(
+                    player.serverLevel(), player.blockPosition());
+            if (settlement.isPresent()) {
+                var entry = settlement.get();
+                lines.add(text("runic_gods.status.settlement.patron", entry.displayName(),
+                        MonumentGestures.godName(entry.patronGodId()), entry.recognizedShrines()));
+            }
         }
         return lines;
     }

@@ -72,7 +72,8 @@ public class DivineCrossbowItem extends CrossbowItem {
         Arrow bolt = new Arrow(level, player);
         bolt.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0f, 3.15f, 0.5f);
         // Arrow damage is base times speed (3.15 here): 3.5 deals about 11, as advertised.
-        bolt.setBaseDamage(3.5);
+        int attune = DivineAttunement.activeTier(player, "runic_gods:viren");
+        bolt.setBaseDamage(3.5 + (attune > 0 ? 0.35 * attune : 0.0));
         bolt.setCritArrow(true);
         // Tag for ensnare effect on hit
         bolt.addTag("ensnaring_bolt");
@@ -136,6 +137,11 @@ public class DivineCrossbowItem extends CrossbowItem {
 
         // Persisted ability timers leave normal loading and firing available.
         LegacyAbilityCooldown.migrate(stack, entity, this, ABILITY_COOLDOWN_TICKS);
+        if (entity instanceof Player player) {
+            if (player.tickCount % 40 == 0 || (player.getMainHandItem() == stack && player.tickCount % 20 == 0)) {
+                DivineAttunement.syncStackDisplay(player, stack);
+            }
+        }
     }
 
     // ─── Tooltip ───
@@ -150,6 +156,10 @@ public class DivineCrossbowItem extends CrossbowItem {
         // Shift-use while recovering reports the authoritative remainder in the action bar.
         tooltip.add(Component.translatable("runic_gods.weapon.cooldown", String.format("%.1f", ABILITY_COOLDOWN_TICKS / 20.0))
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("runic_gods.weapon.affinity",
+                com.otectus.runic_gods.data.DisplayNames.god(new net.minecraft.resources.ResourceLocation("runic_gods", "viren")))
+                .withStyle(ChatFormatting.GRAY));
+        DivineAttunement.appendTooltip(stack, tooltip);
         super.appendHoverText(stack, level, tooltip, flag);
     }
 

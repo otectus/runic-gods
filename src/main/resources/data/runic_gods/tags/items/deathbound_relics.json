@@ -2,13 +2,11 @@
   "replace": false,
   "values": [
     "minecraft:bone",
-    "minecraft:bone_meal",
     "minecraft:rotten_flesh",
     "minecraft:phantom_membrane",
     "minecraft:skeleton_skull",
     "minecraft:wither_skeleton_skull",
     "minecraft:zombie_head",
-    "minecraft:wither_rose",
     "minecraft:coal",
     "minecraft:arrow",
     "minecraft:iron_ingot",

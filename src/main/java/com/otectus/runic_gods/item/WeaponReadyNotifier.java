@@ -30,7 +30,7 @@ public final class WeaponReadyNotifier {
         }
         for (String id : DivineCooldowns.takeExpired(player)) {
             Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
-            if (item == null) {
+            if (item == null || !carriesItem(player, item)) {
                 continue;
             }
             Component ability = abilityName(new ItemStack(item));
@@ -42,6 +42,12 @@ public final class WeaponReadyNotifier {
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                     SoundSource.PLAYERS, 0.35f, 1.6f);
         }
+    }
+
+    private static boolean carriesItem(ServerPlayer player, Item item) {
+        return player.getMainHandItem().is(item)
+                || player.getOffhandItem().is(item)
+                || player.getInventory().hasAnyMatching(stack -> stack.is(item));
     }
 
     static Component abilityName(ItemStack stack) {

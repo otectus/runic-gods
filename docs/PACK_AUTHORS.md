@@ -8,19 +8,25 @@ Runic Gods is designed around datapacks and optional resource packs. Custom gods
 
 `pack_format` for Minecraft `1.20.1` is **`15`**.
 
-| Content | Path | Reload method | Schema |
-|---|---|---|---|
-| God definition | `data/<ns>/runic_gods/gods/<name>.json` | `/reload` | `3` |
-| Devotion definition | `data/<ns>/runic_gods/devotion/<name>.json` | `/reload` | `1` |
-| Offering validator | `data/<ns>/runic_gods/offering_validators/<name>.json` | `/reload` | `1`–`2` |
-| Monument presentation (optional) | `data/<ns>/runic_gods/monuments/<name>.json` | `/reload` | `1` |
-| Shared effect (optional) | `data/<ns>/runic_gods/effects/<name>.json` | `/reload` | `1` |
-| Recipes (bind rune, sigil, token) | `data/<ns>/recipes/*.json` | `/reload` | — |
-| Entity loot table | `data/<ns>/loot_tables/entities/<name>.json` | `/reload` | — |
-| Tags (items, blocks, entities) | `data/<ns>/tags/<kind>/*.json` | `/reload` | — |
-| VFX profile (resource pack) | `assets/<ns>/vfx/<name>.json` | `F3+T` | — |
-| Custom boss rig (resource pack) | `assets/<ns>/geo/<rig>.geo.json` + `animations/<rig>.animation.json` | `F3+T` | — |
-| Boss skin / glow (resource pack) | `assets/<ns>/textures/entity/*.png` | `F3+T` | — |
+| Content | Path (1.20.1 Forge) | Path (1.21.1 NeoForge) | Reload method | Schema |
+|---|---|---|---|---|
+| God definition | `data/<ns>/runic_gods/gods/<name>.json` | same | `/reload` | `3` |
+| Devotion definition | `data/<ns>/runic_gods/devotion/<name>.json` | same | `/reload` | `1` |
+| Offering validator | `data/<ns>/runic_gods/offering_validators/<name>.json` | same | `/reload` | `1`–`2` |
+| Sacred Site definition | `data/<ns>/runic_gods/sacred_sites/<name>.json` | same | `/reload` | `1` |
+| Divine Quest definition | `data/<ns>/runic_gods/quests/<name>.json` | same | `/reload` | `1` |
+| Divine Omen definition | `data/<ns>/runic_gods/omens/<name>.json` | same | `/reload` | `1` |
+| Religious Order definition | `data/<ns>/runic_gods/orders/<name>.json` | same | `/reload` | `1` |
+| Monument presentation (optional) | `data/<ns>/runic_gods/monuments/<name>.json` | same | `/reload` | `1` |
+| Shared effect (optional) | `data/<ns>/runic_gods/effects/<name>.json` | same | `/reload` | `1` |
+| Structure NBT templates | `data/<ns>/structures/<name>.nbt` | `data/<ns>/structure/<name>.nbt` | Worldgen / `/reload` | — |
+| Recipes (bind rune, sigil, token) | `data/<ns>/recipes/*.json` | `data/<ns>/recipe/*.json` | `/reload` | — |
+| Loot tables | `data/<ns>/loot_tables/**/*.json` | `data/<ns>/loot_table/**/*.json` | `/reload` | — |
+| Tags (items, blocks, entities) | `data/<ns>/tags/<plural>/*.json` | `data/<ns>/tags/<singular>/*.json` | `/reload` | — |
+| VFX profile (resource pack) | `assets/<ns>/vfx/<name>.json` | same | `F3+T` | — |
+| Custom boss rig (resource pack) | `assets/<ns>/geo/<rig>.geo.json` + `animations/<rig>.animation.json` | same | `F3+T` | — |
+| Boss skin / acolyte robe (resource pack) | `assets/<ns>/textures/entity/*.png` + `acolyte/*.png` | same | `F3+T` | — |
+| Divine Codex chapters & entries (resource pack) | `assets/<ns>/codex/chapters/*.json`, `entries/*.json` | same | `F3+T` | `1` |
 
 ### Atomic validation and diagnostics
 
@@ -316,8 +322,8 @@ Below is a complete, minimal copy-pasteable custom god (`mypack:solaris`) showin
 
 - **Durations:** Written as `"45s"`, `"20m"`, `"24h"`, `"7d"`, or `"600t"` (ticks).
 - **Blessing `death_penalty_reduction` fields:** Supports `xp_retention` (float fraction), `item_retention` (float fraction), and optional booleans `keep_hotbar` (preserves hotbar slots `0–8`) and `keep_armor` (preserves armor slots `0–3`), both excluding Curse of Vanishing and respecting `keepInventory`. Built-in `mortyss.json` leaves `keep_hotbar` and `keep_armor` `false`; packs can enable either in datapack overrides.
-- **Blessing `always_on`:** Tier blessings replace lower tiers (`initiate` → `devout` → `exalted` → `ascendant`) unless an effect sets `"always_on": true`.
-- **Supported `divine_domain` values:** `creation`, `time`, `war`, `order`, `death`, `arcana`, `chaos`, `life` (legacy names `holy`, `fire`, `ice`, `lightning`, `eldritch`, `nature`, `ender`, `evocation` resolve automatically).
+- **Blessing `always_on` & `stacking`:** Tier blessings replace lower tiers (`initiate` → `devout` → `exalted` → `ascendant`) unless an effect sets `"always_on": true`. An entry may also declare `"stacking": "additive"` (default `"replace"`) on `attribute_modifier` and `passive_regen`. `BlessingCompiler` strictly rejects unimplemented legacy fields (`speed_bonus`, `stacks_on_action`, `max_stacks`, `trade_efficiency` `experience_bonus`/`suppress_negative`/`efficiency`, `luck_manipulation` `critical_proc_chance`/`volatility`).
+- **Supported `divine_domain` values:** `creation`, `time`, `war`, `order`, `death`, `arcana`, `chaos`, `life` (legacy names `holy`, `fire`, `ice`, `lightning`, `eldritch`, `nature`, `ender`, `evocation`, and `blood` resolve automatically through `DomainColors.ALIASES`).
 - **Supported `combat_archetype` IDs:** `runic_gods:melee`, `runic_gods:ranged_bow`, `runic_gods:ranged_crossbow`, `runic_gods:caster`.
 - **Supported `boss.ability_profile` & `fallback_ability` IDs:**
   - Profiles: `runic_gods:creation`, `runic_gods:time`, `runic_gods:war`, `runic_gods:order`, `runic_gods:death`, `runic_gods:arcana`, `runic_gods:chaos`, `runic_gods:life`, `runic_gods:default`.
@@ -335,6 +341,7 @@ Below is a complete, minimal copy-pasteable custom god (`mypack:solaris`) showin
 | `#runic_gods:offering_protected` | Protected from quick single-click offerings (requires sneak preview) |
 | `#runic_gods:never_offer` | Cannot be offered (runes, monuments, idols, fragments, sigils, tokens, locators, guide books, money bags, tower/ender eyes) |
 | `#runic_gods:never_duplicate` | Excludes relics, coins, treasure bags, eyes, and rare trophies |
+| `#runic_gods:apostasy_items` | Items accepted when sneak-using your monument to begin apostasy (defaults to `runic_gods:runic_fragment`) |
 | `#runic_gods:artisan_equipment`, `#runic_gods:mass_produced`, `#runic_gods:smithed_upgrades` | Used by Aurex's offering rule |
 | `#runic_gods:jewelry`, `#runic_gods:leatherwork` | Groups jewelry and stitched leatherwork equipment across Immersive mods and vanilla |
 | `#runic_gods:trade_currency` | Currencies excluded from villager barter-loop rejection in `varied_trades` (alongside Emeralds / RunecraftCore coins) |
@@ -374,6 +381,91 @@ Set `"vfx_profile": "<ns>:<name>"` in a god JSON and supply `assets/<ns>/vfx/<na
 
 ### Boss rigs, skins, and Classic Density pack
 
-- **Shared rig fallback:** Omitting `boss.rig` uses the built-in `runic_gods:god_boss` GeckoLib rig automatically (no resource pack required). If you supply a custom rig (`<ns>:geo/<rig>.geo.json` and `<ns>:animations/<rig>.animation.json`), it must use GeckoLib format `1.12.0`, maintain the `animation.god_boss.*` clip set (`31` clips), and define all `19` shared bones: `body`, `head`, `hat`, `crown`, `horns`, `wings`, `cloak`, `jacket`, `left_arm`, `left_sleeve`, `left_item`, `right_arm`, `right_sleeve`, `right_item`, `left_leg`, `left_pants`, `right_leg`, `right_pants`, `tail`.
+- **Shared rig fallback:** Omitting `boss.rig` uses the built-in `runic_gods:god_boss` GeckoLib rig automatically (no resource pack required). If you supply a custom rig (`<ns>:geo/<rig>.geo.json` and `<ns>:animations/<rig>.animation.json`), it must use GeckoLib format `1.12.0`, maintain the `animation.god_boss.*` clip set (`31` clips), and define all `19` required contract bones under `root`: `body`, `head`, `hat`, `crown`, `horns`, `wings`, `cloak`, `jacket`, `left_arm`, `left_sleeve`, `left_item`, `right_arm`, `right_sleeve`, `right_item`, `left_leg`, `left_pants`, `right_leg`, `right_pants`, `tail` (the built-in `god_boss` rig also defines `root`, `wing_left`, and `wing_right`).
 - **Textures & accessories:** Skins use a `64×128` UV layout (`64×64` standard player net in the upper half; accessory nets for `crown`, `horns`, `wings`, `cloak`, `tail` in the lower half). Only accessories listed in `boss.accessories` render.
 - **Built-in resource pack:** **Runic Gods: Classic Density** (included under Resource Packs) draws the `6` world blocks and `10` monument fronts at `16×16` vanilla pixel density instead of the default `64×64`.
+
+---
+
+## Living Pantheon datapack schemas (0.4.0)
+
+All four Living Pantheon registries load atomically on world start and `/reload`, and malformed JSON entries fail closed with diagnostics without breaking valid entries. Note Minecraft `1.21.1` uses **singular** vanilla datapack folders (`structure/`, `recipe/`, `loot_table/`, `tags/item/`, `tags/block/`), while `1.20.1` uses plural folders.
+
+### 1. Sacred Site (`data/<ns>/runic_gods/sacred_sites/<id>.json`)
+
+```json
+{
+  "god_id": "runic_gods:aurex",
+  "kind": "temple",
+  "structure_id": "runic_gods:temple_aurex",
+  "radius": 18,
+  "pilgrimage_favor": 6.0,
+  "order_standing": 12,
+  "lore_key": "runic_gods.stele.aurex.temple",
+  "allow_avatar_summon": true
+}
+```
+
+- `kind`: `"shrine"`, `"temple"`, `"sanctuary"`, or `"custom"`.
+- Worldgen rarity and spacing live in standard Minecraft structure sets (`data/<ns>/worldgen/structure_set/*.json`), structures (`worldgen/structure/*.json`), template pools (`worldgen/template_pool/*.json`), and biome tags (`tags/worldgen/biome/*.json`).
+
+### 2. Divine Quest (`data/<ns>/runic_gods/quests/<id>.json`)
+
+```json
+{
+  "god_id": "runic_gods:aurex",
+  "title_key": "runic_gods.quest.pilgrimage_aurex.title",
+  "description_key": "runic_gods.quest.pilgrimage_aurex.desc",
+  "min_tier": 0,
+  "repeatable": true,
+  "cooldown_ticks": 48000,
+  "stages": [
+    { "type": "visit_site", "target": "runic_gods:aurex", "count": 1, "description_key": "runic_gods.quest.pilgrimage_aurex.stage.1" },
+    { "type": "read_stele", "target": "runic_gods:aurex", "count": 1, "description_key": "runic_gods.quest.pilgrimage_aurex.stage.2" },
+    { "type": "perform_ritual", "target": "runic_gods:aurex", "count": 1, "description_key": "runic_gods.quest.pilgrimage_aurex.stage.3" }
+  ],
+  "rewards": {
+    "favor": 8.0,
+    "order_standing": 20,
+    "items": [
+      { "item": "runic_gods:ceremonial_incense", "count": 2 },
+      { "item": "runic_gods:sanctuary_scroll", "count": 1, "god_id": "runic_gods:aurex" }
+    ]
+  }
+}
+```
+
+- Supported stage `type` values: `visit_site`, `read_stele`, `offer`, `perform_ritual`, `defeat_mobs`, `defeat_avatar`, `atone`.
+
+### 3. Divine Omen (`data/<ns>/runic_gods/omens/<id>.json`)
+
+```json
+{
+  "god_id": "runic_gods:aurex",
+  "scope": "personal",
+  "category": "manifestation",
+  "min_tier": 1,
+  "duration_ticks": 2400,
+  "cooldown_ticks": 48000,
+  "peaceful_safe": true,
+  "effect_id": "minecraft:haste",
+  "effect_amplifier": 0,
+  "favor_bonus": 1.0,
+  "title_key": "runic_gods.omen.omen_aurex.title",
+  "message_key": "runic_gods.omen.omen_aurex.msg"
+}
+```
+
+- `scope`: `"personal"` or `"world"`; `category`: `"manifestation"`, `"rivalry"`, `"blessing"`, `"atonement"`.
+
+### 4. Religious Order (`data/<ns>/runic_gods/orders/<id>.json`)
+
+```json
+{
+  "god_id": "runic_gods:aurex",
+  "name_key": "runic_gods.order.order_aurex.name",
+  "motto_key": "runic_gods.order.order_aurex.motto",
+  "rival_orders": ["runic_gods:order_umbriel", "runic_gods:order_mortyss"],
+  "representative_title": "order_aurex"
+}
+```

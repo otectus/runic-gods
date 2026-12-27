@@ -170,6 +170,11 @@ public class TimeProfile implements BossAbilityProfile {
             if (remaining > tell) continue;
 
             if (remaining > 0) {
+                if (remaining == tell) {
+                    com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                            com.otectus.runic_gods.vfx.VfxEvent.TELEGRAPH, com.otectus.runic_gods.vfx.VfxShape.RING,
+                            "time/echo", echo.pos(), echo.pos(), radius, tell, false);
+                }
                 // The ring is the whole counterplay: it says where, and when
                 if (remaining % TELL_RING_INTERVAL == 0) {
                     ProfileSupport.ring(ctx, echo.pos(), radius,
@@ -190,7 +195,7 @@ public class TimeProfile implements BossAbilityProfile {
                                  double radius, float damage) {
         AABB area = new AABB(center, center).inflate(radius);
         for (Player player : level.getEntitiesOfClass(Player.class, area,
-                p -> p.isAlive() && !p.isSpectator()
+                p -> p.isAlive() && !p.isSpectator() && !p.isCreative()
                         && p.position().distanceToSqr(center) <= radius * radius)) {
             player.hurt(ctx.boss().damageSources().magic(), damage);
         }

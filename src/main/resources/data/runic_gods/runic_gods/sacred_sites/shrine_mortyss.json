@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:mortyss",
+  "kind": "shrine",
+  "structure_id": "runic_gods:shrine_mortyss",
+  "radius": 10,
+  "pilgrimage_favor": 3.0,
+  "order_standing": 6,
+  "lore_key": "runic_gods.stele.mortyss.shrine",
+  "allow_avatar_summon": false
+}

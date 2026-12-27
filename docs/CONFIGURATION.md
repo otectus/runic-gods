@@ -26,7 +26,7 @@ To apply the same server configuration to every new world automatically, place y
 | Curse severity & trial finale | Softened (nonlethal) + god's own finale | Full god curse + `legacy` pursuer finale | `progression.custom.classicDepartures` |
 | Ritual cooldowns | Session-scale (`adventurer_cooldown`) | Daily/weekly (`cooldown`) | `progression.custom.classicRitualCooldowns` |
 
-Client VFX controls further restrict the common presentation switches. Minecraft's particle setting and distance/emission budgets also apply. Essential danger outlines remain visible at every tier and with cosmetic Lodestone emission disabled (Lodestone itself remains a required dependency). Screen shake and flashes default off. See [Pack Authors](PACK_AUTHORS.md#vfx-profiles) for VFX profile authoring and fallback rules, and [Commands](COMMANDS.md) for `/runic_gods admin config effective`.
+Client VFX controls further restrict the common presentation switches. Minecraft's particle setting and distance/emission budgets also apply. Essential danger outlines remain visible at every tier and with cosmetic Lodestone emission disabled (Lodestone itself remains a required dependency on Forge 1.20.1; NeoForge 1.21.1 uses native vanilla VFX emitters and does not require Lodestone). Screen shake and flashes default off. See [Pack Authors](PACK_AUTHORS.md#vfx-profiles) for VFX profile authoring and fallback rules, and [Commands](COMMANDS.md) for `/runic_gods admin config effective`.
 
 Boss difficulty explicitly scales base health and damage; the default remains `1.0`. `data.strictDataValidation = true` retains the entire previous snapshot on any definition error. Anonymous encounter telemetry (`debug.telemetryCsvEnabled`) is opt-in and written off the server thread to `runic_gods/telemetry/encounters.csv`.
 
@@ -70,6 +70,9 @@ Boss difficulty explicitly scales base health and damage; the default remains `1
 | `debug.telemetryCsvEnabled` | `false` | true, false | Append one CSV row per boss encounter to runic_gods/telemetry/encounters.csv. Rows are anonymous - no player names or UUIDs are recorded. |
 | `debug.debugModCompat` | `false` | true, false | Log mod compatibility detection results at INFO instead of DEBUG. |
 | `data.strictDataValidation` | `true` | true, false | When true, god definitions that fail load-time validation are rejected rather than loaded in a degraded state. |
+| `integrations.mcaIntegrationEnabled` | `true` | true, false | Optional MCA ecosystem add-on integrations (Conversations, Quests, Reputation, Kingdoms, Crime, Activities). |
+| `integrations.townsteadIntegrationEnabled` | `true` | true, false | Optional Townstead village patronage and chronicle integration. |
+| `integrations.ecosystemIntegrationEnabled` | `true` | true, false | Optional Runic Suite, RPGLore, MagicNPCs, Ars 'n Spells, and Immersive integrations. |
 
 ## Client
 
@@ -144,6 +147,14 @@ Boss difficulty explicitly scales base health and damage; the default remains `1
 | `progression.custom.classicDepartures` | `false` | true, false | CUSTOM only. Classic departures: full curse effects (including lethal ones) and the god's own trial finale. |
 | `rituals.enabled` | `true` | true, false | Master switch for monument rituals (sneak-use with a deity sigil). |
 | `rituals.cooldownMultiplier` | `1.0` | 0.0 to 10.0 | Multiplies every ritual cooldown after the profile picked its adventurer or classic value. |
+| `rituals.ceremonyDurationTicks` | `60` | 0 to 200 | Duration in ticks of staged in-world ceremonies at Sacred Altars (60 = 3s, 0 = instant). |
+| `livingPantheon.sacredSitesEnabled` | `true` | true, false | Enable interactive Sacred Sites, pilgrimages, and Temple Sanctuary summoning. |
+| `livingPantheon.acolyteSpawnsEnabled` | `true` | true, false | Allow Temple Sanctuaries to spawn a peaceful caretaker acolyte (at most one per temple). |
+| `livingPantheon.divineQuestsEnabled` | `true` | true, false | Enable data-driven Divine Quests and pilgrimage chains. |
+| `livingPantheon.omensEnabled` | `true` | true, false | Enable atmospheric Divine Omens and world manifestations. |
+| `livingPantheon.omenMinIntervalMinutes` | `25` | 1 to 240 | Minimum play minutes between personal divine omens for one player. |
+| `livingPantheon.worldOmenMinIntervalMinutes` | `60` | 5 to 480 | Minimum server minutes between server-wide divine manifestations. |
+| `livingPantheon.settlementPatronageEnabled` | `true` | true, false | Allow villages and settlements near Sacred Sites to register optional religious patronage. |
 | `devotion.enabled` | `true` | true, false | Master switch for devotion objectives and contracts (each god's three tenet objectives). |
 | `devotion.vowsEnabled` | `true` | true, false | Whether players may swear their patron's optional vow. |
 | `devotion.timingLeniency` | `1.0` | 1.0 to 3.0 | Accessibility: multiplies every contract's time limit and widens the Chronyx rhythm window. 1.0 is the authored timing; 2.0 doubles the time allowed. |

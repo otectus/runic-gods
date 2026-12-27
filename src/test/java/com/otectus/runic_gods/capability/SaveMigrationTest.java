@@ -96,4 +96,88 @@ class SaveMigrationTest {
         assertEquals(BlessingState.UNBOUND, data.getBlessingState());
         assertEquals(DivineTier.NONE, data.getCurrentTier());
     }
+
+    /** Full 0.3.5 Schema-3 player divinity payload covering favor, mastery, vows, scars, cooldowns, and offerings. */
+    private static CompoundTag schema3Release035Tag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putInt("SchemaVersion", 3);
+        tag.putString("ChosenGodId", "runic_gods:aurex");
+        tag.putFloat("Favor", 640.25f);
+        tag.putLong("LastPrayerEpochMs", 1_760_000_000_000L);
+        tag.putLong("LastOfferingEpochMs", 1_760_000_050_000L);
+        tag.putLong("LastFavorUpdateMs", 1_760_000_100_000L);
+        tag.putLong("LastSettledEpochMs", 1_760_000_100_000L);
+        tag.putString("BlessingState", "ACTIVE");
+        tag.putString("CurrentTier", "EXALTED");
+        tag.putLong("ApostasyCooldownEndMs", 0L);
+        tag.putLong("LatentCurseEndMs", 0L);
+
+        CompoundTag scars = new CompoundTag();
+        net.minecraft.nbt.ListTag scarList = new net.minecraft.nbt.ListTag();
+        CompoundTag scarRec = new CompoundTag();
+        scarRec.putString("SourceGod", "runic_gods:mortyss");
+        scarRec.putLong("Timestamp", 1_750_000_000_000L);
+        scarRec.putFloat("HealthReduction", 0.15f);
+        scarRec.putFloat("Severity", 1.0f);
+        scarRec.putBoolean("Active", true);
+        scarList.add(scarRec);
+        scars.put("Scars", scarList);
+        scars.putLong("LastApostasy", 1_750_000_000_000L);
+        tag.put("ScarData", scars);
+
+        CompoundTag cooldowns = new CompoundTag();
+        cooldowns.putLong("runic_gods:aurex|devout_forge", 95_000L);
+        tag.put("MonumentCooldowns", cooldowns);
+
+        CompoundTag devotion = new CompoundTag();
+        CompoundTag masteryRoot = new CompoundTag();
+        CompoundTag aurexMastery = new CompoundTag();
+        aurexMastery.putBoolean("Feat", true);
+        aurexMastery.putLong("FeatAt", 1_759_999_000_000L);
+        aurexMastery.putInt("VowsKept", 2);
+        masteryRoot.put("runic_gods:aurex", aurexMastery);
+        devotion.put("Mastery", masteryRoot);
+        tag.put("Devotion", devotion);
+
+        CompoundTag home = new CompoundTag();
+        home.putUUID("Id", java.util.UUID.fromString("aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb"));
+        home.putString("Dim", "minecraft:overworld");
+        home.putInt("X", 128);
+        home.putInt("Y", 72);
+        home.putInt("Z", -64);
+        tag.put("HomeMonument", home);
+        return tag;
+    }
+
+    @Test
+    void schema3Release035MigratesLosslesslyTo040AndInitializesLivingPantheonFields() {
+        PlayerDivinityData data = new PlayerDivinityData();
+        data.load(schema3Release035Tag());
+
+        assertEquals(3, data.getLoadedSchema());
+        assertEquals("runic_gods:aurex", data.getChosenGodId());
+        assertEquals(640.25f, data.getFavor(), 0.001f);
+        assertEquals(BlessingState.ACTIVE, data.getBlessingState());
+        assertEquals(DivineTier.EXALTED, data.getCurrentTier());
+        assertEquals(1, data.getScarData().getScarCount());
+        assertEquals(0.15f, data.getScarData().getTotalHealthReduction(), 0.001f);
+        assertEquals(95_000L, data.getMonumentCooldownEndTick("runic_gods:aurex|devout_forge"));
+        assertNotNull(data.getDevotion().peekMastery("runic_gods:aurex"));
+        assertTrue(data.getDevotion().peekMastery("runic_gods:aurex").feat());
+        assertEquals(2, data.getDevotion().peekMastery("runic_gods:aurex").vowsKept());
+        assertNotNull(data.getHomeMonument());
+        assertEquals(128, data.getHomeMonument().pos().getX());
+
+        // Living Pantheon 0.4.0 sub-records initialize cleanly without null/crash
+        assertEquals(0, data.getPilgrimages().discoveredCount());
+        assertFalse(data.getQuests().hasActiveQuest());
+        assertNull(data.getOmens().activeOmenId());
+        assertEquals(0, data.getAttunements().tier("runic_gods:aurex"));
+
+        // Save produces clean round-trip preserving both legacy and 0.4.0 structures
+        CompoundTag saved = data.save();
+        PlayerDivinityData reloaded = new PlayerDivinityData();
+        reloaded.load(saved);
+        assertEquals(saved, reloaded.save());
+    }
 }

@@ -44,23 +44,39 @@ public class DivineWeaponEventHandler {
     }
 
     /**
-     * The Lifewood Bow's support mode: a Stormstrike arrow that reaches an ally
-     * does no harm and heals instead. Hostile hits keep their damage and root.
+     * The Lifewood Bow's & Lifewood Crossbow's support modes: Stormstrike arrows and
+     * Ensnaring bolts that reach an ally do no harm and heal/cleanse instead.
      */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void onStormstrikeAlly(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()
                 || !(event.getSource().getDirectEntity() instanceof AbstractArrow arrow)
-                || !arrow.getTags().contains("stormstrike_arrow")
                 || !(arrow.getOwner() instanceof net.minecraft.server.level.ServerPlayer owner)
                 || !com.otectus.runic_gods.item.ability.AbilitySupport.isAlly(owner, event.getEntity())) return;
+        boolean storm = arrow.getTags().contains("stormstrike_arrow");
+        boolean ensnare = arrow.getTags().contains("ensnaring_bolt");
+        if (!storm && !ensnare) return;
         event.setCanceled(true);
         LivingEntity ally = event.getEntity();
+        int attune = DivineAttunement.activeTier(owner, "runic_gods:viren");
+        float healAmt = 4.0f + (attune >= 2 ? 2.0f : 0.0f);
         com.otectus.runic_gods.devotion.DevotionEvents.markHeal(ally.getUUID(), owner.getUUID(),
                 owner.serverLevel().getServer().overworld().getGameTime() + 2L);
-        ally.heal(4.0f);
-        ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 60, 0), owner);
-        arrow.removeTag("stormstrike_arrow");
+        ally.heal(healAmt);
+        if (storm) {
+            ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.REGENERATION, 60, 0), owner);
+            arrow.removeTag("stormstrike_arrow");
+        } else {
+            // Verdant Mend: cleanse Poison/Wither and grant Absorption + Regeneration.
+            ally.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
+            ally.removeEffect(net.minecraft.world.effect.MobEffects.WITHER);
+            ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.ABSORPTION, 200, 0), owner);
+            ally.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.REGENERATION, 100, 0), owner);
+            arrow.removeTag("ensnaring_bolt");
+        }
         arrow.discard();
     }
 
@@ -95,7 +111,8 @@ public class DivineWeaponEventHandler {
         Player player = event.getAttackingPlayer();
         if (player != null && player.getMainHandItem().getItem() instanceof DivineWeaponItem weapon
                 && weapon.getGodId().equals("nyxara")) {
-            event.setDroppedExperience(event.getDroppedExperience() + Math.round(event.getDroppedExperience() * 0.15f));
+            float bonus = DivineAttunement.activeTier(player, "nyxara") >= 1 ? 0.20f : 0.15f;
+            event.setDroppedExperience(event.getDroppedExperience() + Math.round(event.getDroppedExperience() * bonus));
         }
     }
 
@@ -103,9 +120,43 @@ public class DivineWeaponEventHandler {
     public static void onWeaponHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide() || !(event.getSource().getEntity() instanceof Player player)
                 || event.getSource().getDirectEntity() != player || !event.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK)) return;
-        if (player.getMainHandItem().getItem() instanceof DivineWeaponItem weapon
-                && weapon.getGodId().equals("aurex") && event.getEntity().isInvertedHealAndHarm()) {
-            event.setAmount(event.getAmount() + 3);
+        if (!(player.getMainHandItem().getItem() instanceof DivineWeaponItem weapon)) return;
+
+        int attune = DivineAttunement.activeTier(player, weapon.getGodId());
+        boolean chargedSwing = event.getAmount() >= 4.0f;
+        if (attune > 0 && chargedSwing) {
+            event.setAmount(event.getAmount() + DivineAttunement.bonusDamage(attune));
+        }
+
+        if (weapon.getGodId().equals("aurex") && chargedSwing) {
+            // Masterwork Tempering: +20% bonus (capped at +5.0) vs constructs, golems, and armored foes;
+            // fortified stance (Resistance I) when Exalted+ on a 3s internal cooldown.
+            LivingEntity target = event.getEntity();
+            boolean armoredOrConstruct = target.getArmorValue() > 0
+                    || target instanceof net.minecraft.world.entity.animal.AbstractGolem;
+            if (armoredOrConstruct) {
+                event.setAmount(event.getAmount() + Math.min(5.0f, event.getAmount() * 0.20f));
+            }
+            if (attune >= 2) {
+                long now = DivineCooldowns.now(player);
+                if (now - player.getPersistentData().getLong("runic_gods_aurex_fortify") >= 60L) {
+                    player.getPersistentData().putLong("runic_gods_aurex_fortify", now);
+                    player.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                            net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 40, 0, true, false), player);
+                }
+            }
+        } else if (weapon.getGodId().equals("nyxara") && chargedSwing) {
+            // Veil Echo: periodic arcane pulse bonus damage on melee strike (1.5s internal cooldown).
+            long now = DivineCooldowns.now(player);
+            if (now - player.getPersistentData().getLong("runic_gods_veil_echo") >= 30L) {
+                player.getPersistentData().putLong("runic_gods_veil_echo", now);
+                event.setAmount(event.getAmount() + 3.0f + (attune >= 2 ? 2.0f : 0.0f));
+                if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+                    com.otectus.runic_gods.item.ability.AbilitySupport.visual(sp.serverLevel(), sp,
+                            player.getMainHandItem(), com.otectus.runic_gods.vfx.VfxShape.LINE,
+                            sp.getEyePosition(), event.getEntity().getEyePosition(), 0.2);
+                }
+            }
         }
     }
 

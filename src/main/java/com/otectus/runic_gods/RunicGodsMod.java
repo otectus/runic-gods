@@ -78,6 +78,11 @@ public class RunicGodsMod {
             com.otectus.runic_gods.compat.FtbTeamsCompat.init();
             com.otectus.runic_gods.compat.ImmersiveCompat.init();
             com.otectus.runic_gods.compat.ModEntityRelations.init();
+            com.otectus.runic_gods.compat.mca.McaEcosystemCompat.init();
+            com.otectus.runic_gods.compat.mca.TownsteadCompat.init();
+            com.otectus.runic_gods.compat.ecosystem.RunicSuiteCompat.init();
+            com.otectus.runic_gods.compat.ecosystem.RpgLoreCompat.init();
+            com.otectus.runic_gods.compat.ecosystem.MagicEcosystemCompat.init();
             com.otectus.runic_gods.compat.ModCompatHandler.init();
             com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.reportStatus();
             net.minecraftforge.common.crafting.CraftingHelper.register(
@@ -88,6 +93,7 @@ public class RunicGodsMod {
 
     private void onEntityAttributeCreation(EntityAttributeCreationEvent event) {
         event.put(ModEntities.GOD_BOSS.get(), GodBossEntity.createAttributes().build());
+        event.put(ModEntities.DIVINE_ACOLYTE.get(), com.otectus.runic_gods.entity.DivineAcolyteEntity.createAttributes().build());
     }
 
     private void onAddReloadListeners(AddReloadListenerEvent event) {

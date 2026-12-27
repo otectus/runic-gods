@@ -34,7 +34,7 @@ import java.util.UUID;
 public final class RewardLedger {
 
     public enum Kind {
-        SIGIL, WEAPON, TOKEN_REFUND;
+        SIGIL, WEAPON, TOKEN_REFUND, QUEST_REWARD;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);

@@ -224,6 +224,14 @@ public class EventExecutor {
     public static void cleanup(MinecraftServer server, DivineEvent event) {
         activeEffects.remove(event.eventId());
         for (UUID playerId : event.affectedPlayers()) {
+            boolean stillAffected = false;
+            for (EventEffects remaining : activeEffects.values()) {
+                if (remaining.event().affectedPlayers().contains(playerId)) {
+                    stillAffected = true;
+                    break;
+                }
+            }
+            if (stillAffected) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player != null) {
                 OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_RIVALRY);
@@ -235,6 +243,10 @@ public class EventExecutor {
     /** Drops every rivalry lease a player holds, e.g. when the mode is switched away from LEGACY. */
     public static void cleanupForPlayer(ServerPlayer player) {
         OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_RIVALRY);
+    }
+
+    public static void clearAll() {
+        activeEffects.clear();
     }
 
     public static int getActiveEffectsCount() {

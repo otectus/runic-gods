@@ -9,7 +9,12 @@ import static com.otectus.runic_gods.item.ability.AbilitySupport.*;
 public class DashAbility implements DivineAbility {
  public boolean execute(ServerLevel level,ServerPlayer player,ItemStack weapon,JsonObject p) {
   var start=player.position();
-  var end=safeDestination(level,player,player.getLookAngle(),number(p,"distance",8,0,64));
+  var look=player.getLookAngle();
+  // Looking slightly downward at a nearby mob should dash forward along the ground, not into the player's own feet.
+  if(look.y<-0.15&&look.horizontalDistanceSqr()>0.01) {
+   look=new net.minecraft.world.phys.Vec3(look.x,Math.max(-0.15,look.y),look.z).normalize();
+  }
+  var end=safeDestination(level,player,look,number(p,"distance",8,0,64));
   if(start.distanceToSqr(end)<0.25)return false;
   // Ask before striking anything: a refused dash must not have hit anyone.
   var permitted=permitTeleport(player,end);

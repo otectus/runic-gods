@@ -132,8 +132,31 @@ public class DivineWeaponItem extends SwordItem {
             // Aurex bonus damage and Mortyss actual-damage lifesteal are handled
             // in damage events, avoiding hurt immunity swallowing a second hit.
             case "khelr" -> {
-                // Set target on fire for 3 seconds
-                target.setSecondsOnFire(3);
+                int attune = attacker instanceof Player p ? DivineAttunement.activeTier(p, godId) : 0;
+                target.setSecondsOnFire(3 + (attune >= 2 ? 1 : 0));
+                if (attune >= 2 && attacker instanceof Player p) {
+                    p.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 60, 0, true, false), p);
+                }
+            }
+            case "chronyx" -> {
+                // Temporal Stagger: every 3rd hit (or falling crit) staggers mobs and players alike (3s cooldown).
+                int hits = stack.getOrCreateTag().getInt("ChronoHits") + 1;
+                boolean crit = attacker.fallDistance > 0.0f && !attacker.onGround() && !attacker.isInWater();
+                long now = attacker instanceof Player p ? DivineCooldowns.now(p) : attacker.level().getGameTime();
+                long lastStagger = attacker.getPersistentData().getLong("runic_gods_chrono_stagger");
+                if ((hits >= 3 || crit) && now - lastStagger >= 60L) {
+                    stack.getOrCreateTag().putInt("ChronoHits", 0);
+                    attacker.getPersistentData().putLong("runic_gods_chrono_stagger", now);
+                    int attune = attacker instanceof Player p ? DivineAttunement.activeTier(p, godId) : 0;
+                    int dur = 50 + (attune >= 2 ? 20 : 0);
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dur, 1), attacker);
+                    target.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, dur, 1), attacker);
+                    target.level().playSound(null, target.blockPosition(),
+                            net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME,
+                            net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 1.6f);
+                } else {
+                    stack.getOrCreateTag().putInt("ChronoHits", Math.min(hits, 3));
+                }
             }
             case "umbriel" -> {
                 // Slowness I for 2 seconds
@@ -158,10 +181,21 @@ public class DivineWeaponItem extends SwordItem {
             tag.remove("SanguinePact");
             tag.remove("SanguinePactTicks");
         }
+        if (player.tickCount % 40 == 0) {
+            DivineAttunement.syncStackDisplay(player, stack);
+        }
         if (player.getMainHandItem() != stack) return;
+        if (player.tickCount % 20 == 0) {
+            DivineAttunement.syncStackDisplay(player, stack);
+            if (godId.equals("umbriel")) {
+                com.otectus.runic_gods.item.ability.impl.EntropyRotationAbility.syncToWeapon(player, stack);
+            }
+        }
         if (godId.equals("meridian") && (player.tickCount + player.getId()) % 20 == 0) {
-            level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
-                    player.getBoundingBox().inflate(8), e -> e.isAlive() && player.hasLineOfSight(e))
+            int scan = 8 + (DivineAttunement.activeTier(player, godId) >= 2 ? 4 : 0);
+            level.getEntitiesOfClass(LivingEntity.class,
+                    player.getBoundingBox().inflate(scan), e -> e instanceof net.minecraft.world.entity.monster.Enemy
+                            && e.isAlive() && player.hasLineOfSight(e))
                     .forEach(mob -> mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, false, false), player));
         }
     }
@@ -173,11 +207,32 @@ public class DivineWeaponItem extends SwordItem {
      */
     public static void onKillWithDivineWeapon(Player player, LivingEntity killed) {
         ItemStack mainhand = player.getMainHandItem();
-        // Only a worthy kill feeds the scythe: a hostile creature from no spawner, never a pet, summon or bystander.
-        if (mainhand.getItem() instanceof DivineWeaponItem divine && divine.godId.equals("mortyss")
-                && com.otectus.runic_gods.offering.EvidenceTracker.qualifies(killed)
-                && !com.otectus.runic_gods.util.PersistentData.hasUUID(killed, com.otectus.runic_gods.item.ability.WeaponSummons.OWNER)) {
+        if (!(mainhand.getItem() instanceof DivineWeaponItem divine)) return;
+        // Only a worthy kill feeds divine weapon kill passives: never pets, summons, or bystanders.
+        if (!com.otectus.runic_gods.offering.EvidenceTracker.qualifies(killed)
+                || com.otectus.runic_gods.util.PersistentData.hasUUID(killed, com.otectus.runic_gods.item.ability.WeaponSummons.OWNER)) {
+            return;
+        }
+        if (divine.godId.equals("mortyss")) {
             player.heal(2.0f); // 1 heart
+        } else if (divine.godId.equals("aurex")) {
+            // Masterwork Tempering: worthy kills mend the most damaged worn armor piece (3s cooldown).
+            long now = DivineCooldowns.now(player);
+            long lastMend = player.getPersistentData().getLong("runic_gods_aurex_mend");
+            if (now - lastMend >= 60L) {
+                ItemStack best = ItemStack.EMPTY;
+                for (ItemStack armor : player.getArmorSlots()) {
+                    if (!armor.isEmpty() && armor.isDamaged()
+                            && (best.isEmpty() || armor.getDamageValue() > best.getDamageValue())) {
+                        best = armor;
+                    }
+                }
+                if (!best.isEmpty()) {
+                    int mend = 1 + (DivineAttunement.activeTier(player, "aurex") >= 2 ? 1 : 0);
+                    best.setDamageValue(Math.max(0, best.getDamageValue() - mend));
+                    player.getPersistentData().putLong("runic_gods_aurex_mend", now);
+                }
+            }
         }
     }
 
@@ -199,6 +254,16 @@ public class DivineWeaponItem extends SwordItem {
         tooltip.add(Component.translatable("runic_gods.weapon.affinity", com.otectus.runic_gods.data.DisplayNames.god(
                 ResourceLocation.tryParse(godId.contains(":") ? godId : "runic_gods:" + godId)))
                 .withStyle(ChatFormatting.GRAY));
+        DivineAttunement.appendTooltip(stack, tooltip);
+        if (god.equals("umbriel")) {
+            String nextKey = stack.hasTag() && stack.getTag().contains("EntropyNext")
+                    ? stack.getTag().getString("EntropyNext") : "";
+            if (!nextKey.isEmpty()) {
+                tooltip.add(Component.translatable("runic_gods.weapon.entropy.next",
+                        Component.translatable("runic_gods.weapon.entropy." + nextKey))
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+        }
         tooltip.add(Component.empty());
         tooltip.add(Component.translatable("runic_gods.weapon.passive",
                 Component.translatableWithFallback("runic_gods.weapon." + god + ".passive", passiveDesc))

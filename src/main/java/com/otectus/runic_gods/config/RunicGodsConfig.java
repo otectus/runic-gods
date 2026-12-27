@@ -93,6 +93,11 @@ public final class RunicGodsConfig {
         // --- Data ---
         public final ForgeConfigSpec.BooleanValue strictDataValidation;
 
+        // --- Ecosystem Integrations ---
+        public final ForgeConfigSpec.BooleanValue mcaIntegrationEnabled;
+        public final ForgeConfigSpec.BooleanValue townsteadIntegrationEnabled;
+        public final ForgeConfigSpec.BooleanValue ecosystemIntegrationEnabled;
+
         private Common(ForgeConfigSpec.Builder builder) {
             builder.push("divinity");
             allowApostasy = builder.define("allowApostasy", true);
@@ -214,6 +219,15 @@ public final class RunicGodsConfig {
             builder.comment("When true, god definitions that fail load-time validation are rejected "
                     + "rather than loaded in a degraded state.");
             strictDataValidation = builder.define("strictDataValidation", true);
+            builder.pop();
+
+            builder.push("integrations");
+            builder.comment("Optional MCA ecosystem add-on integrations (Conversations, Quests, Reputation, Kingdoms, Crime, Activities).");
+            mcaIntegrationEnabled = builder.define("mcaIntegrationEnabled", true);
+            builder.comment("Optional Townstead village patronage and chronicle integration.");
+            townsteadIntegrationEnabled = builder.define("townsteadIntegrationEnabled", true);
+            builder.comment("Optional Runic Suite, RPGLore, MagicNPCs, Ars 'n Spells, and Immersive integrations.");
+            ecosystemIntegrationEnabled = builder.define("ecosystemIntegrationEnabled", true);
             builder.pop();
         }
     }
@@ -393,6 +407,16 @@ public final class RunicGodsConfig {
         // --- Rituals ---
         public final ForgeConfigSpec.BooleanValue ritualsEnabled;
         public final ForgeConfigSpec.DoubleValue ritualCooldownMultiplier;
+        public final ForgeConfigSpec.IntValue ceremonyDurationTicks;
+
+        // --- Living Pantheon (Sacred Sites, Quests, Omens, Orders) ---
+        public final ForgeConfigSpec.BooleanValue sacredSitesEnabled;
+        public final ForgeConfigSpec.BooleanValue acolyteSpawnsEnabled;
+        public final ForgeConfigSpec.BooleanValue divineQuestsEnabled;
+        public final ForgeConfigSpec.BooleanValue omensEnabled;
+        public final ForgeConfigSpec.IntValue omenMinIntervalMinutes;
+        public final ForgeConfigSpec.IntValue worldOmenMinIntervalMinutes;
+        public final ForgeConfigSpec.BooleanValue settlementPatronageEnabled;
 
         // --- Progression ---
         public final ForgeConfigSpec.EnumValue<ProgressionProfile> progressionProfile;
@@ -502,6 +526,25 @@ public final class RunicGodsConfig {
             ritualsEnabled = builder.define("enabled", true);
             builder.comment("Multiplies every ritual cooldown after the profile picked its adventurer or classic value.");
             ritualCooldownMultiplier = builder.defineInRange("cooldownMultiplier", 1.0, 0.0, 10.0);
+            builder.comment("Duration in ticks of staged in-world ceremonies at Sacred Altars (60 = 3s, 0 = instant).");
+            ceremonyDurationTicks = builder.defineInRange("ceremonyDurationTicks", 60, 0, 200);
+            builder.pop();
+
+            builder.push("livingPantheon");
+            builder.comment("Enable interactive Sacred Sites, pilgrimages, and Temple Sanctuary summoning.");
+            sacredSitesEnabled = builder.define("sacredSitesEnabled", true);
+            builder.comment("Allow Temple Sanctuaries to spawn a peaceful caretaker acolyte (at most one per temple).");
+            acolyteSpawnsEnabled = builder.define("acolyteSpawnsEnabled", true);
+            builder.comment("Enable data-driven Divine Quests and pilgrimage chains.");
+            divineQuestsEnabled = builder.define("divineQuestsEnabled", true);
+            builder.comment("Enable atmospheric Divine Omens and world manifestations.");
+            omensEnabled = builder.define("omensEnabled", true);
+            builder.comment("Minimum play minutes between personal divine omens for one player.");
+            omenMinIntervalMinutes = builder.defineInRange("omenMinIntervalMinutes", 25, 1, 240);
+            builder.comment("Minimum server minutes between server-wide divine manifestations.");
+            worldOmenMinIntervalMinutes = builder.defineInRange("worldOmenMinIntervalMinutes", 60, 5, 480);
+            builder.comment("Allow villages and settlements near Sacred Sites to register optional religious patronage.");
+            settlementPatronageEnabled = builder.define("settlementPatronageEnabled", true);
             builder.pop();
 
             builder.push("devotion");

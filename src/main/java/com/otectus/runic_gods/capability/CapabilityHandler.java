@@ -71,8 +71,10 @@ public class CapabilityHandler {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
-            syncToClient(serverPlayer);
+            // Send session reset + god render/display snapshots BEFORE divinity sync so
+            // ClientSessionResetPacket(SESSION) never wipes the just-synced HUD state.
             ModNetwork.sendGodRenderDataTo(serverPlayer);
+            syncToClient(serverPlayer);
         }
     }
 

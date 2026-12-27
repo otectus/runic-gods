@@ -4,6 +4,198 @@
   "prompt_set": "art/weapons/PROMPTS.md",
   "conversion": "tools/import_weapon_art.ps1",
   "assets": {
+    "block/construct_anchor.png": {
+      "source": "art/blocks/construct_anchor.png",
+      "source_sha256": "d4223a91bce56b372f0b15d24268ac588c0f0167fed4ca2134a2a3d4e61ce4b8",
+      "sha256": "10f34115533bf49488da7749e9aec244e1b15fe6ac4795fcb607e3828a72e908",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/healing_bloom.png": {
+      "source": "art/blocks/healing_bloom.png",
+      "source_sha256": "e6a849648eedebf63e0368f2c9e34beb3ab89a441732dc583dede3b4593e12a4",
+      "sha256": "d66bbda78def8f9554264760e64feb239800b1d987b6292b3edf4d5a7a600779",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/lifewood_roots.png": {
+      "source": "art/blocks/lifewood_roots.png",
+      "source_sha256": "008520397381e62376c7b578505222bf5ee8d99c3bc93327189316262eb64456",
+      "sha256": "c2e9eecd0a6a99578d3dd4effaad1af5faa56e48166be5e4155d99ff4637e8f9",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/monument.png": {
+      "source": "art/blocks/monument.png",
+      "source_sha256": "20b0053bd9239c4ba390f3b80ce4b83de53553035c2f3f7f1bf5a7a22a19b978",
+      "sha256": "2f74334259487236d15a65b7d1cffd22020c4af2d385d7ad2c244b393df2679f",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/ruined_idol.png": {
+      "source": "art/blocks/ruined_idol.png",
+      "source_sha256": "b12e3cc34abb841a356c1b382de2948b30249a90ffc8df42f623d73b75b2085c",
+      "sha256": "db862d126665641331425a303fb46d2bae5ca3872024f3425dbe0c76715cc74c",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": true,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "block/soul_candle.png": {
+      "source": "art/blocks/soul_candle.png",
+      "source_sha256": "754cece88653b127e502e80a2e9649642f721bd6fb041a2245731ffc0aac67e7",
+      "sha256": "d69c13d25e831c89d286421121dc366984836050819f4f5bf319efc6fa756c56",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ],
+      "opaque": false,
+      "prompt_set": "art/blocks/PROMPTS.md"
+    },
+    "entity/acolyte/aurex.png": {
+      "source": "art/living_pantheon/acolyte_aurex.png",
+      "source_sha256": "882e687c7e248b9435b0eee78775690e1b922a9010af35cb903015453969f3b7",
+      "sha256": "882e687c7e248b9435b0eee78775690e1b922a9010af35cb903015453969f3b7",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for aurex acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/chronyx.png": {
+      "source": "art/living_pantheon/acolyte_chronyx.png",
+      "source_sha256": "f7ddb3245238dec6f6c17ddb2c218fee8671981c65aaf95f7df0de20292e9b68",
+      "sha256": "f7ddb3245238dec6f6c17ddb2c218fee8671981c65aaf95f7df0de20292e9b68",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for chronyx acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/khelr.png": {
+      "source": "art/living_pantheon/acolyte_khelr.png",
+      "source_sha256": "94021b0a7d321c163fd55d6b3e7266eea7c22f774aa3726658da91acfa559c29",
+      "sha256": "94021b0a7d321c163fd55d6b3e7266eea7c22f774aa3726658da91acfa559c29",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for khelr acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/meridian.png": {
+      "source": "art/living_pantheon/acolyte_meridian.png",
+      "source_sha256": "c2d33295faeb2e7b26656f6735d857f6edd96b47c543eff56b1769f7f2057b44",
+      "sha256": "c2d33295faeb2e7b26656f6735d857f6edd96b47c543eff56b1769f7f2057b44",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for meridian acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/mortyss.png": {
+      "source": "art/living_pantheon/acolyte_mortyss.png",
+      "source_sha256": "92f1b40136cdd2cfbee6d6cfb00914d828376ba925c4bf6c9103c1dcbd571e1f",
+      "sha256": "92f1b40136cdd2cfbee6d6cfb00914d828376ba925c4bf6c9103c1dcbd571e1f",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for mortyss acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/nyxara.png": {
+      "source": "art/living_pantheon/acolyte_nyxara.png",
+      "source_sha256": "72e23783f9482db33f496b1a71f0dd9832cb7f39ef0123570f05d9c477b73d8d",
+      "sha256": "72e23783f9482db33f496b1a71f0dd9832cb7f39ef0123570f05d9c477b73d8d",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for nyxara acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/umbriel.png": {
+      "source": "art/living_pantheon/acolyte_umbriel.png",
+      "source_sha256": "7ce47bfc1dd9c65694ddbd28ff097f87bf5c7506648677a4efbf726dbd5decbf",
+      "sha256": "7ce47bfc1dd9c65694ddbd28ff097f87bf5c7506648677a4efbf726dbd5decbf",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for umbriel acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "entity/acolyte/viren.png": {
+      "source": "art/living_pantheon/acolyte_viren.png",
+      "source_sha256": "fd36af17046b0866672e8cb53df4ebd39910ba2637e12b8ec22065da10c0b1b6",
+      "sha256": "fd36af17046b0866672e8cb53df4ebd39910ba2637e12b8ec22065da10c0b1b6",
+      "tool": "Living Pantheon humanoid skin pipeline",
+      "provenance": "Original 64x64 humanoid ceremonial robe skin for viren acolyte/priest",
+      "status": "refined",
+      "size": [
+        64,
+        64
+      ]
+    },
+    "item/ceremonial_incense.png": {
+      "source": "art/living_pantheon/ceremonial_incense.png",
+      "source_sha256": "a0ff3fe0d3243b5e24d29603fd4faae64038b9b8767f0e33ce375b4e4f8078c1",
+      "sha256": "a0ff3fe0d3243b5e24d29603fd4faae64038b9b8767f0e33ce375b4e4f8078c1",
+      "tool": "mct-java-mcp writeImageFileFromPixelArt",
+      "provenance": "Original 16x16 pixel-art item icon authored for Living Pantheon 0.4.0 with 1px transparent safe margin",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
     "item/chrono_rapier.png": {
       "source": "art/weapons/chrono_rapier.png",
       "source_sha256": "ea5e417587a33b0e4a5b83796da76f3f363fb4022838b09dab402b2f4b08a269",
@@ -54,12 +246,73 @@
       ],
       "touchups": "art/weapons/touchups.json"
     },
+    "item/lifewood_bow_drawn.png": {
+      "source": "art/weapons/lifewood_bow_drawn.png",
+      "source_sha256": "c16974646a981e4c37b41447813f6c0542b23c3b978a6f1fa9a718e44622b2f3",
+      "sha256": "3b8641f007275d3ee7d7b6b6e4b353035384488ddead647d3a81b6c204832f81",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ],
+      "touchups": "art/weapons/touchups.json"
+    },
     "item/lifewood_crossbow.png": {
       "source": "art/weapons/lifewood_crossbow.png",
       "source_sha256": "3e1486c5cd56351b2a60eb7dda9d2c1d4c8a55e6ad175e8165aac156f7a46083",
       "sha256": "d59899c6f1415ab5480db572d33cd2ce797dd74ce8c9ac1d0a47b9c3622b554c",
       "tool": "built-in image_gen",
       "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/lifewood_crossbow_loaded.png": {
+      "source": "art/weapons/lifewood_crossbow_loaded.png",
+      "source_sha256": "7ffceb9ad9071a10d1dc29f99a694202a18249c115e7773a8c1d07c08e0c34dc",
+      "sha256": "2882e27696fb1b0655b89a7aaa2589c50e21193dbceb3dd9a7ecc6a47c311c7d",
+      "tool": "built-in image_gen",
+      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/order_insignia.png": {
+      "source": "art/living_pantheon/order_insignia.png",
+      "source_sha256": "411a43d8b9c2eab77fe82a5541bec2da395d5329de1de3869b52e744b7f04797",
+      "sha256": "411a43d8b9c2eab77fe82a5541bec2da395d5329de1de3869b52e744b7f04797",
+      "tool": "mct-java-mcp writeImageFileFromPixelArt",
+      "provenance": "Original 16x16 pixel-art item icon authored for Living Pantheon 0.4.0 with 1px transparent safe margin",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/pilgrim_lantern.png": {
+      "source": "art/living_pantheon/pilgrim_lantern.png",
+      "source_sha256": "7be6d11f059d1fa7d5b22281feca194a05238eeae248b19573d42d7d1aeaf3df",
+      "sha256": "7be6d11f059d1fa7d5b22281feca194a05238eeae248b19573d42d7d1aeaf3df",
+      "tool": "mct-java-mcp writeImageFileFromPixelArt",
+      "provenance": "Original 16x16 pixel-art item icon authored for Living Pantheon 0.4.0 with 1px transparent safe margin",
+      "status": "refined",
+      "size": [
+        16,
+        16
+      ]
+    },
+    "item/sanctuary_scroll.png": {
+      "source": "art/living_pantheon/sanctuary_scroll.png",
+      "source_sha256": "58dd9e8095a098e4d1db62f0c7c0b4508b5ac1f6d232129ef29067398a969b61",
+      "sha256": "58dd9e8095a098e4d1db62f0c7c0b4508b5ac1f6d232129ef29067398a969b61",
+      "tool": "mct-java-mcp writeImageFileFromPixelArt",
+      "provenance": "Original 16x16 pixel-art item icon authored for Living Pantheon 0.4.0 with 1px transparent safe margin",
       "status": "refined",
       "size": [
         16,
@@ -115,118 +368,13 @@
         16,
         16
       ]
-    },
-    "item/lifewood_crossbow_loaded.png": {
-      "source": "art/weapons/lifewood_crossbow_loaded.png",
-      "source_sha256": "7ffceb9ad9071a10d1dc29f99a694202a18249c115e7773a8c1d07c08e0c34dc",
-      "sha256": "2882e27696fb1b0655b89a7aaa2589c50e21193dbceb3dd9a7ecc6a47c311c7d",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255",
-      "status": "refined",
-      "size": [
-        16,
-        16
-      ]
-    },
-    "item/lifewood_bow_drawn.png": {
-      "source": "art/weapons/lifewood_bow_drawn.png",
-      "source_sha256": "c16974646a981e4c37b41447813f6c0542b23c3b978a6f1fa9a718e44622b2f3",
-      "sha256": "3b8641f007275d3ee7d7b6b6e4b353035384488ddead647d3a81b6c204832f81",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen artwork; bicubic size conversion to 16x16, one-pixel margin, alpha coverage threshold 64/255; selective pixel touch-ups from art/weapons/touchups.json",
-      "status": "refined",
-      "size": [
-        16,
-        16
-      ],
-      "touchups": "art/weapons/touchups.json"
-    },
-    "block/soul_candle.png": {
-      "source": "art/blocks/soul_candle.png",
-      "source_sha256": "754cece88653b127e502e80a2e9649642f721bd6fb041a2245731ffc0aac67e7",
-      "sha256": "d69c13d25e831c89d286421121dc366984836050819f4f5bf319efc6fa756c56",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": false,
-      "prompt_set": "art/blocks/PROMPTS.md"
-    },
-    "block/healing_bloom.png": {
-      "source": "art/blocks/healing_bloom.png",
-      "source_sha256": "e6a849648eedebf63e0368f2c9e34beb3ab89a441732dc583dede3b4593e12a4",
-      "sha256": "d66bbda78def8f9554264760e64feb239800b1d987b6292b3edf4d5a7a600779",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": false,
-      "prompt_set": "art/blocks/PROMPTS.md"
-    },
-    "block/construct_anchor.png": {
-      "source": "art/blocks/construct_anchor.png",
-      "source_sha256": "d4223a91bce56b372f0b15d24268ac588c0f0167fed4ca2134a2a3d4e61ce4b8",
-      "sha256": "10f34115533bf49488da7749e9aec244e1b15fe6ac4795fcb607e3828a72e908",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": true,
-      "prompt_set": "art/blocks/PROMPTS.md"
-    },
-    "block/ruined_idol.png": {
-      "source": "art/blocks/ruined_idol.png",
-      "source_sha256": "b12e3cc34abb841a356c1b382de2948b30249a90ffc8df42f623d73b75b2085c",
-      "sha256": "db862d126665641331425a303fb46d2bae5ca3872024f3425dbe0c76715cc74c",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": true,
-      "prompt_set": "art/blocks/PROMPTS.md"
-    },
-    "block/lifewood_roots.png": {
-      "source": "art/blocks/lifewood_roots.png",
-      "source_sha256": "008520397381e62376c7b578505222bf5ee8d99c3bc93327189316262eb64456",
-      "sha256": "c2e9eecd0a6a99578d3dd4effaad1af5faa56e48166be5e4155d99ff4637e8f9",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": false,
-      "prompt_set": "art/blocks/PROMPTS.md"
-    },
-    "block/monument.png": {
-      "source": "art/blocks/monument.png",
-      "source_sha256": "20b0053bd9239c4ba390f3b80ce4b83de53553035c2f3f7f1bf5a7a22a19b978",
-      "sha256": "2f74334259487236d15a65b7d1cffd22020c4af2d385d7ad2c244b393df2679f",
-      "tool": "built-in image_gen",
-      "provenance": "Original ImageGen game block artwork, preserving existing cube or cross-plane topology",
-      "status": "refined",
-      "size": [
-        64,
-        64
-      ],
-      "opaque": true,
-      "prompt_set": "art/blocks/PROMPTS.md"
     }
   },
   "remaining_assets": {
+    "block/inscribed_stele.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
     "block/monument_front_aurex.png": {
       "status": "finished-procedural",
       "refined_in_this_pass": false
@@ -265,6 +413,30 @@
     },
     "block/monument_front_viren.png": {
       "status": "finished-procedural",
+      "refined_in_this_pass": false
+    },
+    "block/sacred_altar_side.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
+    "block/sacred_altar_top.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
+    "block/sacred_brazier.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
+    "block/sacred_brazier_lit.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
+    "block/sanctuary_pillar.png": {
+      "status": "finished-pixel-art-16x16",
+      "refined_in_this_pass": false
+    },
+    "block/sanctuary_pillar_top.png": {
+      "status": "finished-pixel-art-16x16",
       "refined_in_this_pass": false
     },
     "entity/boss_aurex.png": {

@@ -31,6 +31,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GOD_BOSS.get(), GodBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.DIVINE_ACOLYTE.get(),
+                com.otectus.runic_gods.client.render.DivineAcolyteRenderer::new);
     }
 
     @SubscribeEvent

@@ -97,14 +97,7 @@ public class ItemRuleValidator implements OfferingValidator {
         }
 
         this.denyTags = new ArrayList<>();
-        if (rules.has("deny_tags")) {
-            JsonArray tagsArray = rules.getAsJsonArray("deny_tags");
-            for (JsonElement elem : tagsArray) {
-                // A bad tag id in a datapack must not abort the whole validator.
-                RunicIds.tryResolve(elem.getAsString(), "minecraft")
-                        .ifPresent(tagId -> denyTags.add(TagKey.create(Registries.ITEM, tagId)));
-            }
-        }
+        readTags(rules, "deny_tags", denyTags);
 
         JsonObject valueScoring = definition.has("value_scoring") ? definition.getAsJsonObject("value_scoring") : new JsonObject();
         this.baseValue = valueScoring.has("base_value") ? valueScoring.get("base_value").getAsFloat() : 10.0f;

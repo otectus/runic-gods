@@ -56,19 +56,30 @@ public class ArenaLeashGoal extends Goal {
 
     private void rescue() {
         // At most 75 candidate positions, all in already loaded chunks. Account
-        // for the actual boss box, solid floor, liquids, and the world border.
-        for (int y = -1; y <= 1; y++) {
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    Vec3 at = center.add(x, y, z);
-                    BlockPos pos = BlockPos.containing(at);
-                    if (!boss.level().hasChunkAt(pos) || !boss.level().getWorldBorder().isWithinBounds(pos)
-                            || !boss.level().getBlockState(pos.below()).blocksMotion()) continue;
-                    var box = boss.getBoundingBox().move(at.subtract(boss.position()));
-                    if (!boss.level().noCollision(boss, box) || boss.level().containsAnyLiquid(box)) continue;
-                    boss.teleportTo(at.x, at.y, at.z);
-                    boss.setDeltaMovement(Vec3.ZERO);
-                    return;
+        // for the actual boss box, solid floor, lava/liquids, and the world border.
+        // Ocean Battletower arenas lie underwater, so aquatic-breathing bosses allow water (never lava).
+        boolean allowWater = boss.canBreatheUnderwater();
+        for (int pass = 0; pass < (allowWater ? 2 : 1); pass++) {
+            boolean waterOk = pass == 1;
+            for (int y = -1; y <= 1; y++) {
+                for (int x = -2; x <= 2; x++) {
+                    for (int z = -2; z <= 2; z++) {
+                        Vec3 at = center.add(x, y, z);
+                        BlockPos pos = BlockPos.containing(at);
+                        if (!boss.level().hasChunkAt(pos) || !boss.level().getWorldBorder().isWithinBounds(pos)
+                                || !boss.level().getBlockState(pos.below()).blocksMotion()) continue;
+                        var box = boss.getBoundingBox().move(at.subtract(boss.position()));
+                        if (!boss.level().noCollision(boss, box)) continue;
+                        if (waterOk) {
+                            if (boss.level().getFluidState(pos).is(net.minecraft.tags.FluidTags.LAVA)
+                                    || boss.level().getFluidState(pos.above()).is(net.minecraft.tags.FluidTags.LAVA)) continue;
+                        } else if (boss.level().containsAnyLiquid(box)) {
+                            continue;
+                        }
+                        boss.teleportTo(at.x, at.y, at.z);
+                        boss.setDeltaMovement(Vec3.ZERO);
+                        return;
+                    }
                 }
             }
         }

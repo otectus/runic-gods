@@ -4,21 +4,24 @@ Every god manifests a three-dimensional animated **Avatar** (`runic_gods:god_bos
 
 ## Finding and summoning avatars
 
-### 1. Challenge Rite (always available, no other mods needed)
+### 1. Temple Sanctuaries & Challenge Rite (always available, no other mods needed)
 
-Any worshipper at **Devout** standing (`challenge.minimumTier = 2`) or higher can summon their patron's avatar directly at their monument:
+Runic Gods 0.4.0 offers **two standalone paths** to challenge every deity's Avatar without needing BrassAmber Battletowers:
+
+- **Temple Sanctuary Summoning:** Discover any deity's worldgen **Temple Sanctuary** (`temple_<god>`), hold that deity's **Challenge Token**, and **Sneak + Right-click** the temple's central **Sacred Altar**. After a staged sanctuary ceremony (igniting all surrounding Sacred Braziers), the deity's Avatar manifests directly inside the `17×17` colonnaded courtyard.
+- **Home Monument Challenge Rite:** Any worshipper at **Devout** standing (`challenge.minimumTier = 2`) or higher can summon their patron's avatar directly at their own monument:
 
 1. Craft your patron's **Challenge Token** (Gold Ingots, Locator, and god material).
 2. Ensure the arena site in front of your monument is fit:
-   - Centered `10` blocks in front of the monument (`17×17` level, solid floor — `RADIUS = 8`).
-   - At least `6` blocks of clear air above the center (`CENTER_RADIUS = 3`), and `3` blocks of clear air over the rest of the `17×17` floor.
+   - Centered `10` blocks in front of the monument's facing direction (`RADIUS = 8` circular disc inside a `17×17` footprint; up to `15%` outer floor gaps or outer clutter are tolerated).
+   - At least `6` blocks of completely clear air above the center (`CENTER_RADIUS = 3`, zero obstructions allowed), and `3` blocks of clear air over the rest of the floor.
    - Loaded, inside the world border, un-protected against you, and at least `48` blocks clear of any other arena center.
 3. **Sneak + Right-click** your monument with the token to check the site and preview the fight.
    - If blocks are missing or overhead clearance is blocked, Runic Gods draws world-space markers for `15` seconds (visible even with minimal particles) and prints exact coordinates in chat.
 4. **Sneak + Right-click** again within `10` seconds to summon the avatar.
 
 - The token is consumed **only** after the avatar spawns. If everyone leaves or dies and the encounter times out without a victory, the avatar departs and your Challenge Token is returned as a pending reward.
-- Disabled on **Peaceful** difficulty. Up to `challenge.maxConcurrent` (`4`) Challenge Rite encounters may run simultaneously.
+- Disabled on **Peaceful** difficulty. Each player may run at most `1` active Challenge Rite at a time, and up to `challenge.maxConcurrent` (`4`) Challenge Rite encounters may run simultaneously across the server.
 
 ### 2. BrassAmber Battletowers integration (optional)
 
@@ -53,7 +56,7 @@ When **BrassAmber Battletowers** (`ba_bt`) is installed and `babtIntegration.ena
 ### Participation eligibility
 
 To qualify as a victor, a player must be in Survival or Adventure (not Creative or Spectator) and meet:
-- **Contribution (`rewards.damageFraction = 0.01`):** Deal at least `1%` of the avatar's max health (including damage via tamed pets, familiars, recruits, or player summons), **or** provide equivalent healing/support to active fighters.
+- **Contribution (`rewards.damageFraction = 0.01`):** Deal at least `1%` of the avatar's max health (minimum `1.0` damage, including damage via tamed pets, familiars, recruits, or player summons), **or** provide healing/support worth at least `2%` of the avatar's max health (minimum `4.0` HP / `2` hearts) to active fighters.
 - **Presence (`rewards.presenceSeconds = 10`):** Spend at least `10` seconds in the arena during the fight (automatically clamped to shorter fight durations with a `1`-second floor so fast kills by in-arena fighters still reward them).
 - **Reconnect grace (`rewards.reconnectGraceSeconds = 120`):** Eligible fighters who disconnect shortly before victory still receive their reward claims on login.
 
@@ -89,22 +92,24 @@ All nine divine weapons are **Epic**, **fire-resistant**, have `3000` durability
 ![Divine Codex chapter detailing Gavel of Order and shared weapon safety/cooldown mechanics](/screenshots/docs/runic-gods/divine-codex-weapons-guide.webp "Learn exact cooldown rules and signature abilities for all nine divine weapons.")
 
 - **Shared cooldown persistence:** Ability cooldowns are tracked on both the player and the `ItemStack` using overworld game time—dropping, trading, or relogging cannot reset them.
-- **Patron affinity & blessings:** Worshippers of a weapon's patron god recover its ability `10%` faster, and `cooldown_reduction` blessings (Chronyx / Nyxara) shorten it further.
-- **Strict safety checks:** Abilities never hit you, allies, FTB Teams or scoreboard teammates, tamed pets (including Petting companions), Ars Nouveau familiars, recruits, owned summons, villagers, golems, or PvP-protected players. If an ability has no valid target, safe path, or summon space, it displays the reason in the action bar and **spends no cooldown or durability**.
+- **Patron affinity, attunement & blessings:** Worshippers of a weapon's patron god recover its ability `10%` faster, and **Weapon Attunement** (`/runic_gods attune`) scales cooldown recovery (`0.90×` / `0.82×` / `0.75×`), bonus attack damage (`+1` / `+2` / `+3`), and domain passives across **Devoted**, **Exalted**, and **Ascendant** tiers while aligned. `cooldown_reduction` blessings (Chronyx / Nyxara) shorten recovery further.
+- **Strict safety checks & durability cost:** Abilities never hit you, allies, FTB Teams or scoreboard teammates, tamed pets (including Petting companions), Ars Nouveau familiars, recruits, owned summons, villagers, golems, or PvP-protected players. Executing a melee divine ability costs `2` durability (`3` durability for Lifewood Bow's **Stormstrike** and Lifewood Crossbow's **Ensnaring Shot**). If an ability has no valid target, safe path, or summon space, it displays the reason in the action bar and **spends no cooldown or durability**.
 
 ### Divine weapons reference
 
+Melee attack values below show **total in-game Attack Damage** (player base `1` + weapon modifier) and attack speed.
+
 | Weapon (`id`) | God | Damage / Speed | Ability (`Cooldown`) | Passive |
 |---|---|---|---|---|
-| **Worldshaper's Hammer** (`worldshaper_hammer`) | Aurex | `14` dmg / `0.9` spd | **Divine Mandate** (`24s`): `5`-block AoE shockwave dealing `8` dmg, `0.8` knockback, `10s` Glowing; grants self `6s` Resistance I. | `+3` bonus damage to undead |
-| **Chrono-Rapier** (`chrono_rapier`) | Chronyx | `8` dmg / `1.6` spd | **Rift Walk** (`15s`): Safely teleport up to `16` blocks along your gaze; `6` dmg + `3s` Blindness in `4`-block arrival radius. | Immune to Ender Pearl self-damage while held (mainhand or offhand) |
-| **Warblade of Khelr** (`warblade_of_khelr`) | Khelr | `12` dmg / `1.4` spd | **Inferno Charge** (`20s`): Safe `6`-block dash hitting targets on path for `10` dmg + `6s` fire; grants self `4s` Fire Resistance. | Melee hits ignite targets for `3s` |
-| **Gavel of Order** (`gavel_of_order`) | Meridian | `9` dmg / `1.2` spd | **Prophet's Judgment** (`30s`): Summons `3` friendly Vex allies for `15s` (drop nothing) + grants self `15s` Luck I and Resistance I. | Hostiles within `8` blocks in line of sight glow while held |
-| **Soul Scythe** (`soul_scythe`) | Mortyss | `7` dmg / `2.2` spd | **Sanguine Pact** (`18s`): Sacrifice `4` hearts (`8` HP) for `8s` of `30%` actual-damage lifesteal (up to `3` hearts/s) + `4s` Wither I on hit. | Slaying a worthy hostile mob heals `1` heart (`2` HP) |
-| **Staff of the Veil** (`staff_of_the_veil`) | Nyxara | `6` dmg / `1.0` spd | **Eldritch Barrage** (`14s`): Fires `5` timed magic bolts (`0.5s` apart, `5` dmg each) at the nearest visible hostile within `12` blocks (blocked by cover). | `+15%` bonus XP from melee kills |
-| **Entropy Blade** (`entropy_blade`) | Umbriel | `15` dmg / `0.8` spd | **Entropy** (`22s`): Unleashes the announced outcome in a `6`-block radius (`8` base dmg) from a seeded, non-repeating 5-outcome cycle, then reveals the next outcome. | Melee hits inflict Slowness I for `2s` |
-| **Lifewood Bow** (`lifewood_bow`) | Viren | `14`-tick full draw (`30%` faster) | **Stormstrike** (`12s`, Sneak + Right-click): Instant straight arrow + `4s` Speed II; deals `+6` dmg + Slowness IV (`2s`) to hostiles, **or** heals `4` HP + `3s` Regen I on allies. | Straight no-gravity arrows (`+1` base damage); Speed I while held |
-| **Lifewood Crossbow** (`lifewood_crossbow`) | Viren | Vanilla crossbow draw | **Ensnaring Shot** (`16s`, Sneak + Right-click when loaded): Fires a `3.5` base-damage (`~11` dmg) bolt that roots (`Slowness 127` for `4s`) and inflicts **Poison II** (`6s`). | Supports firework rockets (with firework visual state) |
+| **Worldshaper's Hammer** (`worldshaper_hammer`) | Aurex | `15` (`+14`) / `0.9` spd | **Divine Mandate** (`24s`): `5`-block AoE shockwave dealing `8` dmg, `0.8` knockback, `10s` Glowing; grants self `6s` Resistance I. | **Masterwork Tempering:** `+25%` damage vs armored foes and constructs/golems; worthy kills mend your most damaged worn armor piece (`3s` cooldown, doubled at Attunement II+); grants brief Resistance I on hit at Attunement II+. |
+| **Chrono-Rapier** (`chrono_rapier`) | Chronyx | `9` (`+8`) / `1.6` spd | **Rift Walk** (`15s`): Safely teleport up to `16` blocks along your gaze; `6` dmg + `3s` Blindness in `4`-block arrival radius. | **Temporal Stagger:** Every 3rd melee hit (or falling crit) inflicts Slowness II & Mining Fatigue II (`2.5s`, `3.5s` at Attunement II+); immune to Ender Pearl self-damage while held (mainhand or offhand). |
+| **Warblade of Khelr** (`warblade_of_khelr`) | Khelr | `13` (`+12`) / `1.4` spd | **Inferno Charge** (`20s`): Safe `6`-block dash hitting targets on path for `10` dmg + `6s` fire; grants self `4s` Fire Resistance. | Melee hits ignite targets for `3s` (`4s` + brief Fire Resistance at Attunement II+). |
+| **Gavel of Order** (`gavel_of_order`) | Meridian | `10` (`+9`) / `1.2` spd | **Prophet's Judgment** (`30s`): Summons `3` friendly Vex allies for `15s` (drop nothing) + grants self `15s` Luck I and Resistance I. | Hostiles (`Enemy`) within `8` blocks (`12` at Attunement II+) in line of sight glow while held. |
+| **Soul Scythe** (`soul_scythe`) | Mortyss | `8` (`+7`) / `2.2` spd | **Sanguine Pact** (`18s`): Sacrifice `4` hearts (`8` HP) for `8s` of `30%` actual-damage lifesteal (up to `3` hearts/s) + `4s` Wither I on hit (live countdown shown on the Divine HUD). | Slaying a worthy hostile mob heals `1` heart (`2` HP). |
+| **Staff of the Veil** (`staff_of_the_veil`) | Nyxara | `7` (`+6`) / `1.0` spd | **Eldritch Barrage** (`14s`): Fires `5` timed magic bolts (`0.5s` apart, `5` dmg each) at the nearest visible hostile within `12` blocks (blocked by cover). | **Veil Echo:** Periodic arcane pulse (`+3` dmg, `+5` at Attunement II+, `1.5s` cooldown) on melee strike; `+15%` (`+20%` at Attunement I+) bonus XP from melee kills. |
+| **Entropy Blade** (`entropy_blade`) | Umbriel | `16` (`+15`) / `0.8` spd | **Entropy** (`22s`): Unleashes the announced outcome in a `6`-block radius (`8` base dmg) from a seeded, non-repeating 5-outcome cycle, then reveals the next outcome in action bar and item tooltip. | Melee hits inflict Slowness I for `2s`. |
+| **Lifewood Bow** (`lifewood_bow`) | Viren | `14`-tick full draw (`30%` faster) | **Stormstrike** (`12s`, Sneak + Right-click): Instant straight arrow + `4s` Speed II; deals `+6` dmg + Slowness IV (`2s`) to hostiles, **or** heals `4` HP (`6` HP at Attunement II+) + `3s` Regen I on allies. | Straight no-gravity arrows (`+1` base damage, scaled by Attunement); Speed I while held. |
+| **Lifewood Crossbow** (`lifewood_crossbow`) | Viren | Vanilla crossbow draw | **Ensnaring Shot** (`16s`, Sneak + Right-click when loaded): Fires a `3.5` base-damage bolt (`~11` dmg) that roots (`Slowness 127` for `4s`) and inflicts **Poison II** (`6s`) on hostiles, **or** **Verdant Mend** on allies (heals `4–6` HP, cleanses Poison/Wither, grants Absorption + Regen). | Supports firework rockets (with firework visual state); Attunement scales bolt damage. |
 
 > **Note on Lifewood Crossbow:** `runic_gods:lifewood_crossbow` is a fully implemented Life-domain divine weapon registered by the mod, while Viren's built-in avatar configuration (`viren.json`) assigns `runic_gods:lifewood_bow` as her `weapon_id` drop. Pack makers can award `lifewood_crossbow` via custom god overrides, loot tables, or quest rewards.
 

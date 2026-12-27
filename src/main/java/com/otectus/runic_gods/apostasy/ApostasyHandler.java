@@ -290,16 +290,16 @@ public class ApostasyHandler {
         // play under Adventurer, apostasyCooldownDays of real time under Classic.
         FaithClock.startFaithCooldown(data, FaithPolicy.current(), System.currentTimeMillis());
 
-        // Transition to UNBOUND_COOLDOWN through the transaction, which clears the
-        // binding and the favor the state implies and strips the divine effects.
-        WorshipService.submit(WorshipRequest.setState(
-                player, WorshipCause.APOSTASY_SUCCESS, BlessingState.UNBOUND_COOLDOWN));
-
-        // Clear trial state
+        // Clear trial state before the WorshipService sync so the client receives clean trial HUD state.
         data.setTrial(null);
         data.setInApostasyTrial(false);
         data.setCurrentTrialPhase(0);
         data.setTrialPhaseStartMs(0L);
+
+        // Transition to UNBOUND_COOLDOWN through the transaction, which clears the
+        // binding and the favor the state implies and strips the divine effects.
+        WorshipService.submit(WorshipRequest.setState(
+                player, WorshipCause.APOSTASY_SUCCESS, BlessingState.UNBOUND_COOLDOWN));
 
         // Transform monument to ruined idol
         transformMonumentToRuinedIdol(player, data);
@@ -323,6 +323,7 @@ public class ApostasyHandler {
 
         // Recompute scar effects
         ScarEffectHandler.recomputeScarEffects(player);
+        com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(player);
 
         // Fire event for mod compatibility (KubeJS, FTB Quests, etc.)
         MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.ApostasyCompleteEvent(
@@ -395,6 +396,7 @@ public class ApostasyHandler {
                 player.getName().getString(), godId);
 
         ScarEffectHandler.recomputeScarEffects(player);
+        com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(player);
 
         // Fire event for mod compatibility (KubeJS, FTB Quests, etc.)
         String finalGodId = godId;
@@ -502,6 +504,12 @@ public class ApostasyHandler {
                 data.getApostasyMonumentY(),
                 data.getApostasyMonumentZ()
         );
+
+        if (!level.isLoaded(pos)) {
+            RunicGodsMod.LOGGER.debug("Monument chunk at {} is not loaded, skipping transformation", pos);
+            data.clearApostasyMonumentPos();
+            return;
+        }
 
         BlockEntity existingBe = level.getBlockEntity(pos);
         if (!(existingBe instanceof MonumentBlockEntity monument)) {

@@ -4,7 +4,10 @@
   "type": "item_rule",
   "rules": {
     "accept_tags": [
-      "runic_gods:offerings/common"
+      "runic_gods:offerings/common",
+      "runic_gods:harvested_goods",
+      "minecraft:saplings",
+      "runic_gods:offerings/rare"
     ],
     "accept_items": [
       "minecraft:oak_sapling",
@@ -12,6 +15,9 @@
       "minecraft:wheat",
       "minecraft:carrot",
       "minecraft:potato",
+      "minecraft:beetroot",
+      "minecraft:melon_slice",
+      "minecraft:pumpkin",
       "minecraft:honeycomb"
     ]
   },

@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:worship",
+  "sort": 55,
+  "icon": "runic_gods:sacred_altar",
+  "pages": [
+    {
+      "type": "spotlight",
+      "items": [
+        "runic_gods:sacred_altar",
+        "runic_gods:sacred_brazier",
+        "runic_gods:inscribed_stele",
+        "runic_gods:pilgrim_lantern",
+        "runic_gods:sanctuary_scroll"
+      ],
+      "text": "runic_gods.codex.entry.sacred_sites.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.sacred_sites.2.title",
+      "text": "runic_gods.codex.entry.sacred_sites.2"
+    },
+    {
+      "type": "crafting",
+      "recipes": [
+        "runic_gods:pilgrim_lantern",
+        "runic_gods:sacred_brazier"
+      ],
+      "text": "runic_gods.codex.entry.sacred_sites.3"
+    }
+  ],
+  "see_also": [
+    "runic_gods:staged_ceremonies",
+    "runic_gods:arenas",
+    "runic_gods:locators"
+  ]
+}

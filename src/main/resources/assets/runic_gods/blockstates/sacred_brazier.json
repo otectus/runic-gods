@@ -1,0 +1,6 @@
+{
+  "multipart": [
+    { "when": { "lit": "false" }, "apply": { "model": "runic_gods:block/sacred_brazier" } },
+    { "when": { "lit": "true" }, "apply": { "model": "runic_gods:block/sacred_brazier_lit" } }
+  ]
+}

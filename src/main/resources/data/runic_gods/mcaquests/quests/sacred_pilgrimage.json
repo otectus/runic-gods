@@ -1,0 +1,61 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:sacred_pilgrimage",
+  "weight": 10,
+  "category": "delivery",
+  "difficulty": "easy",
+  "repeat": {
+    "type": "cooldown",
+    "cooldown_ticks": 36000
+  },
+  "giver": {
+    "professions": [
+      "minecraft:cleric"
+    ],
+    "adult_only": true
+  },
+  "title": {
+    "translate": "runic_gods.mcaquest.sacred_pilgrimage.title"
+  },
+  "dialogue": {
+    "offer": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.offer"
+    },
+    "accept": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.accept"
+    },
+    "decline": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.decline"
+    },
+    "in_progress": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.in_progress"
+    },
+    "ready": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.ready"
+    },
+    "complete": {
+      "translate": "runic_gods.mcaquest.sacred_pilgrimage.dialogue.complete"
+    }
+  },
+  "objectives": [
+    {
+      "type": "mcaquests:item_delivery",
+      "item": "runic_gods:ceremonial_incense",
+      "count": 2,
+      "consume": true
+    }
+  ],
+  "rewards": [
+    {
+      "type": "mcaquests:currency"
+    },
+    {
+      "type": "mcaquests:xp",
+      "amount": 25
+    },
+    {
+      "type": "mcaquests:hearts",
+      "amount": 6
+    }
+  ]
+}

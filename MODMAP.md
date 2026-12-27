@@ -36,22 +36,26 @@ com.otectus.runic_gods.boss.archetype                3 files
 com.otectus.runic_gods.boss.encounter                10 files
 com.otectus.runic_gods.boss.telemetry                3 files
 com.otectus.runic_gods.capability                    8 files
-com.otectus.runic_gods.client                        20 files
+com.otectus.runic_gods.ceremony                      1 file
+com.otectus.runic_gods.client                        21 files
 com.otectus.runic_gods.client.anim                   1 file
 com.otectus.runic_gods.client.codex                  4 files
 com.otectus.runic_gods.client.compat.jade            1 file
 com.otectus.runic_gods.client.hud                    3 files
 com.otectus.runic_gods.client.particle               6 files
+com.otectus.runic_gods.client.render                 1 file
 com.otectus.runic_gods.client.render.boss            7 files
 com.otectus.runic_gods.client.screen                 4 files
 com.otectus.runic_gods.client.vfx                    6 files
 com.otectus.runic_gods.codex                         4 files
 com.otectus.runic_gods.command                       3 files
 com.otectus.runic_gods.compat                        17 files
+com.otectus.runic_gods.compat.ecosystem              3 files
 com.otectus.runic_gods.compat.jade                   1 file
 com.otectus.runic_gods.compat.jei                    1 file
+com.otectus.runic_gods.compat.mca                    2 files
 com.otectus.runic_gods.config                        11 files
-com.otectus.runic_gods.content                       9 files
+com.otectus.runic_gods.content                       15 files
 com.otectus.runic_gods.crafting                      1 file
 com.otectus.runic_gods.data                          13 files
 com.otectus.runic_gods.data.loader                   3 files
@@ -59,23 +63,28 @@ com.otectus.runic_gods.data.validation               3 files
 com.otectus.runic_gods.devotion                      13 files
 com.otectus.runic_gods.effect                        14 files
 com.otectus.runic_gods.effect.effects                14 files
+com.otectus.runic_gods.entity                        1 file
 com.otectus.runic_gods.favor                         1 file
-com.otectus.runic_gods.gametest                      35 files
-com.otectus.runic_gods.item                          15 files
+com.otectus.runic_gods.gametest                      36 files
+com.otectus.runic_gods.item                          21 files
 com.otectus.runic_gods.item.ability                  7 files
 com.otectus.runic_gods.item.ability.impl             8 files
 com.otectus.runic_gods.loot                          1 file
 com.otectus.runic_gods.mixin                         2 files
 com.otectus.runic_gods.monument                      10 files
 com.otectus.runic_gods.monument.ritual               9 files
-com.otectus.runic_gods.network                       19 files
+com.otectus.runic_gods.network                       20 files
 com.otectus.runic_gods.offering                      11 files
 com.otectus.runic_gods.offering.validators           3 files
+com.otectus.runic_gods.omen                          4 files
+com.otectus.runic_gods.order                         5 files
 com.otectus.runic_gods.particle                      3 files
 com.otectus.runic_gods.prayer                        3 files
+com.otectus.runic_gods.quest                         3 files
 com.otectus.runic_gods.recipe                        2 files
 com.otectus.runic_gods.registry                      11 files
 com.otectus.runic_gods.rivalry                       7 files
+com.otectus.runic_gods.site                          4 files
 com.otectus.runic_gods.state                         1 file
 com.otectus.runic_gods.status                        4 files
 com.otectus.runic_gods.time                          2 files
@@ -85,24 +94,29 @@ com.otectus.runic_gods.worldstate                    7 files
 com.otectus.runic_gods.worship                       10 files
 ```
 
-## Registered content (67 entries)
+## Registered content (82 entries)
 
-### Blocks (6)
+### Blocks (10)
 
 | id | field | type | declared in |
 |---|---|---|---|
 | `construct_anchor` | `CONSTRUCT_ANCHOR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `healing_bloom` | `HEALING_BLOOM` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `inscribed_stele` | `INSCRIBED_STELE` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `lifewood_roots` | `LIFEWOOD_ROOTS` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `monument` | `MONUMENT` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `ruined_idol` | `RUINED_IDOL` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sacred_altar` | `SACRED_ALTAR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sacred_brazier` | `SACRED_BRAZIER` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sanctuary_pillar` | `SANCTUARY_PILLAR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `soul_candle` | `SOUL_CANDLE` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 
-### Items (24)
+### Items (32)
 
 | id | field | type | declared in |
 |---|---|---|---|
 | `arcane_prism` | `ARCANE_PRISM` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `ceremonial_incense` | `CEREMONIAL_INCENSE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `challenge_token` | `CHALLENGE_TOKEN` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `chaos_die` | `CHAOS_DIE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `chrono_rapier` | `CHRONO_RAPIER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
@@ -113,12 +127,19 @@ com.otectus.runic_gods.worship                       10 files
 | `entropy_blade` | `ENTROPY_BLADE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `forge_compass` | `FORGE_COMPASS` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `gavel_of_order` | `GAVEL_OF_ORDER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `inscribed_stele` | `INSCRIBED_STELE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `lifewood_bow` | `LIFEWOOD_BOW` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `lifewood_crossbow` | `LIFEWOOD_CROSSBOW` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `monument` | `MONUMENT` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `order_insignia` | `ORDER_INSIGNIA` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `pilgrim_lantern` | `PILGRIM_LANTERN` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `ruined_idol` | `RUINED_IDOL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `rune` | `RUNE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `runic_fragment` | `RUNIC_FRAGMENT` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sacred_altar` | `SACRED_ALTAR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sacred_brazier` | `SACRED_BRAZIER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sanctuary_pillar` | `SANCTUARY_PILLAR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sanctuary_scroll` | `SANCTUARY_SCROLL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `soul_scythe` | `SOUL_SCYTHE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `staff_of_the_veil` | `STAFF_OF_THE_VEIL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `temporal_dial` | `TEMPORAL_DIAL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
@@ -127,17 +148,20 @@ com.otectus.runic_gods.worship                       10 files
 | `warblade_of_khelr` | `WARBLADE_OF_KHELR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `worldshaper_hammer` | `WORLDSHAPER_HAMMER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 
-### Block entities (2)
+### Block entities (4)
 
 | id | field | type | declared in |
 |---|---|---|---|
+| `inscribed_stele` | `INSCRIBED_STELE` | `BlockEntityType<com.otectus.runic_gods.co...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
 | `monument` | `MONUMENT` | `BlockEntityType<MonumentBlockEntity>` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
 | `ruined_idol` | `RUINED_IDOL` | `BlockEntityType<RuinedIdolBlockEntity>` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
+| `sacred_altar` | `SACRED_ALTAR` | `BlockEntityType<com.otectus.runic_gods.co...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
 
-### Entities (1)
+### Entities (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
+| `acolyte` | `DIVINE_ACOLYTE` | `EntityType<com.otectus.runic_gods.entity....` | src/main/java/com/otectus/runic_gods/registry/ModEntities.java |
 | `god_boss` | `GOD_BOSS` | `EntityType<GodBossEntity>` | src/main/java/com/otectus/runic_gods/registry/ModEntities.java |
 
 ### Creative tabs (1)
@@ -212,13 +236,13 @@ _No datagen providers detected — assets and data JSON are hand-written._
 
 | kind | count |
 |---|---|
-| blockstates | 6 |
-| block models | 16 |
-| item models | 59 |
-| block textures | 16 |
-| item textures | 38 |
-| recipes | 34 |
-| block loot tables | 6 |
+| blockstates | 10 |
+| block models | 21 |
+| item models | 67 |
+| block textures | 23 |
+| item textures | 42 |
+| recipes | 39 |
+| block loot tables | 10 |
 | block tags | 1 |
 | item tags | 31 |
 | biome modifiers | 0 |
@@ -229,6 +253,8 @@ Also: `sounds.json` present.
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
 
 
 

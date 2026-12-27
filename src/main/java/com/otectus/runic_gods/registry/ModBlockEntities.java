@@ -21,6 +21,16 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(RuinedIdolBlockEntity::new, ModBlocks.RUINED_IDOL.get()).build(null)
     );
 
+    public static final RegistryObject<BlockEntityType<com.otectus.runic_gods.content.SacredAltarBlockEntity>> SACRED_ALTAR = BLOCK_ENTITIES.register(
+            "sacred_altar",
+            () -> BlockEntityType.Builder.of(com.otectus.runic_gods.content.SacredAltarBlockEntity::new, ModBlocks.SACRED_ALTAR.get()).build(null)
+    );
+
+    public static final RegistryObject<BlockEntityType<com.otectus.runic_gods.content.InscribedSteleBlockEntity>> INSCRIBED_STELE = BLOCK_ENTITIES.register(
+            "inscribed_stele",
+            () -> BlockEntityType.Builder.of(com.otectus.runic_gods.content.InscribedSteleBlockEntity::new, ModBlocks.INSCRIBED_STELE.get()).build(null)
+    );
+
     private ModBlockEntities() {
     }
 }

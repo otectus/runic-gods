@@ -91,7 +91,11 @@ public class CreationProfile implements BossAbilityProfile {
         // The lane the wall will rise on, drawn on the floor as the tell
         for (BlockPos spot : laneSpots(ctx.level(), ctx.boss(), ctx.target().position(),
                 ProfileSupport.encounterInt(ctx, "wall_anchor_count", 3))) {
-            DivineGlyphs.spawn(ctx.level(), Vec3.atCenterOf(spot), godId(ctx.boss()), 4, 0.3);
+            Vec3 center = Vec3.atCenterOf(spot);
+            DivineGlyphs.spawn(ctx.level(), center, godId(ctx.boss()), 4, 0.3);
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.TELEGRAPH, com.otectus.runic_gods.vfx.VfxShape.RING,
+                    "creation/wall_anchor", center, center, 1.0, 20, false);
         }
         return raiseWall;
     }
@@ -200,7 +204,7 @@ public class CreationProfile implements BossAbilityProfile {
                         "anchor_link", a, b, BEAM_WIDTH, Math.max(10, interval + 2), false);
                 AABB span = new AABB(a, b).inflate(BEAM_WIDTH + 1.0);
                 for (Player player : level.getEntitiesOfClass(Player.class, span,
-                        p -> p.isAlive() && !p.isSpectator())) {
+                        p -> p.isAlive() && !p.isSpectator() && !p.isCreative())) {
                     if (ProfileSupport.distanceToSegment(player.position().add(0.0, 0.9, 0.0), a, b)
                             < BEAM_WIDTH) {
                         player.hurt(ctx.boss().damageSources().mobAttack(ctx.boss()), damage);

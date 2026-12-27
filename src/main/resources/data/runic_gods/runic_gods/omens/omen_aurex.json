@@ -1,0 +1,14 @@
+{
+  "god_id": "runic_gods:aurex",
+  "scope": "personal",
+  "category": "manifestation",
+  "min_tier": 1,
+  "duration_ticks": 2400,
+  "cooldown_ticks": 48000,
+  "peaceful_safe": true,
+  "effect_id": "minecraft:haste",
+  "effect_amplifier": 0,
+  "favor_bonus": 1.0,
+  "title_key": "runic_gods.omen.omen_aurex.title",
+  "message_key": "runic_gods.omen.omen_aurex.msg"
+}

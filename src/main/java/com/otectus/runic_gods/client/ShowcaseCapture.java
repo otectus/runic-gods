@@ -109,6 +109,8 @@ final class ShowcaseCapture {
             if (selected("weapons")) weaponScenes(scenes, i);
         }
         if (selected("heroes")) groupPortrait(scenes);
+        if (selected("living")) livingScenes(scenes);
+        if (selected("video")) videoScenes(scenes);
         if (selected("gui")) gui(scenes);
         scenes.add(new Scene("showcase finished", mc -> {
             mc.setScreen(null); mc.setCameraEntity(mc.player); DivineVfxEngine.reset();
@@ -285,6 +287,240 @@ final class ShowcaseCapture {
         shot(scenes, "gui_display_settings", 4);
     }
 
+    private static void livingScenes(List<Scene> scenes) {
+        scenes.add(new Scene("living pantheon: Aurex Temple Sanctuary", mc -> {
+            resetView(mc);
+            server(mc, p -> {
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(1500);
+                BlockPos origin = new BlockPos(600, 61, 0);
+                fill(level, 595, 60, -5, 624, 63, 26, Blocks.GRASS_BLOCK);
+                fill(level, 595, 64, -5, 624, 80, 26, Blocks.AIR);
+                level.getEntities(p, new AABB(590, 58, -10, 630, 84, 30), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+                level.getStructureManager().get(id("temple_aurex")).ifPresent(t ->
+                        t.placeInWorld(level, origin, origin,
+                                new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                                level.getRandom(), 2));
+                var acolyte = ModEntities.DIVINE_ACOLYTE.get().create(level);
+                if (acolyte != null) {
+                    acolyte.configure("runic_gods:aurex", "runic_gods:order_aurex", null, null,
+                            com.otectus.runic_gods.entity.DivineAcolyteEntity.Role.PRIEST);
+                    acolyte.moveTo(607.5, 65.0, 9.5, -20.0f, 0.0f);
+                    acolyte.setNoAi(true);
+                    acolyte.setYBodyRot(-20.0f);
+                    acolyte.setYHeadRot(-20.0f);
+                    level.addFreshEntity(acolyte);
+                }
+                view(p, new Vec3(609.5, 69.8, 22.0), new Vec3(609.5, 65.5, 9.0));
+            });
+        }, 55));
+        shot(scenes, "living_temple_aurex", 4);
+
+        scenes.add(new Scene("living pantheon: Viren Roadside Shrine", mc -> {
+            resetView(mc);
+            server(mc, p -> {
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(4500);
+                BlockPos origin = new BlockPos(640, 63, 0);
+                fill(level, 634, 62, -6, 654, 62, 16, Blocks.GRASS_BLOCK);
+                fill(level, 634, 63, -6, 654, 76, 16, Blocks.AIR);
+                level.getEntities(p, new AABB(632, 60, -8, 656, 78, 18), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+                level.getStructureManager().get(id("shrine_viren")).ifPresent(t ->
+                        t.placeInWorld(level, origin, origin,
+                                new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                                level.getRandom(), 2));
+                var acolyte = ModEntities.DIVINE_ACOLYTE.get().create(level);
+                if (acolyte != null) {
+                    acolyte.configure("runic_gods:viren", "runic_gods:order_viren", null, null,
+                            com.otectus.runic_gods.entity.DivineAcolyteEntity.Role.PRIEST);
+                    acolyte.moveTo(641.8, 64.0, 4.4, -35.0f, 0.0f);
+                    acolyte.setNoAi(true);
+                    acolyte.setYBodyRot(-35.0f);
+                    acolyte.setYHeadRot(-35.0f);
+                    level.addFreshEntity(acolyte);
+                }
+                view(p, new Vec3(647.2, 66.2, 9.2), new Vec3(643.3, 64.8, 3.5));
+            });
+        }, 55));
+        shot(scenes, "living_shrine_viren", 4);
+
+        scenes.add(new Scene("living pantheon: Staged Ceremony and HUD", mc -> {
+            resetView(mc);
+            mc.options.hideGui = false;
+            mc.options.fov().set(62);
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            server(mc, p -> {
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(1500);
+                BlockPos altarPos = new BlockPos(609, 65, 9);
+                WorshipService.submit(WorshipRequest.bind(p, WorshipCause.ADMIN_COMMAND, "runic_gods:aurex"));
+                WorshipService.submit(WorshipRequest.setFavor(p, WorshipCause.ADMIN_COMMAND, 45.0f));
+                com.otectus.runic_gods.quest.DivineQuestManager.accept(p, id("pilgrimage_aurex"));
+                var omen = com.otectus.runic_gods.data.RunicGodsDataManager.getOmens().get(id("omen_aurex"));
+                if (omen != null) {
+                    com.otectus.runic_gods.omen.OmenEventManager.trigger(p, omen, true);
+                }
+                p.getInventory().setItem(0, new ItemStack(com.otectus.runic_gods.registry.ModItems.WORLDSHAPER_HAMMER.get()));
+                p.getInventory().setItem(1, new ItemStack(com.otectus.runic_gods.registry.ModItems.CEREMONIAL_INCENSE.get()));
+                p.getInventory().setItem(2, new ItemStack(com.otectus.runic_gods.registry.ModItems.PILGRIM_LANTERN.get()));
+                p.getInventory().setItem(3, new ItemStack(com.otectus.runic_gods.registry.ModItems.SANCTUARY_SCROLL.get()));
+                p.getInventory().setItem(4, new ItemStack(com.otectus.runic_gods.registry.ModItems.ORDER_INSIGNIA.get()));
+                p.getInventory().selected = 1;
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(609.5, 65.0, 12.2);
+                aim(p, new Vec3(609.5, 65.8, 9.5));
+                com.otectus.runic_gods.ceremony.CeremonyManager.begin(
+                        p, altarPos, "runic_gods:aurex", new ItemStack(Items.GOLD_BLOCK), 120, null, null);
+                com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(p);
+            });
+            mc.gui.getChat().clearMessages(false);
+        }, 40));
+        shot(scenes, "living_ceremony_hud", 4);
+
+        scenes.add(new Scene("living pantheon: Codex Sacred Sites", mc -> {
+            mc.options.guiScale().set(4);
+            mc.resizeDisplay();
+            DivineCodexScreen.open();
+            ((DivineCodexScreen) mc.screen).openForSnapshot("entry", id("sacred_sites"), "");
+        }, 16));
+        shot(scenes, "living_codex_sacred_sites", 4);
+    }
+
+    private static void videoScenes(List<Scene> scenes) {
+        // Clip 1: Sacred Temple Sanctuary + Acolyte + Staged Ceremony with igniting braziers & HUD
+        scenes.add(new Scene("video: sacred site ceremony setup", mc -> {
+            resetView(mc);
+            mc.options.hideGui = false;
+            mc.options.fov().set(62);
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            server(mc, p -> {
+                ServerLevel level = p.serverLevel();
+                level.setDayTime(1500);
+                BlockPos origin = new BlockPos(600, 61, 0);
+                fill(level, 595, 60, -5, 624, 63, 26, Blocks.GRASS_BLOCK);
+                fill(level, 595, 64, -5, 624, 80, 26, Blocks.AIR);
+                level.getEntities(p, new AABB(590, 58, -10, 630, 84, 30), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+                level.getStructureManager().get(id("temple_aurex")).ifPresent(t ->
+                        t.placeInWorld(level, origin, origin,
+                                new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                                level.getRandom(), 2));
+                var acolyte = ModEntities.DIVINE_ACOLYTE.get().create(level);
+                if (acolyte != null) {
+                    acolyte.configure("runic_gods:aurex", "runic_gods:order_aurex", null, null,
+                            com.otectus.runic_gods.entity.DivineAcolyteEntity.Role.PRIEST);
+                    acolyte.moveTo(607.5, 65.0, 9.5, -20.0f, 0.0f);
+                    acolyte.setYBodyRot(-20.0f);
+                    acolyte.setYHeadRot(-20.0f);
+                    level.addFreshEntity(acolyte);
+                }
+                WorshipService.submit(WorshipRequest.bind(p, WorshipCause.ADMIN_COMMAND, "runic_gods:aurex"));
+                WorshipService.submit(WorshipRequest.setFavor(p, WorshipCause.ADMIN_COMMAND, 320.0f));
+                com.otectus.runic_gods.quest.DivineQuestManager.accept(p, id("pilgrimage_aurex"));
+                var omen = com.otectus.runic_gods.data.RunicGodsDataManager.getOmens().get(id("omen_aurex"));
+                if (omen != null) com.otectus.runic_gods.omen.OmenEventManager.trigger(p, omen, true);
+                p.getInventory().setItem(0, new ItemStack(com.otectus.runic_gods.registry.ModItems.WORLDSHAPER_HAMMER.get()));
+                p.getInventory().setItem(1, new ItemStack(com.otectus.runic_gods.registry.ModItems.CEREMONIAL_INCENSE.get()));
+                p.getInventory().setItem(2, new ItemStack(com.otectus.runic_gods.registry.ModItems.PILGRIM_LANTERN.get()));
+                p.getInventory().selected = 1;
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(609.5, 65.0, 12.6);
+                aim(p, new Vec3(609.5, 65.9, 9.5));
+                com.otectus.runic_gods.ceremony.CeremonyManager.begin(
+                        p, new BlockPos(609, 65, 9), "runic_gods:aurex",
+                        new ItemStack(Items.GOLD_BLOCK), 96, () -> {}, null);
+                com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(p);
+            });
+            mc.gui.getChat().clearMessages(false);
+        }, 12));
+        clipFrames(scenes, "ceremony", 46, 2);
+
+        // Clip 2: Nyxara Avatar Encounter live telegraph, spell VFX, and phase transition
+        scenes.add(new Scene("video: avatar encounter setup", mc -> {
+            resetView(mc);
+            server(mc, p -> {
+                int i = 5;
+                double x = i * 64;
+                stage(p, i);
+                clearActors(p, x);
+                p.removeAllEffects();
+                boss = spawn(p.serverLevel(), "nyxara", new Vec3(x + 0.5, 64, 0.5), 25);
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(x - 3, 64, 3.2);
+                aim(p, boss.getEyePosition());
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.otectus.runic_gods.registry.ModItems.STAFF_OF_THE_VEIL.get()));
+                camera(p.serverLevel(), new Vec3(x - 5.5, 69, 11.5), new Vec3(x, 65, 1));
+            });
+        }, 40));
+        scenes.add(new Scene("video: avatar telegraph begin", mc -> {
+            double x = 5 * 64;
+            useCamera(mc, new Vec3(x, 65, 1));
+            server(mc, p -> {
+                boss.setTarget(p);
+                var profile = boss.getEncounterController().profile();
+                var ctx = boss.getEncounterController().context();
+                profile.onEngage(ctx);
+                var action = Objects.requireNonNull(profile.selectAction(ctx));
+                runner = new ActionRunner(boss);
+                runner.begin(action, p, action.telegraphTicks());
+            });
+        }, 2));
+        clipFrames(scenes, "avatar", 22, 2);
+        scenes.add(new Scene("video: avatar phase transition", mc -> server(mc, p -> {
+            if (runner != null) runner.cancel();
+            boss.onFinalPhaseEntered();
+            boss.playAction("enrage_transition");
+            boss.playPhaseTransitionPresentation();
+        }), 2));
+        clipFrames(scenes, "avatar_p2", 24, 2);
+
+        // Clip 3: Attuned Divine Weapon (Worldshaper Hammer) right-click ability cast & impact
+        scenes.add(new Scene("video: weapon setup", mc -> {
+            resetView(mc);
+            mc.options.hideGui = false;
+            mc.options.guiScale().set(3);
+            mc.resizeDisplay();
+            server(mc, p -> {
+                stage(p, 0);
+                clearActors(p, 0);
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(-3, 64, 1);
+                aim(p, new Vec3(2, 64 + p.getEyeHeight(), 1));
+                ItemStack hammer = new ItemStack(com.otectus.runic_gods.registry.ModItems.WORLDSHAPER_HAMMER.get());
+                p.getInventory().selected = 0;
+                p.setItemInHand(InteractionHand.MAIN_HAND, hammer);
+                com.otectus.runic_gods.item.DivineAttunement.tryAttune(p, hammer);
+                Husk victim = new Husk(EntityType.HUSK, p.serverLevel());
+                victim.moveTo(2, 64, 1, 90, 0);
+                victim.setNoAi(true);
+                victim.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+                victim.setHealth(200);
+                p.serverLevel().addFreshEntity(victim);
+                camera(p.serverLevel(), new Vec3(0.5, 68.5, 10.0), new Vec3(0.0, 65.0, 1.0));
+            });
+        }, 35));
+        scenes.add(new Scene("video: weapon cast", mc -> {
+            useCamera(mc, new Vec3(0.0, 65.0, 1.0));
+            server(mc, p -> {
+                p.swing(InteractionHand.MAIN_HAND, true);
+                p.getMainHandItem().getItem().use(p.serverLevel(), p, InteractionHand.MAIN_HAND);
+            });
+        }, 2));
+        clipFrames(scenes, "weapon", 36, 2);
+        scenes.add(new Scene("video: restore camera", ShowcaseCapture::resetView, 2));
+    }
+
+    private static void clipFrames(List<Scene> scenes, String clipName, int frames, int stepTicks) {
+        for (int f = 0; f < frames; f++) {
+            shot(scenes, String.format("vid_%s_%03d", clipName, f), stepTicks);
+        }
+    }
+
     private static void stage(ServerPlayer p, int i) {
         Theme theme = THEMES[i]; int x = i * 64; ServerLevel level = p.serverLevel();
         p.teleportTo(x + .5, 68, 10); p.getAbilities().flying = true; p.onUpdateAbilities();
@@ -405,7 +641,8 @@ final class ShowcaseCapture {
 
     private static void shot(List<Scene> scenes, String name, int ticks) {
         scenes.add(new Scene("showcase screenshot " + name, mc -> {
-            if (mc.getWindow().getWidth() != 1920 || mc.getWindow().getHeight() != 1080)
+            boolean allowAny = Boolean.getBoolean("rg.showcase.allow_any_size");
+            if (!allowAny && (mc.getWindow().getWidth() != 1920 || mc.getWindow().getHeight() != 1080))
                 throw new IllegalStateException("Showcase requires 1920x1080, got " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight());
             Screenshot.grab(mc.gameDirectory, "showcase_" + name + ".png", mc.getMainRenderTarget(), message -> log(name + ": " + message.getString()));
         }, ticks));

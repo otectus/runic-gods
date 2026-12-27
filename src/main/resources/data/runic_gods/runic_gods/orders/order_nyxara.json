@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:nyxara",
+  "name_key": "runic_gods.order.order_nyxara.name",
+  "motto_key": "runic_gods.order.order_nyxara.motto",
+  "rival_orders": [
+    "runic_gods:order_khelr",
+    "runic_gods:order_aurex"
+  ],
+  "representative_title": "order_nyxara"
+}

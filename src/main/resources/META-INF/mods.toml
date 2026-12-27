@@ -9,7 +9,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="Otectus"
 description='''
-Runic Gods: a datapack-first divine framework for the Runecraft modpack.
+Runic Gods: a datapack-first divine progression and religious worldbuilding mod for Minecraft.
 '''
 
 [[dependencies.${mod_id}]]

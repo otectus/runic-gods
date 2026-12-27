@@ -108,6 +108,7 @@ public class LatentCurseManager {
                 case "minecraft:wither" -> { key = "minecraft:weakness"; amplifier = 0; }
                 case "minecraft:poison" -> { key = "minecraft:slowness"; amplifier = 0; }
                 case "minecraft:instant_damage", "minecraft:nausea" -> key = null;
+                case "minecraft:bad_omen" -> { key = "minecraft:unluck"; amplifier = 0; }
                 case "minecraft:hunger" -> amplifier = 0;
                 default -> amplifier = Math.min(amplifier, 1);
             }
@@ -243,6 +244,9 @@ public class LatentCurseManager {
                 RunicGodsMod.LOGGER.warn("Unknown curse effect: {}", effect.effectId());
                 continue;
             }
+            if (mobEffect == net.minecraft.world.effect.MobEffects.BAD_OMEN && !allowRaidOmen()) {
+                continue;
+            }
 
             OwnedEffectLedger.apply(player, OwnedEffectLedger.SOURCE_CURSE, new MobEffectInstance(
                     mobEffect, LEASE_TICKS, effect.amplifier(), true, true, true));
@@ -358,6 +362,18 @@ public class LatentCurseManager {
             GRACE.remove(player.getUUID());
         } else {
             GRACE.put(player.getUUID(), untilGameTime);
+        }
+    }
+
+    public static void clearAll() {
+        GRACE.clear();
+    }
+
+    private static boolean allowRaidOmen() {
+        try {
+            return RunicGodsConfig.SERVER.legacyRaidOmen.get();
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 

@@ -87,6 +87,9 @@ public class WarProfile implements BossAbilityProfile {
     @Override
     public float modifyIncomingDamage(EncounterContext ctx, DamageSource source, float amount) {
         if (ctx.state() != EncounterState.RECOVERY) return amount;
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        long until = memory.getLong("war_finisher_vuln_until");
+        if (until > 0L && ctx.boss().level().getGameTime() > until) return amount;
         return (float) (amount * ProfileSupport.encounterDouble(ctx, "recovery_vulnerability", 1.5));
     }
 
@@ -97,7 +100,8 @@ public class WarProfile implements BossAbilityProfile {
         if (level == null || ctx.target() == null) return null;
         EncounterMemory memory = ctx.boss().getEncounterController().memory();
 
-        if (memory.getInt(EncounterMemory.HIT_COUNTER) >= hitsPerFinisher(ctx)) {
+        if (memory.getInt(EncounterMemory.HIT_COUNTER) >= hitsPerFinisher(ctx)
+                && ctx.boss().distanceToSqr(ctx.target()) <= 5.5 * 5.5) {
             return new BossAction(FINISHER, 10, finisherRecoveryTicks(ctx),
                     GodDefinition.SpellEntry.TRACKING_TARGET, false, false,
                     WarProfile::castFinisher, "khelr_finisher");
@@ -170,7 +174,12 @@ public class WarProfile implements BossAbilityProfile {
             }
         }
 
-        ctx.boss().getEncounterController().memory().putInt(EncounterMemory.HIT_COUNTER, 0);
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        memory.putInt(EncounterMemory.HIT_COUNTER, 0);
+        int recovery = ctx.boss().getEncounterController().phaseIndex() == 1
+                ? def.getEncounterInt("phase2_finisher_recovery_ticks", 36)
+                : def.getEncounterInt("finisher_recovery_ticks", 24);
+        memory.putLong("war_finisher_vuln_until", level.getGameTime() + Math.max(20, recovery + 10));
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 1.0F, 0.7F);
     }

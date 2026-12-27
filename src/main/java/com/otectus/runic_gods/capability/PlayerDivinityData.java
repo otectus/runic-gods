@@ -48,8 +48,10 @@ public class PlayerDivinityData {
      * Bumped whenever the persisted shape changes; an absent key reads as 0.
      * 3 (0.3.0): the play-time clock, home monument, devotion, offering and
      * evidence ledgers, rituals, mastery and the persisted trial.
+     * 4 (0.4.0): divine quests, religious order standing, sacred-site
+     * pilgrimages, weapon attunements and personal omen pacing.
      */
-    public static final int CURRENT_SCHEMA = 3;
+    public static final int CURRENT_SCHEMA = 4;
 
     private String chosenGodId;
     private float favor;
@@ -85,6 +87,16 @@ public class PlayerDivinityData {
             new com.otectus.runic_gods.monument.ritual.RitualState();
     private final com.otectus.runic_gods.offering.OfferingLedger offeringLedger =
             new com.otectus.runic_gods.offering.OfferingLedger();
+    private final com.otectus.runic_gods.quest.DivineQuestState quests =
+            new com.otectus.runic_gods.quest.DivineQuestState();
+    private final com.otectus.runic_gods.order.OrderStandingState orders =
+            new com.otectus.runic_gods.order.OrderStandingState();
+    private final com.otectus.runic_gods.site.PilgrimageState pilgrimages =
+            new com.otectus.runic_gods.site.PilgrimageState();
+    private final com.otectus.runic_gods.item.AttunementState attunements =
+            new com.otectus.runic_gods.item.AttunementState();
+    private final com.otectus.runic_gods.omen.OmenPlayerState omens =
+            new com.otectus.runic_gods.omen.OmenPlayerState();
 
     /** The schema this record was read at; CURRENT_SCHEMA for a new one. Not persisted. */
     private int loadedSchema = CURRENT_SCHEMA;
@@ -378,6 +390,31 @@ public class PlayerDivinityData {
         return offeringLedger;
     }
 
+    /** Active and completed divine quest chains and pilgrimages. */
+    public com.otectus.runic_gods.quest.DivineQuestState getQuests() {
+        return quests;
+    }
+
+    /** Standing, ranks, and insignias across religious orders. */
+    public com.otectus.runic_gods.order.OrderStandingState getOrders() {
+        return orders;
+    }
+
+    /** Discovered sacred sites, pilgrimage cooldowns, and read steles. */
+    public com.otectus.runic_gods.site.PilgrimageState getPilgrimages() {
+        return pilgrimages;
+    }
+
+    /** Unlocked divine weapon attunement tiers per deity. */
+    public com.otectus.runic_gods.item.AttunementState getAttunements() {
+        return attunements;
+    }
+
+    /** Personal divine omen cooldowns and active manifestation state. */
+    public com.otectus.runic_gods.omen.OmenPlayerState getOmens() {
+        return omens;
+    }
+
     /** The play-time clock and the deadlines measured on it. */
     public ClockState getClock() {
         return clock;
@@ -465,6 +502,11 @@ public class PlayerDivinityData {
         tag.put("Devotion", devotion.save());
         tag.put("Rituals", rituals.save());
         tag.put("OfferingLedger", offeringLedger.save());
+        tag.put("Quests", quests.save());
+        tag.put("Orders", orders.save());
+        tag.put("Pilgrimages", pilgrimages.save());
+        tag.put("Attunements", attunements.save());
+        tag.put("Omens", omens.save());
         if (migrationRecord != null) {
             tag.put("MigrationRecord", migrationRecord.copy());
         }
@@ -588,6 +630,11 @@ public class PlayerDivinityData {
         devotion.load(tag.getCompound("Devotion"));
         rituals.load(tag.getCompound("Rituals"));
         offeringLedger.load(tag.getCompound("OfferingLedger"));
+        quests.load(tag.getCompound("Quests"));
+        orders.load(tag.getCompound("Orders"));
+        pilgrimages.load(tag.getCompound("Pilgrimages"));
+        attunements.load(tag.getCompound("Attunements"));
+        omens.load(tag.getCompound("Omens"));
         if (schemaVersion < 3 && chosenGodId != null && offeringHistory.size() > 0) {
             // Migration 2 -> 3: the last day's offering clicks seed the ledger,
             // one count per click under each item's own category.
@@ -670,6 +717,11 @@ public class PlayerDivinityData {
         this.devotion.copyFrom(other.devotion);
         this.rituals.copyFrom(other.rituals);
         this.offeringLedger.copyFrom(other.offeringLedger);
+        this.quests.copyFrom(other.quests);
+        this.orders.copyFrom(other.orders);
+        this.pilgrimages.copyFrom(other.pilgrimages);
+        this.attunements.copyFrom(other.attunements);
+        this.omens.copyFrom(other.omens);
         this.loadedSchema = other.loadedSchema;
         this.futureRaw = other.futureRaw == null ? null : other.futureRaw.copy();
         this.migrationRecord = other.migrationRecord == null ? null : other.migrationRecord.copy();
@@ -720,6 +772,11 @@ public class PlayerDivinityData {
         reset();
         devotion.clearAll();
         rituals.clearAll();
+        quests.clearAll();
+        orders.clearAll();
+        pilgrimages.clearAll();
+        attunements.clearAll();
+        omens.clearAll();
         scarData.clear();
         monumentCooldownEndTicks.clear();
     }

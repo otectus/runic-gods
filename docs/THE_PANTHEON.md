@@ -30,7 +30,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
 - **Rivals:** Umbriel (primary), Chronyx (secondary)
 - **Binding items:** Forge Compass + Gold Ingot + `minecraft:iron_block` + Unbound Rune
 - **Prayer & maintenance:** `12s` prayer (`300s` cooldown, `+1.0` favor); grace `8h` play (Adventurer) / `72h` (Classic); decay `2.0/day`
-- **Offerings (`runic_gods:crafted_unused_high_quality`):** Must be **crafted by you** (crafting table or furnace) and **undamaged**. Accepts `#runic_gods:artisan_equipment` (tools, weapons, trimmable armor, shield, bow, crossbow, fishing rod, shears, flint & steel, brush, spyglass, clock, compass); denies `#runic_gods:mass_produced` and `#runic_gods:smithed_upgrades` (netherite upgrades). Base value `1.5`, `+0.3` per enchantment weight, diminishing factor `0.8`, min `0.05`.
+- **Offerings (`runic_gods:crafted_unused_high_quality`):** Must be **crafted by you** (crafting table, furnace, or supported Immersive Smithing / Tanning / Jewelry stations) and **undamaged**. Accepts `#runic_gods:artisan_equipment` (tools, weapons, trimmable armor, shield, bow, crossbow, fishing rod, shears, flint & steel, brush, spyglass, clock, compass); denies `#runic_gods:mass_produced` and `#runic_gods:smithed_upgrades` (netherite upgrades). Base value `1.5`, `+0.3` per enchantment weight, diminishing factor `0.8`, min `0.05`.
 
 ### Aurex tiers and rituals
 
@@ -49,7 +49,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Commission* (`commission`, contract): Craft requested iron/utility gear within `20m` (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of Thrift* (`no_item_break`) — `1h` play without breaking an item (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Aurex's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`2` Iron Golems) / `180s` (Warden + `mend` finale). Classic curse (`72h`): Weakness II, Unluck I, `1.15×` damage, `1.2×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.02` luck, `+15%` durability wear.
+- **Apostasy:** Phases `60s` / `120s` (`2` Iron Golems) / `180s` (`mend` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Weakness II, Unluck I, `1.15×` damage, `1.2×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.02` luck, `+15%` durability wear.
 - **Avatar:** `350` HP, `12` Armor, `12` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:worldshaper_hammer` plus `1` roll of either `2–5` Gold Ingots or `1–3` Netherite Scraps, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers mountains, hills, plains, hot/dry biomes).
 
 ---
@@ -82,7 +82,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Time to Spare* (`reserved_time`): Finish `2` Chronyx contracts with ≥`40%` time remaining (`+1.5` favor, `30m` cooldown, `3h` window).
 - **Vow:** *Vow of the Straight Path* (`no_teleport`) — `1h` play without teleporting (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Chronyx's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`4` Endermen) / `180s` (Warden + `route` finale). Classic curse (`72h`): Slowness III, Mining Fatigue II, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
+- **Apostasy:** Phases `45s` / `100s` (`4` Endermen) / `180s` (`route` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Slowness III, Mining Fatigue II, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
 - **Avatar:** `300` HP, `8` Armor, `12` Attack, `0.35` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:chrono_rapier` plus `1` roll of either `2–5` Diamonds or `1–3` Bottles o' Enchanting, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers hot/arid/mountain/hill biomes).
 
 ---
@@ -115,7 +115,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Hold the Line* (`hold_ground`, contract): Kill `6` hostiles within a `24`-block ring over `5m` (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of the Sworn Guardian* (`keep_ward`) — Keep a nearby ally (`8` blocks) alive for `30m` play (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Khelr's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`2` Ravagers) / `180s` (Warden + `duel` finale). Classic curse (`72h`): Weakness II, Slowness II, `1.3×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-5%` XP, `+12%` death loss, `-0.02` luck, `+10%` durability wear.
+- **Apostasy:** Phases `45s` / `100s` (`2` Ravagers) / `180s` (`duel` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Weakness II, Slowness II, `1.3×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-5%` XP, `+12%` death loss, `-0.02` luck, `+10%` durability wear.
 - **Avatar:** `350` HP, `12` Armor, `16` Attack, `0.32` Speed, `0.6` KB Res, melee archetype (enrages at `30%` HP). Drops `runic_gods:warblade_of_khelr` plus `1` roll of either `2–5` Netherite Scraps or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=3`, `nether=2`.
 
 ---
@@ -146,7 +146,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Town Warden* (`settlement_defense`): Defeat `5` hostiles within `48` blocks of a village meeting bell (`+2.0` favor, `20m` cooldown, `1h` window).
 - **Vow:** *Vow of Fair Dealing* (`harm_no_citizen`) — `1h` play harming no villager, wandering trader, iron golem, or peaceful recruit (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Meridian's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`3` Vindicators) / `180s` (Warden + `edict` finale). Classic curse (`72h`): Weakness II, Bad Omen II, `1.15×` damage, `1.2×` hunger drain. Scar: `-2%` max HP, `-5%` XP, `+10%` death loss, `-0.05` luck, `+10%` durability wear.
+- **Apostasy:** Phases `60s` / `120s` (`3` Vindicators) / `180s` (`edict` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Weakness II, Bad Omen II, `1.15×` damage, `1.2×` hunger drain. Scar: `-2%` max HP, `-5%` XP, `+10%` death loss, `-0.05` luck, `+10%` durability wear.
 - **Avatar:** `320` HP, `14` Armor, `10` Attack, `0.26` Speed, `0.7` KB Res, melee archetype. Drops `runic_gods:gavel_of_order` plus `1` roll of either `2–5` Emeralds or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers `plains=3`).
 
 ---
@@ -179,7 +179,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Reclaim* (`recover_belongings`): Recover ≥`50%` of your dropped items within `10m` (`+2.0` favor, `30m` cooldown). Automatically switches to *Night Vigil* (kill `5` undead at night, max `2` per type) if `keepInventory` or grave/corpse mods (`gravestone`, `tombstone`, `corpse`, `yigd`) prevent item drops.
 - **Vow:** *Vow of the Still Heart* (`no_death`) — `1h` play without dying (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Mortyss's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`4` Wither Skeletons) / `180s` (Warden + `escort` finale). Classic curse (`72h`): Wither II, Hunger II, `1.25×` damage, `1.5×` hunger drain. Scar: `-5%` max HP, `-8%` XP, `+12%` death loss, `-0.04` luck, `+12%` durability wear.
+- **Apostasy:** Phases `60s` / `120s` (`4` Wither Skeletons) / `180s` (`escort` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Wither II, Hunger II, `1.25×` damage, `1.5×` hunger drain. Scar: `-5%` max HP, `-8%` XP, `+12%` death loss, `-0.04` luck, `+12%` durability wear.
 - **Avatar:** `320` HP, `8` Armor, `14` Attack, `0.28` Speed, `0.5` KB Res, melee archetype (applies `Death Mark` stacks and spawns Soul Candles). Drops `runic_gods:soul_scythe` plus `1` roll of either `2–5` Nether Stars or `1–3` Wither Skeleton Skulls, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `core=2`, `nether=2` (prefers cold/taiga/swamp/mushroom biomes).
 
 ---
@@ -212,7 +212,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Spell Variety* (`afflict_distinct`): Inflict `3` distinct harmful effects on hostiles (`+1.5` favor, `20m` cooldown, `2h` window).
 - **Vow:** *Vow of the Clear Mind* (`no_potions`) — `1h` play without drinking potions or eating golden apples (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Nyxara's avatar.
-- **Apostasy:** Phases `50s` / `110s` (`3` Evokers) / `180s` (Warden + `sequence` finale). Classic curse (`72h`): Wither II, Darkness I, `1.25×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
+- **Apostasy:** Phases `50s` / `110s` (`3` Evokers) / `180s` (`sequence` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Wither II, Darkness I, `1.25×` damage, `1.3×` hunger drain. Scar: `-4%` max HP, `-6%` XP, `+10%` death loss, `-0.03` luck, `+12%` durability wear.
 - **Avatar:** `280` HP, `6` Armor, `14` Attack, `0.30` Speed, `0.4` KB Res, `caster` archetype. Drops `runic_gods:staff_of_the_veil` plus `1` roll of either `2–5` Amethyst Shards or `1–3` Enchanted Books, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `end=3` (prefers jungle, forest, swamp, mushroom biomes).
 
 ---
@@ -245,7 +245,7 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
   - *Marked Hunt* (`marked_hunt`, contract): Defeat `4` hostiles within `4m` while carrying a random debuff without curing with milk (`+3.0` favor, `30m` cooldown, limit `4`).
 - **Vow:** *Vow of the Gambler's Mark* (`carry_mark`) — Carry a random debuff (`45m` play) without curing it (`+5.0` favor / `-1.5` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Umbriel's avatar.
-- **Apostasy:** Phases `45s` / `100s` (`4` Witches) / `180s` (Warden + `gamble` finale). Classic curse (`72h`): Unluck III, Nausea I, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.06` luck, `+14%` durability wear.
+- **Apostasy:** Phases `45s` / `100s` (`4` Witches) / `180s` (`gamble` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Unluck III, Nausea I, `1.2×` damage, `1.3×` hunger drain. Scar: `-3%` max HP, `-5%` XP, `+10%` death loss, `-0.06` luck, `+14%` durability wear.
 - **Avatar:** `300` HP, `6` Armor, `12` Attack, `0.32` Speed, `0.4` KB Res, melee archetype. Drops `runic_gods:entropy_blade` plus `1` roll of either `2–5` Ender Pearls or `1–3` Diamonds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky`, `nether=1`, `end=2` (prefers `swamp=3`, `mushroom=3`).
 
 ---
@@ -274,9 +274,9 @@ All eight built-in gods use the same tier thresholds (`10` Initiate, `35` Devout
 
 - **Objectives:**
   - *Harvest and Replant* (`harvest_replant`): Harvest `8` ripe crops and replant each plot within `60s` (`+1.5` favor, `10m` cooldown, `30m` window).
-  - *Tend the Wounded* (`heal_allies`): Heal `20` points of missing health on allies with healing/regeneration potions, max `10` per target (`+2.0` favor, `20m` cooldown, `2h` window).
+  - *Tend the Wounded* (`heal_allies`): Heal `20` points of missing health on allies via healing/regeneration potions, Stormstrike ally arrows, or ally regeneration effects, max `10` per target (`+2.0` favor, `20m` cooldown, `2h` window).
   - *Restore the Wild* (`plant_habitat`): Plant `8` saplings or flowers of ≥`3` kinds on `#runic_gods:natural_ground` (`+2.0` favor, `30m` cooldown, `2h` window).
 - **Vow:** *Vow of the Green Hand* (`harm_no_wildlife`) — `1h` play harming no passive animal (`+4.0` favor / `-1.0` stake, `30m` cooldown).
 - **Ascendant Feat:** Complete all `3` objectives and keep `1` vow, **or** defeat Viren's avatar.
-- **Apostasy:** Phases `60s` / `120s` (`6` Wolves) / `180s` (Warden + `grove` finale). Classic curse (`72h`): Poison II, Hunger II, `1.2×` damage, `1.6×` hunger drain. Scar: `-5%` max HP, `-4%` XP, `+8%` death loss, `-0.03` luck, `+10%` durability wear.
+- **Apostasy:** Phases `60s` / `120s` (`6` Wolves) / `180s` (`grove` finale under Adventurer; Warden pursuer under Classic/`legacy`). Classic curse (`72h`): Poison II, Hunger II, `1.2×` damage, `1.6×` hunger drain. Scar: `-5%` max HP, `-4%` XP, `+8%` death loss, `-0.03` luck, `+10%` durability wear.
 - **Avatar:** `300` HP, `8` Armor, `10` Attack, `0.28` Speed, `0.5` KB Res, `ranged_bow` archetype. Drops `runic_gods:lifewood_bow` plus `1` roll of either `2–5` Golden Apples or `1–3` Emeralds, and `50%` chance for `1–3` Runic Fragments. Tower tags: `land`, `ocean`, `sky` (prefers jungle, forest, taiga, snowy/cold biomes).

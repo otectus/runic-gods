@@ -803,6 +803,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         if (currentPhase == BossPhase.ENRAGED || encounterController.phaseIndex() == 1
                 || pct <= enrageThreshold) {
             currentPhase = BossPhase.ENRAGED;
+            encounterController.syncPhaseAfterLoad(1);
             this.entityData.set(DATA_PHASE, (byte) BossPhase.ENRAGED.ordinal());
             this.entityData.set(DATA_ENRAGED, true);
             enrageAnnounced = true; // the enrage already happened before the save
@@ -1309,9 +1310,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        // Loaded owned objects are released even on chunk unload. Unloaded
-        // temporary blocks retain their scheduled expiry without loading chunks.
+        // Loaded owned objects are released on removal; clear transient shield absorption too so chunk
+        // unloads never persist the +20 shield barrier onto the boss permanently.
         if (!this.level().isClientSide() && reason != RemovalReason.KILLED) {
+            if (isShielding() && shieldGoal != null) {
+                shieldGoal.stop();
+            }
             encounterController.releaseOwnedObjects();
         }
         if (bossEvent != null) {

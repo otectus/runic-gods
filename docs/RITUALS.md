@@ -15,7 +15,7 @@ Each tier you reach with a patron god (`Initiate`, `Devout`, `Exalted`, `Ascenda
 
 - **Allies only:** Area buffs and healing reach only you, your scoreboard or FTB Teams party, your monument's party (`monument party add`), and fellow worshippers of the same god. Healing rituals (`Bloom`, `heal_aura`) also heal villagers, golems, recruits, and tamed animals/familiars — never hostile mobs.
 - **No free XP:** No ritual grants free experience levels.
-- **Player-owned cooldowns:** Cooldowns are saved on **you**, not on the monument block, so moving or rebuilding a monument never resets cooldowns.
+- **Player-owned cooldowns & session auras:** Cooldowns are saved on **you**, not on the monument block, so moving or rebuilding a monument never resets timers. Active area auras (`Anoint Workshop`, `Banner of Strife`, `Edict`, `Warden's Claim`) are server session state: a server restart ends active auras early, and casting the same aura replaces your previous one.
 - **Profile cooldown scaling:** Each ritual declares an Adventurer (`adventurer_cooldown`, session-scale) and Classic (`cooldown`, daily/weekly) cooldown, multiplied by `rituals.cooldownMultiplier`.
 - **Open-air relic actions:** For rituals that create a return point or toggleable pact (**Timeline Swap**, **Ledger Mark**, **Wild Pact**), **Sneak + Right-click in the air** while holding your god's relic triggers the return or ends the pact early.
 - **Ritual options:** Customize parameterized rituals before previewing:
@@ -58,7 +58,7 @@ Each tier you reach with a patron god (`Initiate`, `Devout`, `Exalted`, `Ascenda
 | Tier | Ritual (`id`) | Effect, cost, and rules | Cooldown (Adv / Classic) |
 |---|---|---|---|
 | Initiate | **Civic Tithe** (`civic_tithe`) | Costs `4` Emeralds to grant you **Hero of the Village I** for `20m`. | `20m` / `24h` |
-| Devout | **Edict** (`edict`) | Projects a `10m` protective aura (`24`-block radius around monument). Choose the rule via `/runic_gods ritual option edict <rule>`:<br>- `shelter` (default): Resistance I to allies<br>- `vigil`: nearby hostiles glow through walls<br>- `sanctuary`: blocks natural hostile spawns inside | `40m` / `2d` |
+| Devout | **Edict** (`edict`) | Projects a `10m` protective aura (`24`-block radius around monument). Choose the rule via `/runic_gods ritual option edict <rule>`:<br>- `shelter` (default): Resistance I to allies<br>- `vigil`: nearby hostiles glow through walls<br>- `sanctuary`: blocks natural, patrol, and reinforcement hostile spawns inside | `40m` / `2d` |
 | Exalted | **Census** (`census`) | Counts villagers, iron golems, beds, job sites, and bells within `48` blocks of the monument and grants you **Luck I** for `10m`. | `90m` / `7d` |
 | Ascendant | **Decree of Silence** (`decree_of_silence`) | Clears **Bad Omen** from allies within `24` blocks of the monument and grants them **Resistance I** and **Hero of the Village I** for `10m`. | `2h` / `7d` |
 

@@ -30,6 +30,16 @@ public final class ServerLifecycleCleanup {
         BindingService.clear();
         ConditionalCombatEffect.clearCache();
         com.otectus.runic_gods.effect.DeathRetention.clearTransient();
+        com.otectus.runic_gods.effect.VanillaCooldownReduction.clearAll();
+        com.otectus.runic_gods.effect.effects.ReactiveEffectsEffect.clearAll();
+        com.otectus.runic_gods.apostasy.LatentCurseManager.clearAll();
+        com.otectus.runic_gods.rivalry.EventExecutor.clearAll();
+        com.otectus.runic_gods.monument.ritual.RitualService.clearTransientState();
+        com.otectus.runic_gods.network.StatusRequestPacket.clearAll();
+        com.otectus.runic_gods.network.CodexRequestPacket.clearAll();
+        com.otectus.runic_gods.prayer.PrayerManager.clearCompletedNonces();
+        com.otectus.runic_gods.ceremony.CeremonyManager.clearAll();
+        com.otectus.runic_gods.compat.mca.TownsteadCompat.clearOnServerStop();
     }
 
     @SubscribeEvent

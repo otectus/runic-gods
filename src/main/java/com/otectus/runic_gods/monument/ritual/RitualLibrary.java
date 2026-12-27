@@ -328,6 +328,19 @@ final class RitualLibrary {
                 return RitualPlan.refuse(Component.translatable("runic_gods.devotion.contract_active",
                         Component.literal(context.data().getDevotion().contract().objective)));
             }
+            long now = context.data().getClock().onlineTicks();
+            ObjectiveProgress progress = context.data().getDevotion().progress(spec.key());
+            progress.roll(now, spec);
+            ObjectiveProgress.Offer blocked = progress.blocked(now, spec);
+            if (blocked == ObjectiveProgress.Offer.COOLDOWN) {
+                return RitualPlan.refuse(Component.translatable("runic_gods.devotion.cooling",
+                        com.otectus.runic_gods.devotion.DevotionText.name(spec),
+                        FaithClock.describeTicks(progress.cooldownEnd() - now)));
+            }
+            if (blocked == ObjectiveProgress.Offer.LIMITED) {
+                return RitualPlan.refuse(Component.translatable("runic_gods.devotion.limited",
+                        com.otectus.runic_gods.devotion.DevotionText.name(spec)));
+            }
             return RitualPlan.of(spec.key(), List.of(
                     Component.translatable("runic_gods.ritual.contract.begins",
                             com.otectus.runic_gods.devotion.DevotionText.name(spec)),
@@ -337,9 +350,10 @@ final class RitualLibrary {
 
         @Override
         public boolean perform(RitualContext context, RitualPlan plan) {
-            DevotionService.begin(context.player(), objective(context), 1.5);
+            Component reply = DevotionService.begin(context.player(), objective(context), 1.5);
             DevotionState.Contract contract = context.data().getDevotion().contract();
             if (contract == null) {
+                context.player().sendSystemMessage(reply);
                 return false;
             }
             feedback(context, SoundEvents.AMETHYST_BLOCK_CHIME, ParticleTypes.ELECTRIC_SPARK);
@@ -938,20 +952,25 @@ final class RitualLibrary {
         private static final int RADIUS = 8;
         private static final int MAX_PLOTS = 32;
         private static final long PLOT_COOLDOWN = 24_000L;
-        private static final Map<String, Long> GROWN = new ConcurrentHashMap<>();
+        private static final Map<String, Long> GROWN_FALLBACK = new ConcurrentHashMap<>();
 
         static List<BlockPos> plots(RitualContext context) {
             List<BlockPos> plots = new ArrayList<>();
             ServerLevel level = context.level();
             BlockPos center = context.monument().getBlockPos();
             long now = context.gameTime();
+            com.otectus.runic_gods.worldstate.GodWorldState worldState =
+                    level.getServer() == null ? null : com.otectus.runic_gods.worldstate.GodWorldState.get(level.getServer());
             for (BlockPos pos : BlockPos.betweenClosed(center.offset(-RADIUS, -2, -RADIUS), center.offset(RADIUS, 2, RADIUS))) {
                 if (plots.size() >= MAX_PLOTS) break;
                 if (!level.isLoaded(pos) || !level.mayInteract(context.player(), pos)) continue;
                 BlockState state = level.getBlockState(pos);
                 if (!(state.getBlock() instanceof CropBlock crop) || crop.isMaxAge(state)) continue;
-                Long last = GROWN.get(key(level, pos));
-                if (last != null && now - last < PLOT_COOLDOWN) continue;
+                String plotKey = key(level, pos);
+                long last = worldState != null
+                        ? worldState.seasonalPlotLastTick(plotKey)
+                        : GROWN_FALLBACK.getOrDefault(plotKey, -1L);
+                if (last >= 0L && now >= last && now - last < PLOT_COOLDOWN) continue;
                 plots.add(pos.immutable());
             }
             return plots;
@@ -979,8 +998,10 @@ final class RitualLibrary {
             }
             ServerLevel level = context.level();
             long now = context.gameTime();
-            if (GROWN.size() > 4096) {
-                GROWN.entrySet().removeIf(entry -> now - entry.getValue() >= PLOT_COOLDOWN);
+            com.otectus.runic_gods.worldstate.GodWorldState worldState =
+                    level.getServer() == null ? null : com.otectus.runic_gods.worldstate.GodWorldState.get(level.getServer());
+            if (worldState == null && GROWN_FALLBACK.size() > 4096) {
+                GROWN_FALLBACK.entrySet().removeIf(entry -> now - entry.getValue() >= PLOT_COOLDOWN);
             }
             for (BlockPos pos : plots) {
                 BlockState state = level.getBlockState(pos);
@@ -989,15 +1010,20 @@ final class RitualLibrary {
                     com.otectus.runic_gods.vfx.CosmeticBursts.burst(level, com.otectus.runic_gods.vfx.CosmeticCategory.RITUAL,
                             context.monument().getBlockPos().hashCode(), ParticleTypes.HAPPY_VILLAGER,
                             Vec3.atCenterOf(pos), 3, 0.3, 0);
-                    GROWN.put(key(level, pos), now);
+                    String plotKey = key(level, pos);
+                    if (worldState != null) {
+                        worldState.recordSeasonalPlot(plotKey, now, PLOT_COOLDOWN);
+                    } else {
+                        GROWN_FALLBACK.put(plotKey, now);
+                    }
                 }
             }
             feedback(context, SoundEvents.AMETHYST_BLOCK_CHIME, ParticleTypes.SPORE_BLOSSOM_AIR);
             return true;
         }
 
-        static void clearForTests() {
-            GROWN.clear();
+        public static void clearForTests() {
+            GROWN_FALLBACK.clear();
         }
     }
 

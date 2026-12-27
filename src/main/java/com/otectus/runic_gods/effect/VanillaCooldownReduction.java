@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -51,6 +52,22 @@ public final class VanillaCooldownReduction {
         if (allowlist().containsKey(item) && multiplier(player) < 1.0f) {
             PENDING.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(item);
         }
+    }
+
+    /** Consumables such as Chorus Fruit start their cooldown on finishUsingItem, not on initial right-click. */
+    @SubscribeEvent
+    public static void onUseFinish(LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Item item = event.getItem().getItem();
+        if (allowlist().containsKey(item) && multiplier(player) < 1.0f) {
+            PENDING.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(item);
+        }
+    }
+
+    public static void clearAll() {
+        PENDING.clear();
     }
 
     @SubscribeEvent

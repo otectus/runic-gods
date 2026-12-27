@@ -59,4 +59,8 @@ public class StatusRequestPacket {
     public static void forget(UUID player) {
         LAST.remove(player);
     }
+
+    public static void clearAll() {
+        LAST.clear();
+    }
 }
