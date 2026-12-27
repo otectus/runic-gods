@@ -17,8 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -75,7 +75,7 @@ public class DivineStatusScreen extends Screen {
     }
 
     private static ResourceLocation entry(String path) {
-        return new ResourceLocation(RunicGodsMod.MODID, path);
+        return ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, path);
     }
 
     /** A newer snapshot of the same session replaces the view in place. */
@@ -191,8 +191,8 @@ public class DivineStatusScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFD700);
         graphics.fill(left - 4, bodyTop - 4, left + panel + 4 + SCROLLBAR, bodyTop + bodyHeight + 4, 0xC0101018);
         graphics.renderOutline(left - 4, bodyTop - 4, panel + 8 + SCROLLBAR, bodyHeight + 8,
@@ -221,12 +221,16 @@ public class DivineStatusScreen extends Screen {
         }
         graphics.drawCenteredString(this.font, Component.translatable("runic_gods.status.screen.keys"),
                 this.width / 2, bodyTop + bodyHeight + 7, 0xA0A0A0);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        scroll = Mth.clamp(scroll - (int) Math.signum(delta) * 3, 0, maxScroll());
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        scroll = Mth.clamp(scroll - (int) Math.signum(scrollY) * 3, 0, maxScroll());
         return true;
     }
 

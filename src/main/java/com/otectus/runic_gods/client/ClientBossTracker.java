@@ -2,12 +2,13 @@ package com.otectus.runic_gods.client;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.Collections;
 import java.util.Set;
@@ -18,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * handlers do not have to walk every rendered entity each tick.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class ClientBossTracker {
 
     private static final Set<GodBossEntity> TRACKED =

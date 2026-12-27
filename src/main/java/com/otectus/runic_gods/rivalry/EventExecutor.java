@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.rivalry;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -20,8 +22,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +53,9 @@ public class EventExecutor {
      * Execute a divine event, applying its effects to affected players.
      */
     public static void execute(MinecraftServer server, DivineEvent event) {
-        if (MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.RivalPressureEvent(event.sourceGodId().toString(),
+        if (NeoForge.EVENT_BUS.post(new RunicGodsEvents.RivalPressureEvent(event.sourceGodId().toString(),
                 event.targetGodId().toString(), event.type().name().toLowerCase(Locale.ROOT),
-                event.severity().name().toLowerCase(Locale.ROOT), List.copyOf(event.affectedPlayers())))) {
+                event.severity().name().toLowerCase(Locale.ROOT), List.copyOf(event.affectedPlayers()))).isCanceled()) {
             RunicGodsMod.LOGGER.info("Divine event {} was cancelled by a listener", event.eventId());
             return;
         }
@@ -159,12 +160,12 @@ public class EventExecutor {
             if (!element.isJsonObject()) continue;
             JsonObject entry = element.getAsJsonObject();
             ResourceLocation id = entry.has("effect_id") ? ResourceLocation.tryParse(entry.get("effect_id").getAsString()) : null;
-            MobEffect effect = id == null || !ForgeRegistries.MOB_EFFECTS.containsKey(id) ? null
-                    : ForgeRegistries.MOB_EFFECTS.getValue(id);
-            if (effect == null || (effect == MobEffects.BAD_OMEN && !raidOmen())) continue;
+            var holderOpt = id == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<MobEffect>>empty()
+                    : BuiltInRegistries.MOB_EFFECT.getHolder(id);
+            if (holderOpt.isEmpty() || (holderOpt.get().is(MobEffects.BAD_OMEN) && !raidOmen())) continue;
             int amplifier = entry.has("amplifier") ? Math.max(0, Math.min(4, entry.get("amplifier").getAsInt())) : 0;
             int ticks = entry.has("duration_seconds") ? Math.max(20, entry.get("duration_seconds").getAsInt() * 20) : maxTicks;
-            effects.add(new MobEffectInstance(effect, Math.min(ticks, Math.max(20, maxTicks)), amplifier, true, true, true));
+            effects.add(new MobEffectInstance(holderOpt.get(), Math.min(ticks, Math.max(20, maxTicks)), amplifier, true, true, true));
         }
         return effects;
     }
@@ -224,6 +225,14 @@ public class EventExecutor {
     public static void cleanup(MinecraftServer server, DivineEvent event) {
         activeEffects.remove(event.eventId());
         for (UUID playerId : event.affectedPlayers()) {
+            boolean stillAffected = false;
+            for (EventEffects remaining : activeEffects.values()) {
+                if (remaining.event().affectedPlayers().contains(playerId)) {
+                    stillAffected = true;
+                    break;
+                }
+            }
+            if (stillAffected) continue;
             ServerPlayer player = server.getPlayerList().getPlayer(playerId);
             if (player != null) {
                 OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_RIVALRY);
@@ -235,6 +244,10 @@ public class EventExecutor {
     /** Drops every rivalry lease a player holds, e.g. when the mode is switched away from LEGACY. */
     public static void cleanupForPlayer(ServerPlayer player) {
         OwnedEffectLedger.releaseAll(player, OwnedEffectLedger.SOURCE_RIVALRY);
+    }
+
+    public static void clearAll() {
+        activeEffects.clear();
     }
 
     public static int getActiveEffectsCount() {

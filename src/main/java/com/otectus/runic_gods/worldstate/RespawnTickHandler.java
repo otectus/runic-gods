@@ -1,5 +1,9 @@
 package com.otectus.runic_gods.worldstate;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.BossSpawnAnimationHandler;
 import com.otectus.runic_gods.config.RunicGodsConfig;
@@ -24,26 +28,24 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class RespawnTickHandler {
     private static int tickCounter = 0;
     private static final int CHECK_INTERVAL = 200; // Every 10 seconds
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post event) {
         if (++tickCounter < CHECK_INTERVAL) return;
         tickCounter = 0;
 
@@ -126,7 +128,7 @@ public class RespawnTickHandler {
         BrassAmberBattletowersCompat.Conquest conquest = BrassAmberBattletowersCompat.conquer(level, record);
         if (!conquest.found()) return false;
         if (conquest.firstNotice() && conquest.tower() != null) {
-            Item eye = ForgeRegistries.ITEMS.getValue(conquest.tower().guardianEyeItem());
+            Item eye = BuiltInRegistries.ITEM.get(conquest.tower().guardianEyeItem());
             if (eye != null && eye != Items.AIR) {
                 ItemStack stack = new ItemStack(eye);
                 if (!challenger.getInventory().add(stack)) challenger.drop(stack, false);
@@ -184,6 +186,6 @@ public class RespawnTickHandler {
             return;
         }
         state.putArena(record.markAlive(bossUUID.get()));
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(record.godId(), center));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(record.godId(), center));
     }
 }

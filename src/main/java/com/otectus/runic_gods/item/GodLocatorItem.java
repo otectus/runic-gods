@@ -80,13 +80,31 @@ public class GodLocatorItem extends Item {
             TowerAssignment elsewhere = state.arenasFor(this.godId).get(0);
             serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.other_dimension", godName,
                     elsewhere.dimension()).withStyle(ChatFormatting.GRAY));
-        } else if (com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.status()
-                == com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.AdapterStatus.ACTIVE) {
-            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.undiscovered", godName, godName)
-                    .withStyle(ChatFormatting.GRAY));
         } else {
-            serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.no_provider", godName, godName)
-                    .withStyle(ChatFormatting.GRAY));
+            // Standalone Living Pantheon route: guide the player to the god's Temple Sanctuary or Shrine.
+            var sacredSite = com.otectus.runic_gods.site.SacredSiteService.locateNearestSite(
+                    serverPlayer.serverLevel(), playerPos, this.godId,
+                    com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind.TEMPLE, true);
+            if (sacredSite.isEmpty()) {
+                sacredSite = com.otectus.runic_gods.site.SacredSiteService.locateNearestSite(
+                        serverPlayer.serverLevel(), playerPos, this.godId, null, true);
+            }
+            if (sacredSite.isPresent()) {
+                var site = sacredSite.get();
+                BlockPos at = site.center();
+                int distance = (int) Math.sqrt(at.distSqr(playerPos));
+                Component direction = direction(at.getX() - playerPos.getX(), at.getZ() - playerPos.getZ());
+                serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.sacred_site",
+                        Component.translatable("runic_gods.site.kind." + site.kind().key()),
+                        godName, distance, direction, at.getX(), at.getY(), at.getZ()).withStyle(ChatFormatting.GOLD));
+            } else if (com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.status()
+                    == com.otectus.runic_gods.compat.BrassAmberBattletowersCompat.AdapterStatus.ACTIVE) {
+                serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.undiscovered", godName, godName)
+                        .withStyle(ChatFormatting.GRAY));
+            } else {
+                serverPlayer.sendSystemMessage(Component.translatable("runic_gods.locator.no_provider", godName, godName)
+                        .withStyle(ChatFormatting.GRAY));
+            }
         }
 
         player.getCooldowns().addCooldown(this, RunicGodsConfig.COMMON.locatorCooldownTicks.get());
@@ -98,7 +116,7 @@ public class GodLocatorItem extends Item {
      * falling back to the raw god ID if the definition isn't available.
      */
     private String resolveGodName() {
-        GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(this.godId));
+        GodDefinition god = RunicGodsDataManager.getGods().get(ResourceLocation.parse(this.godId));
         return god != null ? god.displayName() : this.godId;
     }
 
@@ -110,10 +128,9 @@ public class GodLocatorItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level,
-                                 List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         // Per-god thematic description (e.g. "runic_gods.locator.desc.aurex")
-        ResourceLocation godLoc = new ResourceLocation(this.godId);
+        ResourceLocation godLoc = ResourceLocation.parse(this.godId);
         tooltip.add(Component.translatable("runic_gods.locator.desc." + godLoc.getPath())
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         // Functional hint

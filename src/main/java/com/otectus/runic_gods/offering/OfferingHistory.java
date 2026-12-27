@@ -1,10 +1,11 @@
 package com.otectus.runic_gods.offering;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -37,7 +38,7 @@ public class OfferingHistory {
     }
 
     public void record(Item item) {
-        record(ForgeRegistries.ITEMS.getKey(item).toString());
+        record(BuiltInRegistries.ITEM.getKey(item).toString());
     }
 
     /**
@@ -53,7 +54,7 @@ public class OfferingHistory {
     }
 
     public int countRecent(Item item, long withinMs) {
-        String itemId = ForgeRegistries.ITEMS.getKey(item).toString();
+        String itemId = BuiltInRegistries.ITEM.getKey(item).toString();
         long cutoff = System.currentTimeMillis() - withinMs;
         return (int) entries.stream()
                 .filter(e -> e.itemId().equals(itemId) && e.epochMs() > cutoff)

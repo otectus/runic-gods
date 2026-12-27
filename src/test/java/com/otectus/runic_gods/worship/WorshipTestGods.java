@@ -37,7 +37,7 @@ final class WorshipTestGods {
                 }
                 """.formatted(decayPerDay, initiate, devout, exalted, ascendant, graceHours);
         JsonObject object = JsonParser.parseString(json).getAsJsonObject();
-        return GodDefinition.fromJson(new ResourceLocation("runic_gods", "test_god"), object)
+        return GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "test_god"), object)
                 .orElseThrow(() -> new IllegalStateException("test god failed to parse"));
     }
 }

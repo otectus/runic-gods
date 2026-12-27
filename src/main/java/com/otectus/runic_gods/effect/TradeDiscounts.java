@@ -6,9 +6,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraftforge.event.entity.player.PlayerContainerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ import java.util.List;
  * restocks and every other discount, and never goes below the configured floor
  * or a price of one.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class TradeDiscounts {
 
     /** The most any combination of discounts may take off a trade's base price. */

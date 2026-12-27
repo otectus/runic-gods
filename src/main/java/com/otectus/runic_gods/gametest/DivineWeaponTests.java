@@ -17,10 +17,10 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -56,7 +56,8 @@ public class DivineWeaponTests {
 
         ServerPlayer player = GameTestSupport.mockServerPlayer(helper, PLAYER_POS);
         ItemStack crossbow = new ItemStack(ModItems.LIFEWOOD_CROSSBOW.get());
-        CrossbowItem.setCharged(crossbow, true);
+        crossbow.set(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
+                net.minecraft.world.item.component.ChargedProjectiles.of(new ItemStack(net.minecraft.world.item.Items.ARROW)));
         player.setItemInHand(InteractionHand.MAIN_HAND, crossbow);
         player.setShiftKeyDown(true);
 
@@ -69,7 +70,7 @@ public class DivineWeaponTests {
         // A pig, not a zombie: the undead are immune to poison, which would make
         // the second half of this assertion prove nothing.
         Pig target = helper.spawn(EntityType.PIG, TARGET_POS);
-        MinecraftForge.EVENT_BUS.post(new ProjectileImpactEvent(
+        NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(
                 bolts.get(0), new EntityHitResult(target)));
         helper.assertFalse(target.hasEffect(MobEffects.POISON), "impact before successful damage applied poison");
         target.hurt(helper.getLevel().damageSources().arrow(bolts.get(0), player), 3);
@@ -83,7 +84,8 @@ public class DivineWeaponTests {
 
         // The stored charge has to go with the charge flag, or a reload duplicates it.
         helper.assertFalse(CrossbowItem.isCharged(crossbow), "the crossbow stayed charged");
-        helper.assertFalse(crossbow.hasTag() && crossbow.getTag().contains("ChargedProjectiles"),
+        helper.assertTrue(crossbow.getOrDefault(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
+                        net.minecraft.world.item.component.ChargedProjectiles.EMPTY).isEmpty(),
                 "the fired charge was left on the stack");
 
         bolts.get(0).discard();

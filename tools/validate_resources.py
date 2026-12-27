@@ -34,7 +34,7 @@ ASSETS = RES / "assets/runic_gods"
 DATA = RES / "data/runic_gods"
 REGISTRY = ROOT / "src/main/java/com/otectus/runic_gods/registry"
 EXAMPLES = ROOT / "docs/examples"
-PACK_FORMAT = 15
+PACK_FORMAT = 48
 MOD = "runic_gods"
 FINALES = {"mend", "route", "duel", "edict", "escort", "sequence", "gamble", "grove", "legacy"}
 OWN_TRIGGERS = {"runic_gods:god_defeated", "runic_gods:milestone"}
@@ -121,7 +121,7 @@ def check_models(files: dict[Path, object]) -> None:
 
 def walk_items(node: object, where: Path, context: str) -> None:
     if isinstance(node, dict):
-        for key in ("item", "result"):
+        for key in ("item", "result", "id"):
             value = node.get(key)
             if isinstance(value, str):
                 own_item(value, where, context)
@@ -133,14 +133,14 @@ def walk_items(node: object, where: Path, context: str) -> None:
 
 
 def check_data(files: dict[Path, object], lang: dict[str, str]) -> None:
-    advancements = {p.relative_to(DATA / "advancements").with_suffix("").as_posix()
-                    for p in files if DATA / "advancements" in p.parents}
+    advancements = {p.relative_to(DATA / "advancement").with_suffix("").as_posix()
+                    for p in files if DATA / "advancement" in p.parents}
     for path, data in files.items():
         if DATA not in path.parents:
             continue
         section = path.relative_to(DATA).parts[0]
-        if section in ("recipes", "loot_tables"):
-            walk_items(data, path, section[:-1])
+        if section in ("recipe", "loot_table"):
+            walk_items(data, path, section)
         elif section == "tags" and isinstance(data, dict):
             kind = path.relative_to(DATA / "tags").parts[0]
             for value in data.get("values", []):
@@ -154,15 +154,15 @@ def check_data(files: dict[Path, object], lang: dict[str, str]) -> None:
                         if not target.exists():
                             error(path, f"tag reference '{raw}' does not exist")
                 elif raw.startswith(MOD + ":"):
-                    pool = BLOCKS if kind == "blocks" else ITEMS if kind == "items" else None
+                    pool = BLOCKS if kind == "block" else ITEMS if kind == "item" else None
                     if pool is not None and raw.split(":", 1)[1] not in pool:
                         error(path, f"tag value '{raw}' is not registered")
-        elif section == "advancements" and isinstance(data, dict):
+        elif section == "advancement" and isinstance(data, dict):
             parent = data.get("parent")
             if isinstance(parent, str) and parent.startswith(MOD + ":") and parent.split(":", 1)[1] not in advancements:
                 error(path, f"parent advancement '{parent}' does not exist")
             display = data.get("display", {})
-            icon = display.get("icon", {}).get("item")
+            icon = display.get("icon", {}).get("id")
             if icon:
                 own_item(icon, path, "icon")
             for field in ("title", "description"):
@@ -174,7 +174,7 @@ def check_data(files: dict[Path, object], lang: dict[str, str]) -> None:
                 if not trigger.startswith("minecraft:") and trigger not in OWN_TRIGGERS:
                     error(path, f"criterion '{name}' uses unknown trigger '{trigger}'")
             for recipe in data.get("rewards", {}).get("recipes", []):
-                if recipe.startswith(MOD + ":") and not (DATA / "recipes" / f"{recipe.split(':', 1)[1]}.json").exists():
+                if recipe.startswith(MOD + ":") and not (DATA / "recipe" / f"{recipe.split(':', 1)[1]}.json").exists():
                     error(path, f"rewards unknown recipe '{recipe}'")
 
 
@@ -205,8 +205,8 @@ def check_examples(files: dict[Path, object]) -> None:
             if pack / "data" not in path.parents:
                 continue
             parts = path.relative_to(pack / "data").parts
-            if len(parts) > 1 and parts[1] in ("recipes", "loot_tables"):
-                walk_items(data, path, parts[1][:-1])
+            if len(parts) > 1 and parts[1] in ("recipe", "loot_table"):
+                walk_items(data, path, parts[1])
 
 
 def check_gods(lang: dict[str, str]) -> None:
@@ -289,7 +289,7 @@ def check_codex(files: dict[Path, object], lang: dict[str, str]) -> None:
             for raw in ([page["recipe"]] if "recipe" in page else page.get("recipes", [])):
                 rid = raw if ":" in raw else f"minecraft:{raw}"
                 ns, name = rid.split(":", 1)
-                if ns == MOD and not (DATA / "recipes" / f"{name}.json").exists():
+                if ns == MOD and not (DATA / "recipe" / f"{name}.json").exists():
                     error(path, f"draws missing recipe '{raw}'")
         for target in data.get("see_also", []):
             tid = target if ":" in target else f"{MOD}:{target}"

@@ -9,8 +9,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Proves a boss keeps its health percentage, phase and final-phase index across
@@ -42,7 +42,7 @@ public class BossPersistenceTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena", timeoutTicks = 400)
     public static void enragedStateSurvivesNbtRoundTrip(GameTestHelper helper) {
         GodBossEntity boss = GameTestSupport.spawnBoss(helper, AUREX, SPAWN);
-        Player target = helper.makeMockSurvivalPlayer();
+        Player target = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         target.setPos(boss.getX() + 4, boss.getY(), boss.getZ());
 
         helper.runAfterDelay(2, () -> {
@@ -75,7 +75,7 @@ public class BossPersistenceTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena", timeoutTicks = 400)
     public static void reloadDoesNotReplayEnrageVfx(GameTestHelper helper) {
         GodBossEntity boss = GameTestSupport.spawnBoss(helper, AUREX, SPAWN);
-        Player target = helper.makeMockSurvivalPlayer();
+        Player target = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         target.setPos(boss.getX() + 4, boss.getY(), boss.getZ());
 
         helper.runAfterDelay(2, () -> {

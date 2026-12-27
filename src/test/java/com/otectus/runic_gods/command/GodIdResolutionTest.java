@@ -18,8 +18,8 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class GodIdResolutionTest {
 
-    private static final ResourceLocation AUREX = new ResourceLocation("runic_gods", "aurex");
-    private static final ResourceLocation ZEUS = new ResourceLocation("mypack", "zeus");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex");
+    private static final ResourceLocation ZEUS = ResourceLocation.fromNamespaceAndPath("mypack", "zeus");
 
     @BeforeEach
     void loadGods() {
@@ -43,7 +43,7 @@ class GodIdResolutionTest {
 
     @Test
     void resolvesBarePathParsedAsMinecraftNamespace() {
-        var resolved = RunicGodsCommands.resolveGod(new ResourceLocation("minecraft", "aurex"));
+        var resolved = RunicGodsCommands.resolveGod(ResourceLocation.fromNamespaceAndPath("minecraft", "aurex"));
         assertNotNull(resolved);
         assertEquals(AUREX, resolved.getKey());
     }
@@ -72,7 +72,7 @@ class GodIdResolutionTest {
     @Test
     void returnsNullForUnknownGod() {
         assertNull(RunicGodsCommands.resolveGod("nope"));
-        assertNull(RunicGodsCommands.resolveGod(new ResourceLocation("runic_gods", "nope")));
+        assertNull(RunicGodsCommands.resolveGod(ResourceLocation.fromNamespaceAndPath("runic_gods", "nope")));
     }
 
     private static GodDefinition parse(ResourceLocation id) {

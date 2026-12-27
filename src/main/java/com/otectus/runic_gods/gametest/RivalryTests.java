@@ -29,9 +29,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.UUID;
@@ -46,9 +46,9 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class RivalryTests {
 
-    private static final ResourceLocation KHELR = new ResourceLocation(RunicGodsMod.MODID, "khelr");
-    private static final ResourceLocation MERIDIAN = new ResourceLocation(RunicGodsMod.MODID, "meridian");
-    private static final ResourceLocation NYXARA = new ResourceLocation(RunicGodsMod.MODID, "nyxara");
+    private static final ResourceLocation KHELR = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "khelr");
+    private static final ResourceLocation MERIDIAN = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "meridian");
+    private static final ResourceLocation NYXARA = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "nyxara");
     private static final BlockPos MONUMENT_POS = new BlockPos(3, 2, 12);
 
     private static ServerPlayer worshipper(GameTestHelper helper, ResourceLocation god, BlockPos at, float favor) {
@@ -76,7 +76,7 @@ public class RivalryTests {
                         .noneMatch(effect -> effect.getEffect() == MobEffects.BAD_OMEN),
                 "a LEGACY faith test could start a raid without legacyRaidOmen");
         helper.assertFalse(EventExecutor.authoredEffects(RunicGodsDataManager.getGods()
-                        .get(new ResourceLocation(RunicGodsMod.MODID, "viren")), 600).isEmpty(),
+                        .get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "viren")), 600).isEmpty(),
                 "Viren's authored rival pressure was not read");
         helper.succeed();
     }
@@ -140,7 +140,7 @@ public class RivalryTests {
         long now = helper.getLevel().getServer().overworld().getGameTime();
 
         RivalryService.notePrayer(khelr, KHELR.toString(), now);
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(meridian,
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(meridian,
                 RunicGodsDataManager.getGods().get(MERIDIAN), 1f));
         float gain = RivalryService.reconciliationFavor();
         // Meridian's own prayer may also move devotion; the reconciliation's share is what is checked.
@@ -148,7 +148,7 @@ public class RivalryTests {
                 "the reconciliation did not reward both: " + favor(khelr) + ", " + favor(meridian));
 
         RivalryService.notePrayer(khelr, KHELR.toString(), now);
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(meridian,
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(meridian,
                 RunicGodsDataManager.getGods().get(MERIDIAN), 1f));
         helper.assertTrue(Math.abs(favor(khelr) - 20f - gain) < 0.01f, "the same pair reconciled twice in a day");
         helper.succeed();

@@ -1,0 +1,8 @@
+{
+  "multipart": [
+    { "when": { "facing": "north" }, "apply": { "model": "runic_gods:block/sacred_altar" } },
+    { "when": { "facing": "east" }, "apply": { "model": "runic_gods:block/sacred_altar", "y": 90 } },
+    { "when": { "facing": "south" }, "apply": { "model": "runic_gods:block/sacred_altar", "y": 180 } },
+    { "when": { "facing": "west" }, "apply": { "model": "runic_gods:block/sacred_altar", "y": 270 } }
+  ]
+}

@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.prayer;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
@@ -23,9 +25,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.Collections;
 import java.util.Iterator;
@@ -35,7 +37,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class PrayerManager {
     private static final Map<UUID, PrayerSession> activeSessions = new ConcurrentHashMap<>();
 
@@ -153,7 +155,14 @@ public class PrayerManager {
      * for the same session is a no-op, so a duplicated completion grants nothing.
      */
     static boolean claimCompletion(PrayerSession session) {
+        if (completedNonces.size() > 4096) {
+            completedNonces.clear();
+        }
         return completedNonces.add(session.getNonce());
+    }
+
+    public static void clearCompletedNonces() {
+        completedNonces.clear();
     }
 
     /** Cleared on server start and stop: a session cannot outlive the world it began in. */
@@ -163,10 +172,8 @@ public class PrayerManager {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onServerTick(ServerTickEvent.Post event) {
+        
 
         long currentTick = event.getServer().overworld().getGameTime();
 

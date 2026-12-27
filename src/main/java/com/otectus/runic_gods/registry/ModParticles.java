@@ -1,46 +1,56 @@
 package com.otectus.runic_gods.registry;
 
-import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.particle.DivineGlyphOptions;
 import com.otectus.runic_gods.particle.DomainMoteOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModParticles {
 
     public static final DeferredRegister<ParticleType<?>> PARTICLE_TYPES =
-            DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, RunicGodsMod.MODID);
+            DeferredRegister.create(Registries.PARTICLE_TYPE, RunicGodsMod.MODID);
 
-    public static final RegistryObject<SimpleParticleType> DIVINE_AURA =
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DIVINE_AURA =
             PARTICLE_TYPES.register("divine_aura", () -> new SimpleParticleType(false));
 
-    public static final RegistryObject<SimpleParticleType> DIVINE_RUNE =
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DIVINE_RUNE =
             PARTICLE_TYPES.register("divine_rune", () -> new SimpleParticleType(false));
 
-    public static final RegistryObject<SimpleParticleType> DIVINE_BURST =
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DIVINE_BURST =
             PARTICLE_TYPES.register("divine_burst", () -> new SimpleParticleType(false));
 
-    /** Per-god glyph symbol; carries the sprite index and domain tint in its options. */
-    public static final RegistryObject<ParticleType<DivineGlyphOptions>> DIVINE_GLYPH =
+    public static final DeferredHolder<ParticleType<?>, ParticleType<DivineGlyphOptions>> DIVINE_GLYPH =
             PARTICLE_TYPES.register("divine_glyph", () ->
-                    new ParticleType<DivineGlyphOptions>(false, DivineGlyphOptions.DESERIALIZER) {
+                    new ParticleType<DivineGlyphOptions>(false) {
                         @Override
-                        public Codec<DivineGlyphOptions> codec() {
+                        public MapCodec<DivineGlyphOptions> codec() {
                             return DivineGlyphOptions.CODEC;
+                        }
+
+                        @Override
+                        public StreamCodec<? super RegistryFriendlyByteBuf, DivineGlyphOptions> streamCodec() {
+                            return DivineGlyphOptions.STREAM_CODEC;
                         }
                     });
 
-    /** An effect cloud's mote, tinted with the domain's VFX shade carried in its options. */
-    public static final RegistryObject<ParticleType<DomainMoteOptions>> DOMAIN_MOTE =
+    public static final DeferredHolder<ParticleType<?>, ParticleType<DomainMoteOptions>> DOMAIN_MOTE =
             PARTICLE_TYPES.register("domain_mote", () ->
-                    new ParticleType<DomainMoteOptions>(false, DomainMoteOptions.DESERIALIZER) {
+                    new ParticleType<DomainMoteOptions>(false) {
                         @Override
-                        public Codec<DomainMoteOptions> codec() {
+                        public MapCodec<DomainMoteOptions> codec() {
                             return DomainMoteOptions.CODEC;
+                        }
+
+                        @Override
+                        public StreamCodec<? super RegistryFriendlyByteBuf, DomainMoteOptions> streamCodec() {
+                            return DomainMoteOptions.STREAM_CODEC;
                         }
                     });
 }

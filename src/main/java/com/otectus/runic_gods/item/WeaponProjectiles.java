@@ -1,21 +1,23 @@
 package com.otectus.runic_gods.item;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.util.PersistentData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.projectile.AbstractArrow;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /** Straight-flight arrows have a saved lease; only already-loaded arrows are ticked. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class WeaponProjectiles {
     private static final String EXPIRY = "runic_gods_arrow_expiry";
     private static final Map<UUID, AbstractArrow> ACTIVE = new LinkedHashMap<>();
@@ -44,8 +46,7 @@ public final class WeaponProjectiles {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick(ServerTickEvent.Post event) {
         if (ACTIVE.isEmpty()) return;
         // Discard invokes EntityLeaveLevelEvent synchronously, so remove via a
         // compact pending list after iteration rather than mutating it reentrantly.

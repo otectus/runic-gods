@@ -2,8 +2,8 @@ package com.otectus.runic_gods.client;
 
 import com.otectus.runic_gods.network.PrayerEndPacket;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * Client-side prayer state. The bar is interpolated locally from the shared

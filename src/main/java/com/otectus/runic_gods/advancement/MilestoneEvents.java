@@ -3,15 +3,16 @@ package com.otectus.runic_gods.advancement;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.compat.RunicGodsEvents;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Turns the faith path's events into {@code runic_gods:milestone} criteria.
  * Every producer is a post-commit event, so an advancement can only follow
  * something that actually happened.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class MilestoneEvents {
 
     private MilestoneEvents() {

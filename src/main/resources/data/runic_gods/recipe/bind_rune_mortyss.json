@@ -1,0 +1,22 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:mortyss",
+  "ingredients": [
+    {
+      "item": "runic_gods:death_bell"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:soul_soil"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "runic_gods:rune",
+    "components": {
+      "runic_gods:god_id": "runic_gods:mortyss"
+    }
+  }
+}

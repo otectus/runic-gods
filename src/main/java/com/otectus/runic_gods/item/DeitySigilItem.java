@@ -2,6 +2,7 @@ package com.otectus.runic_gods.item;
 
 import com.otectus.runic_gods.boss.BossSpawnAnimationHandler;
 import com.otectus.runic_gods.config.RunicGodsConfig;
+import com.otectus.runic_gods.util.ItemDataUtil;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import com.otectus.runic_gods.worldstate.TowerAssignment;
 import net.minecraft.ChatFormatting;
@@ -24,37 +25,26 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/**
- * Proof that a player has put a god down for the first time. Carries the god's
- * id in NBT so one item type covers the whole pantheon, and calls that god back
- * to its tower for a rematch when used within reach of the arena.
- */
 public class DeitySigilItem extends Item {
 
-    private static final String TAG_GOD_ID = "GodId";
-    /** How far outside the leash box a summoner may stand and still be "at" the tower. */
     private static final double SUMMON_RANGE = 48.0;
 
     public DeitySigilItem(Properties properties) {
         super(properties.stacksTo(1).rarity(Rarity.EPIC));
     }
 
-    /** A sigil bound to one god. */
     public static ItemStack createForGod(ResourceLocation godId) {
         ItemStack stack = new ItemStack(com.otectus.runic_gods.registry.ModItems.DEITY_SIGIL.get());
-        stack.getOrCreateTag().putString(TAG_GOD_ID, godId.toString());
+        ItemDataUtil.setGodIdRaw(stack, godId.toString());
         return stack;
     }
 
     @Nullable
     public static ResourceLocation getGodId(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains(TAG_GOD_ID)) {
-            return ResourceLocation.tryParse(stack.getTag().getString(TAG_GOD_ID));
-        }
-        return null;
+        String raw = ItemDataUtil.getGodIdRaw(stack);
+        return raw != null ? ResourceLocation.tryParse(raw) : null;
     }
 
-    /** The god's display-name key, matching the {@code god.<namespace>.<path>} lang entries. */
     private static Component godName(ResourceLocation godId) {
         return Component.translatable("god." + godId.getNamespace() + "." + godId.getPath());
     }
@@ -69,7 +59,7 @@ public class DeitySigilItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level,
+    public void appendHoverText(ItemStack stack, TooltipContext context,
                                 List<Component> tooltip, TooltipFlag flag) {
         ResourceLocation godId = getGodId(stack);
         if (godId != null) {
@@ -87,7 +77,6 @@ public class DeitySigilItem extends Item {
             return InteractionResultHolder.success(stack);
         }
 
-        // Sneak-use in the air: a ritual's return or a pact's early end, when one is waiting.
         if (player.isShiftKeyDown() && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
                 && com.otectus.runic_gods.monument.ritual.RitualRecall.tryUse(serverPlayer)) {
             return InteractionResultHolder.consume(stack);
@@ -107,7 +96,6 @@ public class DeitySigilItem extends Item {
         String godIdKey = godId.toString();
         String dimension = serverLevel.dimension().location().toString();
 
-        // The arena the player stands at: a rematch is called where it is fought.
         Optional<TowerAssignment> recordOpt = state.nearestArena(godIdKey, dimension, player.blockPosition())
                 .filter(TowerAssignment::respawns);
         if (recordOpt.isEmpty()) {
@@ -124,12 +112,11 @@ public class DeitySigilItem extends Item {
 
         Optional<UUID> bossUUID = BossSpawnAnimationHandler.beginSpawnSequence(serverLevel, record);
         if (bossUUID.isEmpty()) {
-            // The spawn never landed — the sigil stays in hand for another try.
             return refuse(player, stack, "failed");
         }
 
         state.putArena(record.markAlive(bossUUID.get()));
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new com.otectus.runic_gods.compat.RunicGodsEvents.BossSpawnedEvent(
                         godIdKey, record.center()));
 
@@ -144,13 +131,11 @@ public class DeitySigilItem extends Item {
         return InteractionResultHolder.consume(stack);
     }
 
-    /** The player is inside the leash box, or close enough to its centre. */
     private static boolean isAtTower(Player player, TowerAssignment record) {
         return record.bounds().isInside(player.blockPosition())
                 || record.center().distSqr(player.blockPosition()) <= SUMMON_RANGE * SUMMON_RANGE;
     }
 
-    /** Actionbar refusal; the stack is returned untouched. */
     private static InteractionResultHolder<ItemStack> refuse(Player player, ItemStack stack, String reason) {
         player.displayClientMessage(
                 Component.translatable("message.runic_gods.sigil." + reason)

@@ -12,8 +12,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 @GameTestHolder(RunicGodsMod.MODID)
 @PrefixGameTestTemplate(false)
@@ -61,7 +61,7 @@ public class WeaponSafetyTests {
         helper.assertTrue(player.getHealth() == before - 2, "Health sacrifice was absorbed or waived");
         // Stack deliberately never enters inventory, representing an item stored in a container.
         helper.runAfterDelay(8, () -> {
-            helper.assertTrue(stack.getTag().getCompound("DivineFlags").getLong("SanguinePact_expiry") <= DivineCooldowns.now(player),
+            helper.assertTrue(com.otectus.runic_gods.util.ItemDataUtil.getDivineFlagLong(stack, "SanguinePact_expiry") <= DivineCooldowns.now(player),
                     "Stored item kept its temporary buff alive");
             player.discard(); helper.succeed();
         });

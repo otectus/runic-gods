@@ -1,0 +1,22 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:chronyx",
+  "ingredients": [
+    {
+      "item": "runic_gods:temporal_dial"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:clock"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "runic_gods:rune",
+    "components": {
+      "runic_gods:god_id": "runic_gods:chronyx"
+    }
+  }
+}

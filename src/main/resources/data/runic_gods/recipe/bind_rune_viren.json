@@ -1,0 +1,22 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:viren",
+  "ingredients": [
+    {
+      "item": "runic_gods:verdant_seed"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:oak_sapling"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "runic_gods:rune",
+    "components": {
+      "runic_gods:god_id": "runic_gods:viren"
+    }
+  }
+}

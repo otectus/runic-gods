@@ -17,9 +17,9 @@ import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Shulker;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -97,9 +97,11 @@ class ModEntityRelationsTest {
         @Override public void playSeededSound(@Nullable net.minecraft.world.entity.player.Player p, net.minecraft.world.entity.Entity e, net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> s, net.minecraft.sounds.SoundSource c, float v, float pi, long se) {}
         @Override public String gatherChunkSourceStats() { return ""; }
         @Override @Nullable public net.minecraft.world.entity.Entity getEntity(int id) { return null; }
-        @Override @Nullable public net.minecraft.world.level.saveddata.maps.MapItemSavedData getMapData(String mapName) { return null; }
-        @Override public void setMapData(String mapName, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {}
-        @Override public int getFreeMapId() { return 0; }
+        @Override @Nullable public net.minecraft.world.level.saveddata.maps.MapItemSavedData getMapData(net.minecraft.world.level.saveddata.maps.MapId mapId) { return null; }
+        @Override public void setMapData(net.minecraft.world.level.saveddata.maps.MapId mapId, net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {}
+        @Override public net.minecraft.world.level.saveddata.maps.MapId getFreeMapId() { return new net.minecraft.world.level.saveddata.maps.MapId(0); }
+        @Override public net.minecraft.world.TickRateManager tickRateManager() { return null; }
+        @Override public net.minecraft.world.item.alchemy.PotionBrewing potionBrewing() { return null; }
         @Override public void destroyBlockProgress(int id, net.minecraft.core.BlockPos pos, int progress) {}
         @Override public net.minecraft.world.scores.Scoreboard getScoreboard() { return null; }
         @Override public net.minecraft.world.item.crafting.RecipeManager getRecipeManager() { return null; }
@@ -108,7 +110,11 @@ class ModEntityRelationsTest {
         @Override public net.minecraft.world.ticks.LevelTickAccess<net.minecraft.world.level.material.Fluid> getFluidTicks() { return null; }
         @Override public net.minecraft.world.level.chunk.ChunkSource getChunkSource() { return null; }
         @Override public void levelEvent(@Nullable net.minecraft.world.entity.player.Player p, int type, net.minecraft.core.BlockPos pos, int data) {}
-        @Override public void gameEvent(net.minecraft.world.level.gameevent.GameEvent e, net.minecraft.world.phys.Vec3 pos, net.minecraft.world.level.gameevent.GameEvent.Context ctx) {}
+        @Override public void gameEvent(net.minecraft.core.Holder<net.minecraft.world.level.gameevent.GameEvent> e, net.minecraft.world.phys.Vec3 pos, net.minecraft.world.level.gameevent.GameEvent.Context ctx) {}
+        @Override public void setDayTimeFraction(float dayTimeFraction) {}
+        @Override public float getDayTimeFraction() { return 0f; }
+        @Override public float getDayTimePerTick() { return 0f; }
+        @Override public void setDayTimePerTick(float dayTimePerTick) {}
         @Override public net.minecraft.core.RegistryAccess registryAccess() { return null; }
         @Override public net.minecraft.world.flag.FeatureFlagSet enabledFeatures() { return null; }
         @Override public float getShade(Direction direction, boolean shade) { return 1f; }
@@ -117,18 +123,8 @@ class ModEntityRelationsTest {
     }
 
     public static class StubServerPlayer extends ServerPlayer {
-        AtomicInteger divinityLookups;
-
         public StubServerPlayer() {
-            super(null, null, null);
-        }
-
-        @Override
-        public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-            if (divinityLookups != null) {
-                divinityLookups.incrementAndGet();
-            }
-            return LazyOptional.empty();
+            super(null, null, null, null);
         }
     }
 
@@ -240,9 +236,7 @@ class ModEntityRelationsTest {
     }
 
     private static StubServerPlayer stubPlayer() {
-        StubServerPlayer player = allocate(StubServerPlayer.class);
-        player.divinityLookups = new AtomicInteger();
-        return player;
+        return allocate(StubServerPlayer.class);
     }
 
     @Test
@@ -362,11 +356,11 @@ class ModEntityRelationsTest {
                     "peaceful animal must still trigger HARM_NO_WILDLIFE");
 
             // End-to-end event handler check: exempt targets return cleanly without invoking DevotionService.violate.
-            DevotionEvents.onHurt(new LivingHurtEvent(outlaw, source, 4.0f));
-            DevotionEvents.onHurt(new LivingHurtEvent(angryGolem, source, 4.0f));
-            DevotionEvents.onHurt(new LivingHurtEvent(shulker, source, 4.0f));
-            assertEquals(0, player.divinityLookups.get(),
-                    "onHurt must not touch player divinity capability for exempt hostile targets");
+            DevotionEvents.onHurt(new LivingDamageEvent.Pre(outlaw, new DamageContainer(source, 4.0f)));
+            DevotionEvents.onHurt(new LivingDamageEvent.Pre(angryGolem, new DamageContainer(source, 4.0f)));
+            DevotionEvents.onHurt(new LivingDamageEvent.Pre(shulker, new DamageContainer(source, 4.0f)));
+            assertFalse(player.hasAttachments(),
+                    "onHurt must not touch player divinity attachment for exempt hostile targets");
         }
     }
 
@@ -390,7 +384,7 @@ class ModEntityRelationsTest {
 
     @Test
     void worthyMobsTagIncludesOptionalMcaZombieVillagers() throws IOException {
-        Path tagFile = Path.of("src/main/resources/data/runic_gods/tags/entity_types/worthy_mobs.json");
+        Path tagFile = Path.of("src/main/resources/data/runic_gods/tags/entity_type/worthy_mobs.json");
         JsonObject root = JsonParser.parseString(Files.readString(tagFile, StandardCharsets.UTF_8)).getAsJsonObject();
         JsonArray values = root.getAsJsonArray("values");
         assertNotNull(values, "worthy_mobs.json must declare a values array");

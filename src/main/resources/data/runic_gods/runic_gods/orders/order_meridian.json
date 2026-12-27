@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:meridian",
+  "name_key": "runic_gods.order.order_meridian.name",
+  "motto_key": "runic_gods.order.order_meridian.motto",
+  "rival_orders": [
+    "runic_gods:order_khelr",
+    "runic_gods:order_umbriel"
+  ],
+  "representative_title": "order_meridian"
+}

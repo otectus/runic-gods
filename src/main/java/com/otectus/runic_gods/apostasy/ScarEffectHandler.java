@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.apostasy;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
@@ -10,13 +12,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.UUID;
 
@@ -29,15 +31,16 @@ import java.util.UUID;
  * scar keeps its record and its wisps. Effects are recomputed after login,
  * respawn, a dimension change, a cleanse and a configuration reload.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class ScarEffectHandler {
 
     /** No combination of scars lowers maximum health below five hearts. */
     public static final float HEALTH_FLOOR = 10.0f;
 
-    // Modifier UUIDs for scar effects
-    private static final UUID SCAR_HEALTH_MODIFIER_UUID = UUID.fromString("b3e8c5a1-7f2d-4e9a-b8c1-5d6e7f8a9b0c");
-    private static final UUID SCAR_LUCK_MODIFIER_UUID = UUID.fromString("c4f9d6b2-8e3f-5a0b-c9d2-6e7f8a9b0c1d");
+    private static final net.minecraft.resources.ResourceLocation SCAR_HEALTH_MODIFIER_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "scar_health_reduction");
+    private static final net.minecraft.resources.ResourceLocation SCAR_LUCK_MODIFIER_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "scar_luck_reduction");
 
     /**
      * Apply scar effects on player login.
@@ -147,7 +150,7 @@ public class ScarEffectHandler {
         }
 
         // Remove existing modifier
-        healthAttr.removeModifier(SCAR_HEALTH_MODIFIER_UUID);
+        healthAttr.removeModifier(SCAR_HEALTH_MODIFIER_ID);
 
         // The share that keeps the floor: whatever else lowered maximum health,
         // scars never take it under HEALTH_FLOOR (and never touch one already there).
@@ -156,10 +159,9 @@ public class ScarEffectHandler {
 
             // Apply as multiplicative reduction
             AttributeModifier modifier = new AttributeModifier(
-                    SCAR_HEALTH_MODIFIER_UUID,
-                    "Apostasy Scar Health Reduction",
+                    SCAR_HEALTH_MODIFIER_ID,
                     -cappedReduction,
-                    AttributeModifier.Operation.MULTIPLY_TOTAL
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL
             );
             healthAttr.addPermanentModifier(modifier);
 
@@ -192,15 +194,14 @@ public class ScarEffectHandler {
         }
 
         // Remove existing modifier
-        luckAttr.removeModifier(SCAR_LUCK_MODIFIER_UUID);
+        luckAttr.removeModifier(SCAR_LUCK_MODIFIER_ID);
 
         if (reduction > 0) {
             // Apply as flat reduction
             AttributeModifier modifier = new AttributeModifier(
-                    SCAR_LUCK_MODIFIER_UUID,
-                    "Apostasy Scar Luck Reduction",
+                    SCAR_LUCK_MODIFIER_ID,
                     -reduction,
-                    AttributeModifier.Operation.ADDITION
+                    AttributeModifier.Operation.ADD_VALUE
             );
             luckAttr.addPermanentModifier(modifier);
         }
@@ -211,7 +212,7 @@ public class ScarEffectHandler {
      * Combined with the active blessing by DurabilityDamage before vanilla Unbreaking.
      */
     public static float getDurabilityPenaltyMultiplier(ServerPlayer player) {
-        PlayerDivinityData data = player.getCapability(PlayerDivinityCapability.DIVINITY).orElse(null);
+        PlayerDivinityData data = PlayerDivinityCapability.get(player).orElse(null);
         if (data == null) {
             return 1.0f;
         }
@@ -225,9 +226,8 @@ public class ScarEffectHandler {
      * Intensity scales with scar count.
      */
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.tickCount % 40 != 0) return; // Every 2 seconds
 
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
@@ -247,12 +247,12 @@ public class ScarEffectHandler {
     public static void clearScarEffects(ServerPlayer player) {
         AttributeInstance healthAttr = player.getAttribute(Attributes.MAX_HEALTH);
         if (healthAttr != null) {
-            healthAttr.removeModifier(SCAR_HEALTH_MODIFIER_UUID);
+            healthAttr.removeModifier(SCAR_HEALTH_MODIFIER_ID);
         }
 
         AttributeInstance luckAttr = player.getAttribute(Attributes.LUCK);
         if (luckAttr != null) {
-            luckAttr.removeModifier(SCAR_LUCK_MODIFIER_UUID);
+            luckAttr.removeModifier(SCAR_LUCK_MODIFIER_ID);
         }
     }
 }

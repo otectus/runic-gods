@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:umbriel",
+  "name_key": "runic_gods.order.order_umbriel.name",
+  "motto_key": "runic_gods.order.order_umbriel.motto",
+  "rival_orders": [
+    "runic_gods:order_meridian",
+    "runic_gods:order_chronyx"
+  ],
+  "representative_title": "order_umbriel"
+}

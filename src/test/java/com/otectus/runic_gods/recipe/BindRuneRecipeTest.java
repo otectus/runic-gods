@@ -43,7 +43,7 @@ class BindRuneRecipeTest {
         TestBootstrap.ensure();
     }
 
-    private static final Path RECIPES = Path.of("src/main/resources/data/runic_gods/recipes");
+    private static final Path RECIPES = Path.of("src/main/resources/data/runic_gods/recipe");
     private static final Path GODS = Path.of("src/main/resources/data/runic_gods/runic_gods/gods");
 
     private static final List<String> GOD_PATHS = List.of(
@@ -92,7 +92,7 @@ class BindRuneRecipeTest {
 
     @Test
     void aDefinedGodYieldsTheDeclaredResult() {
-        ResourceLocation aurex = new ResourceLocation("runic_gods", "aurex");
+        ResourceLocation aurex = ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex");
         RunicGodsDataManager.setGods(Map.of(aurex, parse(aurex)));
 
         ItemStack assembled = recipe("runic_gods:aurex").assemble(null, null);
@@ -118,9 +118,10 @@ class BindRuneRecipeTest {
                     file + " names god " + god + " with no definition file");
 
             JsonObject result = json.getAsJsonObject("result");
-            assertEquals("runic_gods:rune", result.get("item").getAsString(),
+            assertEquals("runic_gods:rune", result.get("id").getAsString(),
                     file + " does not produce a rune");
-            assertTrue(result.get("nbt").getAsString().contains("runic_gods:" + god),
+            assertEquals("runic_gods:" + god,
+                    result.getAsJsonObject("components").get("runic_gods:god_id").getAsString(),
                     file + " does not bind " + god);
 
             List<String> ingredients = new ArrayList<>();
@@ -143,7 +144,7 @@ class BindRuneRecipeTest {
     private static BindRuneRecipe recipe(String godId) {
         NonNullList<Ingredient> ingredients = NonNullList.create();
         ingredients.add(Ingredient.of(Items.GOLD_INGOT));
-        return new BindRuneRecipe(new ResourceLocation("runic_gods", "test"), "", godId,
+        return new BindRuneRecipe("", godId,
                 ingredients, new ItemStack(Items.PAPER));
     }
 

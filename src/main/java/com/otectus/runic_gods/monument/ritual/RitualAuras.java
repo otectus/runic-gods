@@ -1,5 +1,9 @@
 package com.otectus.runic_gods.monument.ritual;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.content.MonumentBlockEntity;
 import net.minecraft.core.BlockPos;
@@ -19,11 +23,11 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -41,7 +45,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * restoring an effect nobody can see the origin of. One aura per owner and
  * ritual; a new one replaces the old.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class RitualAuras {
 
     /** What an aura does besides refreshing its effects. */
@@ -77,8 +81,8 @@ public final class RitualAuras {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || AURAS.isEmpty()) {
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (AURAS.isEmpty()) {
             return;
         }
         MinecraftServer server = event.getServer();
@@ -135,7 +139,7 @@ public final class RitualAuras {
 
     /** Sanctuary: hostile creatures do not spawn naturally inside the edict. */
     @SubscribeEvent
-    public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
+    public static void onFinalizeSpawn(FinalizeSpawnEvent event) {
         if (AURAS.isEmpty() || !(event.getEntity() instanceof Enemy)) {
             return;
         }
@@ -144,9 +148,11 @@ public final class RitualAuras {
             return;
         }
         Level level = event.getEntity().level();
+        long now = level.getServer() != null ? level.getServer().overworld().getGameTime() : level.getGameTime();
         Vec3 at = new Vec3(event.getX(), event.getY(), event.getZ());
         for (Aura aura : AURAS) {
-            if (aura.rule() == Rule.SANCTUARY && aura.dimension() == level.dimension()
+            if (aura.rule() == Rule.SANCTUARY && now < aura.expiresTick()
+                    && aura.dimension() == level.dimension()
                     && aura.center().distanceToSqr(at) <= aura.radius() * aura.radius()) {
                 event.setSpawnCancelled(true);
                 return;
@@ -165,11 +171,11 @@ public final class RitualAuras {
     }
 
     static ResourceKey<Level> dimension(String id) {
-        return ResourceKey.create(Registries.DIMENSION, new ResourceLocation(id));
+        return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id));
     }
 
     @Nullable
     static MobEffect effect(String id) {
-        return net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(id));
+        return net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(id));
     }
 }

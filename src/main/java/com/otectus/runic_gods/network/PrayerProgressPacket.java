@@ -1,13 +1,27 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
-public class PrayerProgressPacket {
+public class PrayerProgressPacket implements CustomPacketPayload {
+    public static final Type<PrayerProgressPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "prayer_progress"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, PrayerProgressPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), PrayerProgressPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     private final boolean isPraying;
     private final float progress;
     private final int remainingSeconds;
@@ -31,14 +45,10 @@ public class PrayerProgressPacket {
         return new PrayerProgressPacket(isPraying, progress, remainingSeconds);
     }
 
-    public static void handle(PrayerProgressPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(PrayerProgressPacket packet, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handlePrayerProgress(
-                        packet.isPraying, packet.progress, packet.remainingSeconds)
-            );
-        });
-        ctx.get().setPacketHandled(true);
+                        packet.isPraying, packet.progress, packet.remainingSeconds)));
     }
 
     public boolean isPraying() {

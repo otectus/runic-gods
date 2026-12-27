@@ -133,7 +133,7 @@ class PacketRoundTripTest {
     void anAccessoryCountBeyondTheBoundIsRefused() {
         FriendlyByteBuf buf = buf();
         buf.writeVarInt(1);
-        buf.writeResourceLocation(new ResourceLocation("runic_gods", "aurex"));
+        buf.writeResourceLocation(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"));
         buf.writeUtf("runic_gods:textures/entity/boss_aurex.png", PacketLimits.ID);
         buf.writeUtf("", PacketLimits.ID);
         buf.writeVarInt(PacketLimits.ACCESSORIES + 1);
@@ -163,7 +163,7 @@ class PacketRoundTripTest {
                 java.util.Collections.nCopies(PacketLimits.ACCESSORIES, "a".repeat(PacketLimits.NAME)),
                 base.divineDomain(), base.displayName(), base.gender(), base.modelResource(), base.animationResource());
         Map<ResourceLocation, GodRenderData> oversized = new LinkedHashMap<>();
-        for (int i = 0; i < 300; i++) oversized.put(new ResourceLocation("example", "god_" + i), data);
+        for (int i = 0; i < 300; i++) oversized.put(ResourceLocation.fromNamespaceAndPath("example", "god_" + i), data);
         FriendlyByteBuf buffer = buf();
         try {
             assertThrows(IllegalArgumentException.class,
@@ -176,8 +176,8 @@ class PacketRoundTripTest {
         var base = godMap(1).values().iterator().next();
         var data = new GodRenderData(base.skinTexture(), base.enragedSkinTexture(), base.accessories(),
                 base.divineDomain(), base.displayName(), base.gender(), base.modelResource(), base.animationResource(),
-                new ResourceLocation("example", "blueprint"));
-        var input = Map.of(new ResourceLocation("example", "god"), data);
+                ResourceLocation.fromNamespaceAndPath("example", "blueprint"));
+        var input = Map.of(ResourceLocation.fromNamespaceAndPath("example", "god"), data);
         FriendlyByteBuf buffer = buf();
         try {
             SyncGodRenderDataPacket.encode(new SyncGodRenderDataPacket(input), buffer);
@@ -194,15 +194,15 @@ class PacketRoundTripTest {
             if (i % 2 == 0) {
                 accessories.add("wings");
             }
-            gods.put(new ResourceLocation("runic_gods", path), new GodRenderData(
-                    new ResourceLocation("runic_gods", "textures/entity/boss_" + path + ".png"),
-                    i % 3 == 0 ? null : new ResourceLocation("runic_gods", "textures/entity/boss_" + path + "_enraged.png"),
+            gods.put(ResourceLocation.fromNamespaceAndPath("runic_gods", path), new GodRenderData(
+                    ResourceLocation.fromNamespaceAndPath("runic_gods", "textures/entity/boss_" + path + ".png"),
+                    i % 3 == 0 ? null : ResourceLocation.fromNamespaceAndPath("runic_gods", "textures/entity/boss_" + path + "_enraged.png"),
                     List.copyOf(accessories),
                     domains[i % domains.length],
                     "God " + i,
                     i % 2 == 0 ? "male" : "female",
-                    new ResourceLocation("runic_gods", "geo/" + (i % 4 == 0 ? "god_boss" : path) + ".geo.json"),
-                    new ResourceLocation("runic_gods", "animations/" + (i % 4 == 0 ? "god_boss" : path) + ".animation.json")));
+                    ResourceLocation.fromNamespaceAndPath("runic_gods", "geo/" + (i % 4 == 0 ? "god_boss" : path) + ".geo.json"),
+                    ResourceLocation.fromNamespaceAndPath("runic_gods", "animations/" + (i % 4 == 0 ? "god_boss" : path) + ".animation.json")));
         }
         return gods;
     }

@@ -44,7 +44,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraftforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -244,7 +244,69 @@ final class PlayerCommands {
                                 .then(Commands.literal("add").then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> party(ctx, EntityArgument.getPlayer(ctx, "player"), true))))
                                 .then(Commands.literal("remove").then(Commands.argument("player", EntityArgument.player())
-                                        .executes(ctx -> party(ctx, EntityArgument.getPlayer(ctx, "player"), false))))));
+                                        .executes(ctx -> party(ctx, EntityArgument.getPlayer(ctx, "player"), false))))))
+                .then(Commands.literal("site")
+                        .then(Commands.literal("list").executes(PlayerCommands::listSites))
+                        .then(Commands.literal("locate")
+                                .executes(ctx -> locateSite(ctx, null))
+                                .then(Commands.argument("god", ResourceLocationArgument.id()).suggests(GODS)
+                                        .executes(ctx -> locateSite(ctx, ResourceLocationArgument.getId(ctx, "god")))))
+                        .then(Commands.literal("register").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("god", ResourceLocationArgument.id()).suggests(GODS)
+                                        .then(Commands.argument("kind", StringArgumentType.word())
+                                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(List.of("shrine", "temple", "sanctuary", "custom"), b))
+                                                .executes(ctx -> registerSite(ctx, ResourceLocationArgument.getId(ctx, "god"),
+                                                        StringArgumentType.getString(ctx, "kind")))))))
+                .then(Commands.literal("quest")
+                        .executes(PlayerCommands::questStatus)
+                        .then(Commands.literal("list").executes(PlayerCommands::questList))
+                        .then(Commands.literal("accept")
+                                .then(Commands.argument("quest", ResourceLocationArgument.id())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(
+                                                RunicGodsDataManager.getQuests().keySet(), b))
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            Component reply = com.otectus.runic_gods.quest.DivineQuestManager.accept(
+                                                    player, ResourceLocationArgument.getId(ctx, "quest"));
+                                            ctx.getSource().sendSuccess(() -> reply, false);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("abandon").executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            Component reply = com.otectus.runic_gods.quest.DivineQuestManager.abandon(player);
+                            ctx.getSource().sendSuccess(() -> reply, false);
+                            return 1;
+                        })))
+                .then(Commands.literal("order")
+                        .executes(ctx -> tab(ctx, StatusSnapshot.Tab.RIVALRY))
+                        .then(Commands.literal("list").executes(PlayerCommands::orderList))
+                        .then(Commands.literal("join")
+                                .then(Commands.argument("order", ResourceLocationArgument.id())
+                                        .suggests((ctx, b) -> SharedSuggestionProvider.suggestResource(
+                                                RunicGodsDataManager.getOrders().keySet(), b))
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            Component reply = com.otectus.runic_gods.order.OrderService.joinOrder(
+                                                    player, ResourceLocationArgument.getId(ctx, "order").toString());
+                                            ctx.getSource().sendSuccess(() -> reply, false);
+                                            return 1;
+                                        })))
+                        .then(Commands.literal("insignia").executes(ctx -> {
+                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                            PlayerDivinityData d = PlayerDivinityCapability.getOrCreate(player);
+                            String orderId = d.getOrders().activeOrderId();
+                            if (orderId == null && d.getChosenGodId() != null) {
+                                orderId = com.otectus.runic_gods.order.OrderService.orderIdForGod(d.getChosenGodId());
+                            }
+                            if (orderId == null || !com.otectus.runic_gods.order.OrderService.grantInsigniaIfEligible(player, orderId)) {
+                                return fail(ctx, "runic_gods.order.insignia.ineligible");
+                            }
+                            return 1;
+                        })))
+                .then(Commands.literal("attune").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayerOrException();
+                    return com.otectus.runic_gods.item.DivineAttunement.tryAttune(player, player.getMainHandItem()) ? 1 : 0;
+                }));
     }
 
     // --- Bodies -------------------------------------------------------------------------
@@ -418,6 +480,98 @@ final class PlayerCommands {
         if (monument.getLevel() != null) {
             monument.getLevel().sendBlockUpdated(monument.getBlockPos(), monument.getBlockState(), monument.getBlockState(), 3);
         }
+    }
+
+    private static int listSites(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var sites = GodWorldState.get(player.getServer()).sacredSites().all();
+        if (sites.isEmpty()) {
+            return ok(ctx, "runic_gods.command.site.none");
+        }
+        int shown = 0;
+        for (var site : sites) {
+            if (shown++ >= 16) break;
+            ctx.getSource().sendSuccess(() -> Component.translatable("runic_gods.command.site.line",
+                    Component.translatable("runic_gods.site.kind." + site.kind().key()),
+                    com.otectus.runic_gods.monument.MonumentGestures.godName(site.godId()),
+                    site.center().toShortString(), site.dimension()).withStyle(ChatFormatting.GOLD), false);
+        }
+        return shown;
+    }
+
+    private static int locateSite(CommandContext<CommandSourceStack> ctx, @Nullable ResourceLocation rawGod) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        String godId = null;
+        if (rawGod != null) {
+            var resolved = RunicGodsCommands.resolveGod(rawGod);
+            if (resolved == null) return fail(ctx, "runic_gods.command.unknown_god", rawGod.toString());
+            godId = resolved.getKey().toString();
+        }
+        var found = com.otectus.runic_gods.site.SacredSiteService.locateNearestSite(
+                player.serverLevel(), player.blockPosition(), godId, null, true);
+        if (found.isEmpty()) {
+            return fail(ctx, "runic_gods.item.pilgrim_lantern.none");
+        }
+        var site = found.get();
+        int dist = (int) Math.sqrt(site.center().distSqr(player.blockPosition()));
+        return ok(ctx, "runic_gods.command.site.located",
+                Component.translatable("runic_gods.site.kind." + site.kind().key()),
+                com.otectus.runic_gods.monument.MonumentGestures.godName(site.godId()),
+                dist, site.center().getX(), site.center().getY(), site.center().getZ());
+    }
+
+    private static int registerSite(CommandContext<CommandSourceStack> ctx, ResourceLocation rawGod, String kindStr) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var resolved = RunicGodsCommands.resolveGod(rawGod);
+        if (resolved == null) return fail(ctx, "runic_gods.command.unknown_god", rawGod.toString());
+        var kind = com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind.parse(kindStr);
+        GodWorldState state = GodWorldState.get(player.getServer());
+        var reg = state.sacredSites().registerOrGet(null, resolved.getKey().toString(), kind,
+                player.level().dimension().location().toString(), player.blockPosition(),
+                kind == com.otectus.runic_gods.site.SacredSiteRegistry.SiteKind.TEMPLE ? 18 : 10,
+                "", player.getServer().overworld().getGameTime());
+        state.setDirty();
+        return ok(ctx, "runic_gods.command.site.registered",
+                Component.translatable("runic_gods.site.kind." + reg.kind().key()),
+                resolved.getValue().displayName(), reg.center().toShortString());
+    }
+
+    private static int questStatus(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        PlayerDivinityData d = PlayerDivinityCapability.getOrCreate(player);
+        var active = com.otectus.runic_gods.quest.DivineQuestManager.activeDefinition(d);
+        if (active == null) {
+            return ok(ctx, "runic_gods.quest.none_active");
+        }
+        int idx = d.getQuests().stageIndex();
+        var st = active.stages().get(Math.min(idx, active.stages().size() - 1));
+        return ok(ctx, "runic_gods.quest.stage.current", idx + 1, active.stages().size(),
+                Component.translatable(st.descriptionKey()), d.getQuests().stageProgress(), st.count());
+    }
+
+    private static int questList(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        var avail = com.otectus.runic_gods.quest.DivineQuestManager.availableFor(player, null);
+        if (avail.isEmpty()) {
+            return ok(ctx, "runic_gods.quest.none_available");
+        }
+        for (var q : avail) {
+            ctx.getSource().sendSuccess(() -> Component.literal("- " + q.id() + ": ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.translatable(q.titleKey()).withStyle(ChatFormatting.WHITE)), false);
+        }
+        return avail.size();
+    }
+
+    private static int orderList(CommandContext<CommandSourceStack> ctx) {
+        var orders = RunicGodsDataManager.getOrders().values();
+        if (orders.isEmpty()) {
+            return ok(ctx, "runic_gods.status.orders.none");
+        }
+        for (var o : orders) {
+            ctx.getSource().sendSuccess(() -> Component.literal("- " + o.id() + ": ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.translatable(o.nameKey()).withStyle(ChatFormatting.WHITE)), false);
+        }
+        return orders.size();
     }
 
     // --- Helpers ------------------------------------------------------------------------

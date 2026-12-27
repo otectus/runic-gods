@@ -8,12 +8,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.alchemy.PotionUtils;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -66,7 +66,7 @@ public final class ImmersiveCompat {
 
     @SuppressWarnings("unchecked")
     private static <T extends Event> void subscribe(Class<?> rawEventClass, Consumer<T> handler) {
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, (Class<T>) rawEventClass, handler);
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, (Class<T>) rawEventClass, handler);
     }
 
     private static void initBrewing() {
@@ -109,15 +109,17 @@ public final class ImmersiveCompat {
         if (!(rawPlayer instanceof ServerPlayer player) || !(rawStack instanceof ItemStack stack) || stack.isEmpty()) {
             return;
         }
-        List<MobEffectInstance> effects = PotionUtils.getMobEffects(stack);
+        PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        List<MobEffectInstance> effects = new java.util.ArrayList<>();
+        contents.getAllEffects().forEach(effects::add);
         if (effects.isEmpty()) {
             return;
         }
         String customFallback = effects.stream()
-                .map(inst -> String.valueOf(BuiltInRegistries.MOB_EFFECT.getKey(inst.getEffect())))
+                .map(inst -> String.valueOf(BuiltInRegistries.MOB_EFFECT.getKey(inst.getEffect().value())))
                 .sorted()
                 .collect(Collectors.joining("+"));
-        ResourceLocation itemKey = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation itemKey = BuiltInRegistries.ITEM.getKey(stack.getItem());
         String key = itemKey == null ? customFallback : itemKey + "|" + customFallback;
         DevotionEvents.creditBrewed(player, stack, key);
     }

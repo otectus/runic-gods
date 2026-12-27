@@ -1,16 +1,18 @@
 package com.otectus.runic_gods.client.codex;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.client.screen.DivineCodexScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -26,7 +28,7 @@ import java.util.function.Consumer;
  * quits. It reads nothing from players and changes nothing in the world.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class CodexSnapshots {
 
     private static final boolean ENABLED = Boolean.getBoolean("runic_gods.codex_snapshots");
@@ -45,15 +47,15 @@ public final class CodexSnapshots {
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        if (!ENABLED || event.phase != TickEvent.Phase.END) {
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!ENABLED ) {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
             if (!worldRequested && mc.screen instanceof TitleScreen) {
                 worldRequested = true;
-                mc.createWorldOpenFlows().loadLevel(mc.screen, WORLD);
+                mc.createWorldOpenFlows().openWorld(WORLD, () -> {});
             }
             return;
         }
@@ -137,7 +139,7 @@ public final class CodexSnapshots {
                 DivineCodexScreen.open();
             }
             if (mc.screen instanceof DivineCodexScreen codex) {
-                codex.openForSnapshot(kind, id == null ? null : new ResourceLocation(id), query);
+                codex.openForSnapshot(kind, id == null ? null : ResourceLocation.parse(id), query);
             }
         }, 20));
     }

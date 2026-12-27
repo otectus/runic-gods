@@ -8,14 +8,13 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
-| Loader | forge-1.20.1 |
-| Minecraft | 1.20.1 |
-| Forge | 47.2.0 |
-| Java | 17 |
-| Gradle | 8.6 |
-| ForgeGradle | 6.0.54 |
-| Mappings | official 1.20.1 |
-| Parchment plugin | no |
+| Loader | neoforge-1.21.1 |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.268 |
+| Java | 21 |
+| Gradle | 9.2.1 |
+| ModDevGradle | 2.0.148 |
+| Mappings | Mojmap + Parchment |
 | Mixins | yes |
 | Datagen wired into resources | yes |
 
@@ -36,22 +35,26 @@ com.otectus.runic_gods.boss.archetype                3 files
 com.otectus.runic_gods.boss.encounter                10 files
 com.otectus.runic_gods.boss.telemetry                3 files
 com.otectus.runic_gods.capability                    8 files
-com.otectus.runic_gods.client                        20 files
+com.otectus.runic_gods.ceremony                      1 file
+com.otectus.runic_gods.client                        21 files
 com.otectus.runic_gods.client.anim                   1 file
 com.otectus.runic_gods.client.codex                  4 files
 com.otectus.runic_gods.client.compat.jade            1 file
 com.otectus.runic_gods.client.hud                    3 files
 com.otectus.runic_gods.client.particle               6 files
+com.otectus.runic_gods.client.render                 1 file
 com.otectus.runic_gods.client.render.boss            7 files
 com.otectus.runic_gods.client.screen                 4 files
 com.otectus.runic_gods.client.vfx                    6 files
 com.otectus.runic_gods.codex                         4 files
 com.otectus.runic_gods.command                       3 files
 com.otectus.runic_gods.compat                        17 files
+com.otectus.runic_gods.compat.ecosystem              3 files
 com.otectus.runic_gods.compat.jade                   1 file
 com.otectus.runic_gods.compat.jei                    1 file
+com.otectus.runic_gods.compat.mca                    2 files
 com.otectus.runic_gods.config                        11 files
-com.otectus.runic_gods.content                       9 files
+com.otectus.runic_gods.content                       15 files
 com.otectus.runic_gods.crafting                      1 file
 com.otectus.runic_gods.data                          13 files
 com.otectus.runic_gods.data.loader                   3 files
@@ -59,50 +62,60 @@ com.otectus.runic_gods.data.validation               3 files
 com.otectus.runic_gods.devotion                      13 files
 com.otectus.runic_gods.effect                        14 files
 com.otectus.runic_gods.effect.effects                14 files
+com.otectus.runic_gods.entity                        1 file
 com.otectus.runic_gods.favor                         1 file
-com.otectus.runic_gods.gametest                      35 files
-com.otectus.runic_gods.item                          15 files
+com.otectus.runic_gods.gametest                      36 files
+com.otectus.runic_gods.item                          21 files
 com.otectus.runic_gods.item.ability                  7 files
 com.otectus.runic_gods.item.ability.impl             8 files
 com.otectus.runic_gods.loot                          1 file
 com.otectus.runic_gods.mixin                         2 files
 com.otectus.runic_gods.monument                      10 files
 com.otectus.runic_gods.monument.ritual               9 files
-com.otectus.runic_gods.network                       19 files
+com.otectus.runic_gods.network                       20 files
 com.otectus.runic_gods.offering                      11 files
 com.otectus.runic_gods.offering.validators           3 files
+com.otectus.runic_gods.omen                          4 files
+com.otectus.runic_gods.order                         5 files
 com.otectus.runic_gods.particle                      3 files
 com.otectus.runic_gods.prayer                        3 files
+com.otectus.runic_gods.quest                         3 files
 com.otectus.runic_gods.recipe                        2 files
-com.otectus.runic_gods.registry                      11 files
+com.otectus.runic_gods.registry                      14 files
 com.otectus.runic_gods.rivalry                       7 files
+com.otectus.runic_gods.site                          4 files
 com.otectus.runic_gods.state                         1 file
 com.otectus.runic_gods.status                        4 files
 com.otectus.runic_gods.time                          2 files
-com.otectus.runic_gods.util                          7 files
+com.otectus.runic_gods.util                          9 files
 com.otectus.runic_gods.vfx                           10 files
 com.otectus.runic_gods.worldstate                    7 files
 com.otectus.runic_gods.worship                       10 files
 ```
 
-## Registered content (67 entries)
+## Registered content (71 entries)
 
-### Blocks (6)
+### Blocks (10)
 
 | id | field | type | declared in |
 |---|---|---|---|
 | `construct_anchor` | `CONSTRUCT_ANCHOR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `healing_bloom` | `HEALING_BLOOM` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `inscribed_stele` | `INSCRIBED_STELE` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `lifewood_roots` | `LIFEWOOD_ROOTS` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `monument` | `MONUMENT` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `ruined_idol` | `RUINED_IDOL` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sacred_altar` | `SACRED_ALTAR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sacred_brazier` | `SACRED_BRAZIER` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
+| `sanctuary_pillar` | `SANCTUARY_PILLAR` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 | `soul_candle` | `SOUL_CANDLE` | `Block` | src/main/java/com/otectus/runic_gods/registry/ModBlocks.java |
 
-### Items (24)
+### Items (32)
 
 | id | field | type | declared in |
 |---|---|---|---|
 | `arcane_prism` | `ARCANE_PRISM` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `ceremonial_incense` | `CEREMONIAL_INCENSE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `challenge_token` | `CHALLENGE_TOKEN` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `chaos_die` | `CHAOS_DIE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `chrono_rapier` | `CHRONO_RAPIER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
@@ -113,12 +126,19 @@ com.otectus.runic_gods.worship                       10 files
 | `entropy_blade` | `ENTROPY_BLADE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `forge_compass` | `FORGE_COMPASS` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `gavel_of_order` | `GAVEL_OF_ORDER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `inscribed_stele` | `INSCRIBED_STELE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `lifewood_bow` | `LIFEWOOD_BOW` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `lifewood_crossbow` | `LIFEWOOD_CROSSBOW` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `monument` | `MONUMENT` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `order_insignia` | `ORDER_INSIGNIA` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `pilgrim_lantern` | `PILGRIM_LANTERN` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `ruined_idol` | `RUINED_IDOL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `rune` | `RUNE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `runic_fragment` | `RUNIC_FRAGMENT` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sacred_altar` | `SACRED_ALTAR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sacred_brazier` | `SACRED_BRAZIER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sanctuary_pillar` | `SANCTUARY_PILLAR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
+| `sanctuary_scroll` | `SANCTUARY_SCROLL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `soul_scythe` | `SOUL_SCYTHE` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `staff_of_the_veil` | `STAFF_OF_THE_VEIL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `temporal_dial` | `TEMPORAL_DIAL` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
@@ -127,82 +147,89 @@ com.otectus.runic_gods.worship                       10 files
 | `warblade_of_khelr` | `WARBLADE_OF_KHELR` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 | `worldshaper_hammer` | `WORLDSHAPER_HAMMER` | `Item` | src/main/java/com/otectus/runic_gods/registry/ModItems.java |
 
-### Block entities (2)
+### Block entities (4)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `monument` | `MONUMENT` | `BlockEntityType<MonumentBlockEntity>` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
-| `ruined_idol` | `RUINED_IDOL` | `BlockEntityType<RuinedIdolBlockEntity>` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
+| `inscribed_stele` | `INSCRIBED_STELE` | `BlockEntityType<?>, BlockEntityType<com.o...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
+| `monument` | `MONUMENT` | `BlockEntityType<?>, BlockEntityType<Monum...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
+| `ruined_idol` | `RUINED_IDOL` | `BlockEntityType<?>, BlockEntityType<Ruine...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
+| `sacred_altar` | `SACRED_ALTAR` | `BlockEntityType<?>, BlockEntityType<com.o...` | src/main/java/com/otectus/runic_gods/registry/ModBlockEntities.java |
 
-### Entities (1)
+### Entities (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `god_boss` | `GOD_BOSS` | `EntityType<GodBossEntity>` | src/main/java/com/otectus/runic_gods/registry/ModEntities.java |
+| `acolyte` | `DIVINE_ACOLYTE` | `EntityType<?>, EntityType<com.otectus.run...` | src/main/java/com/otectus/runic_gods/registry/ModEntities.java |
+| `god_boss` | `GOD_BOSS` | `EntityType<?>, EntityType<GodBossEntity>` | src/main/java/com/otectus/runic_gods/registry/ModEntities.java |
 
 ### Creative tabs (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `runic_gods_tab` | `RUNIC_GODS_TAB` | `CreativeModeTab` | src/main/java/com/otectus/runic_gods/registry/ModCreativeTabs.java |
-
-### Sounds (25)
-
-| id | field | type | declared in |
-|---|---|---|---|
-| `apostasy_begin` | `APOSTASY_BEGIN` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.aurex.phase` | `AUREX_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.aurex.telegraph` | `AUREX_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.chronyx.phase` | `CHRONYX_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.chronyx.telegraph` | `CHRONYX_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.khelr.phase` | `KHELR_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.khelr.telegraph` | `KHELR_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.meridian.phase` | `MERIDIAN_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.meridian.telegraph` | `MERIDIAN_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.mortyss.phase` | `MORTYSS_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.mortyss.telegraph` | `MORTYSS_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.nyxara.phase` | `NYXARA_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.nyxara.telegraph` | `NYXARA_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.umbriel.phase` | `UMBRIEL_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.umbriel.telegraph` | `UMBRIEL_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.viren.phase` | `VIREN_PHASE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss.viren.telegraph` | `VIREN_TELEGRAPH` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss_emerge` | `BOSS_EMERGE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `boss_enrage` | `BOSS_ENRAGE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `divine_blessing` | `DIVINE_BLESSING` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `divine_cast` | `DIVINE_CAST` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `divine_curse` | `DIVINE_CURSE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `divine_gavel` | `DIVINE_GAVEL` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `divine_impact` | `DIVINE_IMPACT` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
-| `prayer_complete` | `PRAYER_COMPLETE` | `SoundEvent` | src/main/java/com/otectus/runic_gods/registry/ModSounds.java |
+| `runic_gods_tab` | `RUNIC_GODS_TAB` | `CreativeModeTab, CreativeModeTab` | src/main/java/com/otectus/runic_gods/registry/ModCreativeTabs.java |
 
 ### Mob effects (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `death_mark` | `DEATH_MARK` | `MobEffect` | src/main/java/com/otectus/runic_gods/registry/ModEffects.java |
+| `death_mark` | `DEATH_MARK` | `MobEffect, MobEffect` | src/main/java/com/otectus/runic_gods/registry/ModEffects.java |
 
 ### Particles (5)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `divine_aura` | `DIVINE_AURA` | `SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
-| `divine_burst` | `DIVINE_BURST` | `SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
-| `divine_glyph` | `DIVINE_GLYPH` | `ParticleType<DivineGlyphOptions>` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
-| `divine_rune` | `DIVINE_RUNE` | `SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
-| `domain_mote` | `DOMAIN_MOTE` | `ParticleType<DomainMoteOptions>` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
+| `divine_aura` | `DIVINE_AURA` | `ParticleType<?>, SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
+| `divine_burst` | `DIVINE_BURST` | `ParticleType<?>, SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
+| `divine_glyph` | `DIVINE_GLYPH` | `ParticleType<?>, ParticleType<DivineGlyph...` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
+| `divine_rune` | `DIVINE_RUNE` | `ParticleType<?>, SimpleParticleType` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
+| `domain_mote` | `DOMAIN_MOTE` | `ParticleType<?>, ParticleType<DomainMoteO...` | src/main/java/com/otectus/runic_gods/registry/ModParticles.java |
 
 ### Recipe serializers (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `bind_rune` | `BIND_RUNE` | `RecipeSerializer<BindRuneRecipe>` | src/main/java/com/otectus/runic_gods/registry/ModRecipeSerializers.java |
+| `bind_rune` | `BIND_RUNE` | `RecipeSerializer<?>, RecipeSerializer<Bin...` | src/main/java/com/otectus/runic_gods/registry/ModRecipeSerializers.java |
+
+### Data components (10)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `ability_cooldown` | `ABILITY_COOLDOWN` | `DataComponentType<?>, DataComponentType<L...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `attuned_god` | `ATTUNED_GOD` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `attuned_tier` | `ATTUNED_TIER` | `DataComponentType<?>, DataComponentType<I...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `chrono_hits` | `CHRONO_HITS` | `DataComponentType<?>, DataComponentType<I...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `divine_flags` | `DIVINE_FLAGS` | `DataComponentType<?>, DataComponentType<C...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `entropy_next` | `ENTROPY_NEXT` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `god_id` | `GOD_ID` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `order_id` | `ORDER_ID` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `site_kind` | `SITE_KIND` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+| `source_god` | `SOURCE_GOD` | `DataComponentType<?>, DataComponentType<S...` | src/main/java/com/otectus/runic_gods/registry/ModDataComponents.java |
+
+### Data attachments (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `divinity` | `DIVINITY` | `AttachmentType<?>, AttachmentType<PlayerD...` | src/main/java/com/otectus/runic_gods/registry/ModAttachments.java |
+
+### Trigger Type (2)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `god_defeated` | `GOD_DEFEATED_HOLDER` | `CriterionTrigger<?>, GodDefeatedTrigger` | src/main/java/com/otectus/runic_gods/advancement/ModCriteria.java |
+| `milestone` | `MILESTONE_HOLDER` | `CriterionTrigger<?>, DivineMilestoneTrigger` | src/main/java/com/otectus/runic_gods/advancement/ModCriteria.java |
+
+### Condition Serializers (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `config_flag` | `CONFIG_FLAG` | `MapCodec<? extends ICondition>, MapCodec<...` | src/main/java/com/otectus/runic_gods/registry/ModConditions.java |
 
 ### Loot Condition Type (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `mod_loaded` | `MOD_LOADED` | `LootItemConditionType` | src/main/java/com/otectus/runic_gods/registry/ModLootConditions.java |
+| `mod_loaded` | `MOD_LOADED` | `LootItemConditionType, LootItemConditionType` | src/main/java/com/otectus/runic_gods/registry/ModLootConditions.java |
 
 ## Data generation
 
@@ -212,13 +239,13 @@ _No datagen providers detected — assets and data JSON are hand-written._
 
 | kind | count |
 |---|---|
-| blockstates | 6 |
-| block models | 16 |
-| item models | 59 |
-| block textures | 16 |
-| item textures | 38 |
-| recipes | 34 |
-| block loot tables | 6 |
+| blockstates | 10 |
+| block models | 21 |
+| item models | 67 |
+| block textures | 23 |
+| item textures | 42 |
+| recipes | 39 |
+| block loot tables | 10 |
 | block tags | 1 |
 | item tags | 31 |
 | biome modifiers | 0 |
@@ -229,6 +256,9 @@ Also: `sounds.json` present.
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
+
 
 
 

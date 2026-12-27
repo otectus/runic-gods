@@ -1,7 +1,7 @@
 package com.otectus.runic_gods.compat;
 
 import com.otectus.runic_gods.RunicGodsMod;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;

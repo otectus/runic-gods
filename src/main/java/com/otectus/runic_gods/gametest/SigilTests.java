@@ -15,8 +15,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -34,7 +34,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class SigilTests {
 
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
     private static final BlockPos CENTER = new BlockPos(12, 2, 12);
 
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
@@ -47,7 +47,7 @@ public class SigilTests {
         BlockPos center = helper.absolutePos(CENTER);
         state.setTower(AUREX.toString(), towerAt(level, center, false));
 
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         player.setPos(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
         ItemStack sigil = DeitySigilItem.createForGod(AUREX);
         player.setItemInHand(InteractionHand.MAIN_HAND, sigil);
@@ -133,7 +133,7 @@ public class SigilTests {
             before.put(record.godId(), record);
         }
 
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         player.setPos(from.getX() + 0.5, from.getY(), from.getZ() + 0.5);
         ItemStack sigil = DeitySigilItem.createForGod(AUREX);
         player.setItemInHand(InteractionHand.MAIN_HAND, sigil);

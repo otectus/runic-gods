@@ -21,8 +21,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -36,7 +36,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class ArenaTests {
 
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
     /**
      * Standing on the arena floor (relative y=1 is the template's floor layer),
      * facing east: the rite's 17x17 site lies wholly inside the 24x24 template.

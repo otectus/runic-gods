@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.data.validation;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.otectus.runic_gods.capability.DivineTier;
@@ -19,7 +21,6 @@ import com.otectus.runic_gods.util.Durations;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -72,7 +73,7 @@ public final class ContentCompiler {
 
                 @Override
                 public boolean entityType(ResourceLocation id) {
-                    return ForgeRegistries.ENTITY_TYPES.containsKey(id);
+                    return BuiltInRegistries.ENTITY_TYPE.containsKey(id);
                 }
 
                 @Override
@@ -87,7 +88,7 @@ public final class ContentCompiler {
 
                 @Override
                 public boolean item(ResourceLocation id) {
-                    return ForgeRegistries.ITEMS.containsKey(id);
+                    return BuiltInRegistries.ITEM.containsKey(id);
                 }
             };
         }

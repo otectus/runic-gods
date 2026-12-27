@@ -166,7 +166,7 @@ class BiomeGodMapperTest {
     }
 
     private static GodDefinition parse(String path, String bossJson) {
-        ResourceLocation id = new ResourceLocation("runic_gods", path);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("runic_gods", path);
         JsonObject json = new JsonObject();
         json.addProperty("id", id.toString());
         json.add("boss", JsonParser.parseString(bossJson).getAsJsonObject());

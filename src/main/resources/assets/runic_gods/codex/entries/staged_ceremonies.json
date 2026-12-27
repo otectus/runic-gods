@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "chapter": "runic_gods:rituals",
+  "sort": 25,
+  "icon": "runic_gods:ceremonial_incense",
+  "pages": [
+    {
+      "type": "crafting",
+      "recipe": "runic_gods:ceremonial_incense",
+      "text": "runic_gods.codex.entry.staged_ceremonies.1"
+    },
+    {
+      "type": "text",
+      "title": "runic_gods.codex.entry.staged_ceremonies.2.title",
+      "text": "runic_gods.codex.entry.staged_ceremonies.2"
+    }
+  ],
+  "see_also": [
+    "runic_gods:performing_rituals",
+    "runic_gods:sacred_sites",
+    "runic_gods:offerings"
+  ]
+}

@@ -21,8 +21,8 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +83,7 @@ public class FallbackProfileTests {
     public static void everyProfileActionExecutesWithoutError(GameTestHelper helper) {
         List<GodBossEntity> spawned = new ArrayList<>();
         List<String> failures = new ArrayList<>();
-        Player target = helper.makeMockPlayer();
+        Player target = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
 
         for (int i = 0; i < GOD_IDS.length; i++) {
             GodBossEntity boss = GameTestSupport.spawnBoss(helper, "runic_gods:" + GOD_IDS[i], SPOTS[i]);
@@ -136,7 +136,7 @@ public class FallbackProfileTests {
         }
 
         GodBossEntity umbriel = GameTestSupport.spawnBoss(helper, "runic_gods:umbriel", SPAWN);
-        Player target = helper.makeMockPlayer();
+        Player target = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         target.moveTo(umbriel.getX() + TARGET_OFFSET, umbriel.getY(), umbriel.getZ(), 0.0F, 0.0F);
 
         BossAction bolt = BossAbilityRegistry.findAction(ChaosProfile.RANDOM_BOLT);
@@ -174,6 +174,6 @@ public class FallbackProfileTests {
     }
 
     private static GodDefinition definition(String path) {
-        return RunicGodsDataManager.getGods().get(new ResourceLocation(RunicGodsMod.MODID, path));
+        return RunicGodsDataManager.getGods().get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, path));
     }
 }

@@ -3,7 +3,7 @@ package com.otectus.runic_gods.compat;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -47,13 +47,13 @@ public final class IntegrationRegistry {
     /** Every integration Runic Gods knows about, and what it does when active. */
     public enum Integration {
         GECKOLIB("geckolib", "4.", true, "boss rigs and animations"),
-        LODESTONE("lodestone", null, true, "client visual effects"),
-        CURIOS("curios", null, false, "installed for Lodestone; Runic Gods adds no Curios slots"),
-        BATTLETOWERS(TowerType.BABT_MODID, null, false, "tower golems become god avatars"),
+        LODESTONE("lodestone", null, false, "optional on NeoForge 1.21.1; Runic Gods uses native VFX emitters"),
+        CURIOS("curios", null, false, "optional on NeoForge 1.21.1; Runic Gods adds no Curios slots"),
+        BATTLETOWERS(TowerType.BABT_MODID, null, false, "Forge 1.20.1 only; Temple Sanctuaries provide native avatar summoning on NeoForge 1.21.1"),
         IRONS_SPELLS("irons_spellbooks", null, false, "avatars cast their declared spells; scroll drops; player summons count as allies"),
         SIMPLY_SWORDS("simplyswords", null, false, "avatar weapons drawn from Simply Swords"),
-        JADE("jade", "11.", false, "monument and ruined idol tooltips (client)"),
-        JEI("jei", "15.", false, "rune binding recipes, item notes and per-god subtypes (client)"),
+        JADE("jade", "15.", false, "monument and ruined idol tooltips (client)"),
+        JEI("jei", "19.", false, "rune binding recipes, item notes and per-god subtypes (client)"),
         PLAYER_ANIMATOR("playeranimator", null, false, "player body animations for prayer and rituals (client)"),
         FTB_TEAMS("ftbteams", null, false, "FTB Teams parties share monument access, friendly-fire protection and rituals"),
         IMMERSIVE_BREWING("immersive_brewing", null, false, "kettle brews and alembic batches credit Nyxara brewing devotion"),
@@ -70,10 +70,20 @@ public final class IntegrationRegistry {
         RIGHT_CLICK_HARVEST("rightclickharvest", null, false, "no adapter; fires BreakEvent and EntityPlaceEvent for harvest/replant tracking"),
         KINDRED("kindred", null, false, "no adapter; god avatars excluded from bonding via entity type boss tags"),
         MCA_REBORN("mca", null, false, "hostile MCA villagers excluded from citizen protection; MCA zombie villagers count as worthy foes"),
-        RUNIC_SKILLS("runicskills", null, false, "no adapter; interoperates through shared Forge events"),
-        RUNIC_RACES("runic_races", null, false, "no adapter; interoperates cleanly alongside racial attributes"),
-        RUNIC_CLASSES("runicclasses", null, false, "no adapter; interoperates cleanly alongside class progression"),
-        GUIDE_TOME("guidetome", null, false, "no adapter; Guide Tome protected from accidental offering via #runic_gods:never_offer"),
+        MCA_CONVERSATIONS("mcaconversations", null, false, "contextual religious dialogue & divine milestone social events"),
+        MCA_QUESTS("mcaquests", null, false, "settlement quests grant patron order standing"),
+        MCA_REPUTATION("mcareputation", null, false, "settlement patronage recognizes MCA reputation standing"),
+        MCA_KINGDOMS("mcakingdoms", null, false, "binds settlement patronage to authoritative MCAKingdoms settlements"),
+        MCA_CRIME("mcacrime", null, false, "divine avatar and trial encounters exempt from crime flags"),
+        MCA_ACTIVITIES("mcaactivities", null, false, "respects MCA villager leases and rewards settlement service"),
+        TOWNSTEAD("townstead", null, false, "reads Townstead villages for settlement patronage and emits sacred chronicles"),
+        RUNIC_SKILLS("runicskills", null, false, "domain-aligned Runic Skills level-ups grant religious order standing"),
+        RUNIC_RACES("runic_races", null, false, "Forge 1.20.1 only; omitted on NeoForge 1.21.1 with native greetings"),
+        RUNIC_CLASSES("runicclasses", null, false, "Forge 1.20.1 only; omitted on NeoForge 1.21.1 with native greetings"),
+        RPG_LORE("rpg_lore", null, false, "sacred sites, steles, and sanctuary scrolls unlock RPGLore deity texts"),
+        MAGIC_NPCS("magicnpcs", null, false, "reads MagicNPCs caster schools cleanly alongside divine ally/devotion checks"),
+        ARS_N_SPELLS("ars_n_spells", null, false, "ceremonies and Nyxara rites restore unified Ars 'n Spells mana"),
+        GUIDE_TOME("guidetome", null, false, "Divine Codex registered in #guidetome:guide_books and protected via #runic_gods:never_offer"),
         KUBEJS("kubejs", null, false, "no adapter; scripts may listen to the Runic Gods Forge events"),
         FTB_QUESTS("ftbquests", null, false, "no adapter; quests may use the Runic Gods advancements"),
         PATCHOULI("patchouli", null, false, "no adapter; the Divine Codex needs no guide mod"),
@@ -159,7 +169,7 @@ public final class IntegrationRegistry {
     }
 
     private static Report evaluate(Integration integration) {
-        var container = ModList.get() == null ? java.util.Optional.<net.minecraftforge.fml.ModContainer>empty()
+        var container = ModList.get() == null ? java.util.Optional.<net.neoforged.fml.ModContainer>empty()
                 : ModList.get().getModContainerById(integration.modId);
         if (container.isEmpty()) {
             return new Report(integration, State.NOT_INSTALLED, "-", integration.required ? "required but missing" : "-");
@@ -194,6 +204,17 @@ public final class IntegrationRegistry {
                 case RECRUITS -> new Report(integration, ModEntityRelations.recruitsStatus(), version, ModEntityRelations.recruitsDetail());
                 case ARS_NOUVEAU -> new Report(integration, ModEntityRelations.arsStatus(), version, ModEntityRelations.arsDetail());
                 case MCA_REBORN -> new Report(integration, ModEntityRelations.mcaStatus(), version, ModEntityRelations.mcaDetail());
+                case MCA_CONVERSATIONS -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.conversationsStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.conversationsDetail());
+                case MCA_QUESTS -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.questsStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.questsDetail());
+                case MCA_REPUTATION -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.reputationStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.reputationDetail());
+                case MCA_KINGDOMS -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.kingdomsStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.kingdomsDetail());
+                case MCA_CRIME -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.crimeStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.crimeDetail());
+                case MCA_ACTIVITIES -> new Report(integration, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.activitiesStatus(), version, com.otectus.runic_gods.compat.mca.McaEcosystemCompat.activitiesDetail());
+                case TOWNSTEAD -> new Report(integration, com.otectus.runic_gods.compat.mca.TownsteadCompat.status(), version, com.otectus.runic_gods.compat.mca.TownsteadCompat.detail());
+                case RUNIC_SKILLS -> new Report(integration, com.otectus.runic_gods.compat.ecosystem.RunicSuiteCompat.skillsStatus(), version, com.otectus.runic_gods.compat.ecosystem.RunicSuiteCompat.skillsDetail());
+                case RPG_LORE -> new Report(integration, com.otectus.runic_gods.compat.ecosystem.RpgLoreCompat.status(), version, com.otectus.runic_gods.compat.ecosystem.RpgLoreCompat.detail());
+                case MAGIC_NPCS -> new Report(integration, com.otectus.runic_gods.compat.ecosystem.MagicEcosystemCompat.magicNpcsStatus(), version, com.otectus.runic_gods.compat.ecosystem.MagicEcosystemCompat.magicNpcsDetail());
+                case ARS_N_SPELLS -> new Report(integration, com.otectus.runic_gods.compat.ecosystem.MagicEcosystemCompat.arsNSpellsStatus(), version, com.otectus.runic_gods.compat.ecosystem.MagicEcosystemCompat.arsNSpellsDetail());
                 case CORPSE -> new Report(integration, CorpseCompat.status(), version, CorpseCompat.detail());
                 case JADE, JEI, PLAYER_ANIMATOR -> HOOKED.containsKey(integration)
                         ? new Report(integration, State.ACTIVE, version, HOOKED.get(integration))

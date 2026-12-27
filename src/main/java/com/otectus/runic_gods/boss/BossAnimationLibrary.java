@@ -1,7 +1,7 @@
 package com.otectus.runic_gods.boss;
 
 import com.otectus.runic_gods.boss.ai.CombatStyle;
-import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.animation.RawAnimation;
 
 import java.util.EnumMap;
 import java.util.Map;

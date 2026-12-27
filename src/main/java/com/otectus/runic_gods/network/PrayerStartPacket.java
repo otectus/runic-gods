@@ -1,18 +1,32 @@
 package com.otectus.runic_gods.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+
 
 /**
  * Sent once when a prayer session begins. The client interpolates the progress
  * bar from the shared game time, so the periodic {@link PrayerProgressPacket}
  * is only needed as a reconcile.
  */
-public class PrayerStartPacket {
+public class PrayerStartPacket implements CustomPacketPayload {
+    public static final Type<PrayerStartPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "prayer_start"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, PrayerStartPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), PrayerStartPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     private final long startServerTick;
     private final int durationTicks;
 
@@ -32,11 +46,10 @@ public class PrayerStartPacket {
         return new PrayerStartPacket(startServerTick, durationTicks);
     }
 
-    public static void handle(PrayerStartPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(PrayerStartPacket packet, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handlePrayerStart(
                         packet.startServerTick, packet.durationTicks)));
-        ctx.get().setPacketHandled(true);
     }
 
     public long getStartServerTick() {

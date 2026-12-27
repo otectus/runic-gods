@@ -10,43 +10,57 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public final class ModBlocks {
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, RunicGodsMod.MODID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(RunicGodsMod.MODID);
 
-    // Blast-proof and unpushable: a monument is moved only by its owner's
-    // deliberate relocation, never by a creeper or a piston.
-    public static final RegistryObject<Block> MONUMENT = BLOCKS.register("monument",
-            () -> new MonumentBlock(BlockBehaviour.Properties.copy(Blocks.STONE)
+    public static final DeferredBlock<Block> MONUMENT = BLOCKS.register("monument",
+            () -> new MonumentBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
                     .strength(3.0f, 1200.0f)
                     .noOcclusion()
                     .pushReaction(PushReaction.BLOCK)));
 
-    public static final RegistryObject<Block> RUINED_IDOL = BLOCKS.register("ruined_idol",
-            () -> new RuinedIdolBlock(BlockBehaviour.Properties.copy(Blocks.STONE)
+    public static final DeferredBlock<Block> RUINED_IDOL = BLOCKS.register("ruined_idol",
+            () -> new RuinedIdolBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE)
                     .strength(2.0f, 4.0f)
                     .noOcclusion()));
 
-    // --- Temporary arena blocks ---
-    // Raised by a boss for the length of one fight: free to break, drop nothing,
-    // and swept up by the encounter controller when the fight ends.
+    public static final DeferredBlock<Block> SACRED_ALTAR = BLOCKS.register("sacred_altar",
+            () -> new com.otectus.runic_gods.content.SacredAltarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
+                    .strength(4.0f, 1200.0f)
+                    .lightLevel(state -> state.getValue(com.otectus.runic_gods.content.SacredAltarBlock.CONSECRATED) ? 9 : 2)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
 
-    public static final RegistryObject<Block> CONSTRUCT_ANCHOR = BLOCKS.register("construct_anchor",
+    public static final DeferredBlock<Block> SACRED_BRAZIER = BLOCKS.register("sacred_brazier",
+            () -> new com.otectus.runic_gods.content.SacredBrazierBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
+                    .strength(2.5f, 6.0f)
+                    .lightLevel(state -> state.getValue(com.otectus.runic_gods.content.SacredBrazierBlock.LIT) ? 13 : 0)
+                    .noOcclusion()));
+
+    public static final DeferredBlock<Block> INSCRIBED_STELE = BLOCKS.register("inscribed_stele",
+            () -> new com.otectus.runic_gods.content.InscribedSteleBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
+                    .strength(3.0f, 12.0f)
+                    .noOcclusion()));
+
+    public static final DeferredBlock<Block> SANCTUARY_PILLAR = BLOCKS.register("sanctuary_pillar",
+            () -> new com.otectus.runic_gods.content.SanctuaryPillarBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.STONE_BRICKS)
+                    .strength(3.0f, 12.0f)));
+
+    public static final DeferredBlock<Block> CONSTRUCT_ANCHOR = BLOCKS.register("construct_anchor",
             () -> new TemporaryBossBlock(temporary().sound(SoundType.STONE), 400));
 
-    public static final RegistryObject<Block> SOUL_CANDLE = BLOCKS.register("soul_candle",
+    public static final DeferredBlock<Block> SOUL_CANDLE = BLOCKS.register("soul_candle",
             () -> new SoulCandleBlock(temporary().noCollission().sound(SoundType.CANDLE), 2400));
 
-    public static final RegistryObject<Block> LIFEWOOD_ROOTS = BLOCKS.register("lifewood_roots",
+    public static final DeferredBlock<Block> LIFEWOOD_ROOTS = BLOCKS.register("lifewood_roots",
             () -> new TemporaryBossBlock(temporary().noCollission().sound(SoundType.VINE), 200));
 
-    public static final RegistryObject<Block> HEALING_BLOOM = BLOCKS.register("healing_bloom",
+    public static final DeferredBlock<Block> HEALING_BLOOM = BLOCKS.register("healing_bloom",
             () -> new TemporaryBossBlock(temporary().noCollission().sound(SoundType.GRASS), 400));
 
-    /** Shared shape of every temporary arena block: breakable, dropless, unpushable. */
     private static BlockBehaviour.Properties temporary() {
         return BlockBehaviour.Properties.of()
                 .instabreak()

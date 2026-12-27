@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class GodDefinitionValidatorTest {
 
-    private static final ResourceLocation FILE_ID = new ResourceLocation("runic_gods", "aurex");
+    private static final ResourceLocation FILE_ID = ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex");
 
     /** A definition that every rule accepts; each test mutates one field of it. */
     private static final String BASELINE = """
@@ -48,21 +48,21 @@ class GodDefinitionValidatorTest {
             """;
 
     private static final Set<ResourceLocation> ITEMS = Set.of(
-            new ResourceLocation("runic_gods", "worldshaper_hammer"),
-            new ResourceLocation("minecraft", "golden_sword"),
-            new ResourceLocation("simplyswords", "emberwood_sword")
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "worldshaper_hammer"),
+            ResourceLocation.fromNamespaceAndPath("minecraft", "golden_sword"),
+            ResourceLocation.fromNamespaceAndPath("simplyswords", "emberwood_sword")
     );
     private static final Set<String> MODS = Set.of("minecraft", "runic_gods", "simplyswords");
     private static final Set<ResourceLocation> ARCHETYPES = Set.of(
-            new ResourceLocation("runic_gods", "melee"),
-            new ResourceLocation("runic_gods", "caster")
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "melee"),
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "caster")
     );
     private static final Set<ResourceLocation> PROFILES = Set.of(
-            new ResourceLocation("runic_gods", "default"),
-            new ResourceLocation("runic_gods", "creation")
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "default"),
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "creation")
     );
     private static final Set<ResourceLocation> ACTIONS = Set.of(
-            new ResourceLocation("runic_gods", "creation/shockwave")
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "creation/shockwave")
     );
 
     @Test

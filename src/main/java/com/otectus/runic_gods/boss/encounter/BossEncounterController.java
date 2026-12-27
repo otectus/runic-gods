@@ -35,8 +35,10 @@ import java.util.UUID;
  */
 public class BossEncounterController {
 
-    private static final UUID SCALING_HEALTH_UUID = UUID.fromString("a1b2c3d4-0e5f-4a6b-8c7d-9e0f1a2b3c4d");
-    private static final UUID SCALING_DAMAGE_UUID = UUID.fromString("b2c3d4e5-1f6a-4b7c-9d8e-0f1a2b3c4d5e");
+    private static final net.minecraft.resources.ResourceLocation SCALING_HEALTH_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.otectus.runic_gods.RunicGodsMod.MODID, "party_scaling_health");
+    private static final net.minecraft.resources.ResourceLocation SCALING_DAMAGE_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(com.otectus.runic_gods.RunicGodsMod.MODID, "party_scaling_damage");
 
     /** How long REPOSITION holds open, matched to the reposition goal's own window. */
     private static final int REPOSITION_WINDOW_TICKS = 15;
@@ -137,6 +139,11 @@ public class BossEncounterController {
         return BossAbilityRegistry.get(god != null
                 ? god.boss().abilityProfile()
                 : GodDefinition.BossDefinition.DEFAULT_ABILITY_PROFILE);
+    }
+
+    /** Synchronizes the controller phase after a world reload without replaying transition presentation. */
+    public void syncPhaseAfterLoad(int restoredPhase) {
+        this.phaseIndex = Math.max(0, Math.min(1, restoredPhase));
     }
 
     /** Drops the encounter into a state without walking the machine. Tests only. */
@@ -258,6 +265,14 @@ public class BossEncounterController {
             memory.summons().removeIf(id -> level.getEntity(id) == null);
             memory.tempBlocks().removeIf(pos -> level.hasChunkAt(pos)
                     && !(level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock));
+            memory.candlePositions().removeIf(pos -> level.hasChunkAt(pos)
+                    && !(level.getBlockState(pos).getBlock() instanceof TemporaryBossBlock));
+            if (state.isCombat()) {
+                int currentPlayers = countPlayersInArena();
+                if (currentPlayers > scaledPlayerCount) {
+                    applyScaling(currentPlayers);
+                }
+            }
         }
         if (state != EncounterState.LEASH_RETURN) targeting.tick(hasCommittedAction());
         LivingEntity target = boss.getTarget();
@@ -519,29 +534,30 @@ public class BossEncounterController {
         float max = boss.getMaxHealth();
         float preserved = max > 0.0F ? boss.getHealth() / max : 1.0F;
 
-        replaceModifier(boss.getAttribute(Attributes.MAX_HEALTH), SCALING_HEALTH_UUID,
-                "Party scaling health", healthMul - 1.0);
-        replaceModifier(boss.getAttribute(Attributes.ATTACK_DAMAGE), SCALING_DAMAGE_UUID,
-                "Party scaling damage", damageMul - 1.0);
+        replaceModifier(boss.getAttribute(Attributes.MAX_HEALTH), SCALING_HEALTH_ID,
+                healthMul - 1.0);
+        replaceModifier(boss.getAttribute(Attributes.ATTACK_DAMAGE), SCALING_DAMAGE_ID,
+                damageMul - 1.0);
 
         boss.setHealth(preserved * boss.getMaxHealth());
     }
 
-    private static void replaceModifier(@Nullable AttributeInstance attribute, UUID id,
-                                        String name, double amount) {
+    private static void replaceModifier(@Nullable AttributeInstance attribute,
+                                        net.minecraft.resources.ResourceLocation id,
+                                        double amount) {
         if (attribute == null) return;
         attribute.removeModifier(id);
         if (amount == 0.0) return;
         attribute.addTransientModifier(new AttributeModifier(
-                id, name, amount, AttributeModifier.Operation.MULTIPLY_TOTAL));
+                id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
-    public static UUID scalingHealthModifierId() {
-        return SCALING_HEALTH_UUID;
+    public static net.minecraft.resources.ResourceLocation scalingHealthModifierId() {
+        return SCALING_HEALTH_ID;
     }
 
-    public static UUID scalingDamageModifierId() {
-        return SCALING_DAMAGE_UUID;
+    public static net.minecraft.resources.ResourceLocation scalingDamageModifierId() {
+        return SCALING_DAMAGE_ID;
     }
 
     // --- Telemetry ---

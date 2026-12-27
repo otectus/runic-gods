@@ -37,7 +37,8 @@ public class GameTestSupport {
     public static ServerPlayer mockServerPlayer(GameTestHelper helper, BlockPos relPos) {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level,
-                new GameProfile(UUID.randomUUID(), "gametest")) {
+                new GameProfile(UUID.randomUUID(), "gametest"),
+                net.minecraft.server.level.ClientInformation.createDefault()) {
             @Override
             protected ItemCooldowns createItemCooldowns() {
                 return new ItemCooldowns();
@@ -52,7 +53,8 @@ public class GameTestSupport {
             }
         };
         player.connection = new ServerGamePacketListenerImpl(level.getServer(),
-                new Connection(PacketFlow.SERVERBOUND), player) {
+                new Connection(PacketFlow.SERVERBOUND), player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
             @Override
             public void send(Packet<?> packet, PacketSendListener listener) {
                 // Headless fixture: no outbound transport, but server callbacks remain intact.

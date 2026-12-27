@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "runic_gods:sacred_altar",
+    "runic_gods:sacred_brazier",
+    "runic_gods:inscribed_stele",
+    "runic_gods:sanctuary_pillar"
+  ]
+}

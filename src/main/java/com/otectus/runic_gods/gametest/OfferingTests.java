@@ -24,10 +24,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -89,7 +89,10 @@ public class OfferingTests {
               timeoutTicks = 100, batch = "offering_protected")
     public static void aProtectedItemNeedsTheDeliberateGesture(GameTestHelper helper) {
         Fixture fixture = Fixture.of(helper, "runic_gods:nyxara");
-        fixture.hold(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.SHARPNESS, 1)));
+        var sharpness = helper.getLevel().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.SHARPNESS);
+        fixture.hold(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(sharpness, 1)));
 
         OfferingService.quickOffer(fixture.player, fixture.monument, fixture.token, InteractionHand.MAIN_HAND);
         helper.assertFalse(fixture.held().isEmpty(), "a quick offering took an enchanted book");
@@ -137,11 +140,11 @@ public class OfferingTests {
                 event.setCanceled(true);
             }
         };
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RunicGodsEvents.OfferingEvent.Pre.class, veto);
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, RunicGodsEvents.OfferingEvent.Pre.class, veto);
         try {
             OfferingService.quickOffer(fixture.player, fixture.monument, fixture.token, InteractionHand.MAIN_HAND);
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(veto);
+            NeoForge.EVENT_BUS.unregister(veto);
         }
         helper.assertTrue(fixture.held().getCount() == 3, "a cancelled offering took an item");
         helper.assertTrue(fixture.data().getFavor() == 0f, "a cancelled offering granted favor");

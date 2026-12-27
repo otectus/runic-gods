@@ -54,7 +54,7 @@ public final class RunicGodsJsonUtil {
             return fallback;
         }
         if (!raw.contains(":") && fallback != null) {
-            return new net.minecraft.resources.ResourceLocation(fallback.getNamespace(), raw);
+            return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(fallback.getNamespace(), raw);
         }
         return parsed;
     }

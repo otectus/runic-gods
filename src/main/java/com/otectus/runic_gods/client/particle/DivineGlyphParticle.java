@@ -3,8 +3,8 @@ package com.otectus.runic_gods.client.particle;
 import com.otectus.runic_gods.particle.DivineGlyphOptions;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * A god's glyph symbol, drifting slowly upward and fading out. The sprite is picked

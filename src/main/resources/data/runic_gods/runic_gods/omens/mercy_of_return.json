@@ -1,0 +1,13 @@
+{
+  "scope": "personal",
+  "category": "atonement_call",
+  "min_tier": 0,
+  "duration_ticks": 2400,
+  "cooldown_ticks": 48000,
+  "peaceful_safe": true,
+  "effect_id": "minecraft:regeneration",
+  "effect_amplifier": 0,
+  "favor_bonus": 0.0,
+  "title_key": "runic_gods.omen.mercy_of_return.title",
+  "message_key": "runic_gods.omen.mercy_of_return.msg"
+}

@@ -78,7 +78,7 @@ class PrayerCompletionTest {
         data.setFavor(9.0f);
 
         var god = com.otectus.runic_gods.data.GodDefinition.fromJson(
-                new net.minecraft.resources.ResourceLocation(GOD_ID),
+                net.minecraft.resources.ResourceLocation.parse(GOD_ID),
                 com.google.gson.JsonParser.parseString("""
                         {"id": "runic_gods:test_god",
                          "favor": {"decay_per_day": 1.0,

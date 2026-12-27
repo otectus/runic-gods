@@ -39,7 +39,7 @@ class CodexContentTest {
 
     private static final Path CODEX = Path.of("src/main/resources/assets/runic_gods/codex");
     private static final Path LANG = Path.of("src/main/resources/assets/runic_gods/lang/en_us.json");
-    private static final Path RECIPES = Path.of("src/main/resources/data/runic_gods/recipes");
+    private static final Path RECIPES = Path.of("src/main/resources/data/runic_gods/recipe");
     private static final Path MOD_ITEMS = Path.of("src/main/java/com/otectus/runic_gods/registry/ModItems.java");
     private static final Pattern REGISTERED = Pattern.compile("ITEMS\\.register\\(\"([a-z0-9_]+)\"");
 
@@ -53,7 +53,7 @@ class CodexContentTest {
         try (Stream<Path> paths = Files.walk(CODEX)) {
             for (Path path : paths.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String relative = CODEX.relativize(path).toString().replace('\\', '/');
-                files.put(new ResourceLocation("runic_gods", relative.substring(0, relative.length() - 5)),
+                files.put(ResourceLocation.fromNamespaceAndPath("runic_gods", relative.substring(0, relative.length() - 5)),
                         JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)));
             }
         }
@@ -151,12 +151,12 @@ class CodexContentTest {
     void troubleshootingAnswersTheQuestionsTheBriefRequires() throws IOException {
         CodexDefinition.Book book = book();
         for (String question : List.of("ts_rune", "ts_offering", "ts_blessings", "ts_locator", "ts_rematch", "ts_recover")) {
-            CodexDefinition.Entry entry = book.entry(new ResourceLocation("runic_gods", question));
+            CodexDefinition.Entry entry = book.entry(ResourceLocation.fromNamespaceAndPath("runic_gods", question));
             assertNotNull(entry, "missing troubleshooting entry " + question);
-            assertEquals(new ResourceLocation("runic_gods", "troubleshooting"), entry.chapter());
+            assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "troubleshooting"), entry.chapter());
         }
-        assertNotNull(book.entry(new ResourceLocation("runic_gods", "world_rules")), "the world rules page is missing");
-        CodexDefinition.Chapter pantheon = book.chapter(new ResourceLocation("runic_gods", "pantheon"));
+        assertNotNull(book.entry(ResourceLocation.fromNamespaceAndPath("runic_gods", "world_rules")), "the world rules page is missing");
+        CodexDefinition.Chapter pantheon = book.chapter(ResourceLocation.fromNamespaceAndPath("runic_gods", "pantheon"));
         assertNotNull(pantheon);
         assertEquals("patrons", pantheon.generated(), "the pantheon lists the server's gods");
     }
@@ -165,7 +165,7 @@ class CodexContentTest {
 
     @Test
     void theParserRejectsMalformedEntries() {
-        ResourceLocation id = new ResourceLocation("runic_gods", "bad");
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath("runic_gods", "bad");
         assertThrows(IllegalArgumentException.class, () -> CodexDefinition.entry(id, json(
                 "{\"chapter\":\"start\",\"icon\":\"book\",\"pages\":[{\"type\":\"text\",\"text\":\"k\"}],\"colour\":1}")),
                 "an unknown key");
@@ -189,14 +189,14 @@ class CodexContentTest {
     @Test
     void aBrokenFileIsLeftOutAndNamed() {
         Map<ResourceLocation, JsonElement> files = new HashMap<>();
-        files.put(new ResourceLocation("pack", "chapters/extra"), json("{\"icon\":\"book\",\"sort\":5}"));
-        files.put(new ResourceLocation("pack", "entries/good"), json(
+        files.put(ResourceLocation.fromNamespaceAndPath("pack", "chapters/extra"), json("{\"icon\":\"book\",\"sort\":5}"));
+        files.put(ResourceLocation.fromNamespaceAndPath("pack", "entries/good"), json(
                 "{\"chapter\":\"extra\",\"icon\":\"book\",\"pages\":[{\"type\":\"text\",\"text\":\"pack.k\"}]}"));
-        files.put(new ResourceLocation("pack", "entries/orphan"), json(
+        files.put(ResourceLocation.fromNamespaceAndPath("pack", "entries/orphan"), json(
                 "{\"chapter\":\"nowhere\",\"icon\":\"book\",\"pages\":[{\"type\":\"text\",\"text\":\"pack.k\"}]}"));
-        files.put(new ResourceLocation("pack", "entries/broken"), json("{\"chapter\":\"extra\"}"));
+        files.put(ResourceLocation.fromNamespaceAndPath("pack", "entries/broken"), json("{\"chapter\":\"extra\"}"));
         CodexDefinition.Book book = CodexDefinition.Book.assemble(files);
-        assertEquals(1, book.entriesOf(new ResourceLocation("pack", "extra")).size(), "the good entry stays");
+        assertEquals(1, book.entriesOf(ResourceLocation.fromNamespaceAndPath("pack", "extra")).size(), "the good entry stays");
         assertEquals(2, book.problems().size(), "the orphan and the broken file are named: " + book.problems());
         assertFalse(book.problems().stream().anyMatch(problem -> problem.contains("good")));
     }

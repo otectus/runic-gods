@@ -100,18 +100,13 @@ class VfxContractTest {
         }
     }
 
-    @Test void lodestoneImportsRemainClientOnlyAndReleaseIsPinned() throws Exception {
+    @Test void nativeVfxBackendHasNoLodestoneImportsAndMetadataIsValid() throws Exception {
         try (var paths = Files.walk(Path.of("src/main/java"))) {
             for (Path path : paths.filter(file -> file.toString().endsWith(".java")).toList()) {
-                if (!path.toString().replace('\\', '/').contains("/client/")) {
-                    assertFalse(Files.readString(path).contains("import team.lodestar"), path.toString());
-                }
+                assertFalse(Files.readString(path).contains("import team.lodestar"), path.toString());
             }
         }
-        String properties = Files.readString(Path.of("gradle.properties"));
-        assertTrue(properties.contains("lodestone_file_id=6213794"));
-        assertTrue(properties.contains("lodestone_version=1.20.1-1.6.4.1"));
-        String metadata = Files.readString(Path.of("src/main/resources/META-INF/mods.toml")).replace("\r\n", "\n");
-        assertTrue(metadata.contains("modId=\"lodestone\"\nmandatory=true"));
+        String metadata = Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml")).replace("\r\n", "\n");
+        assertTrue(metadata.contains("modId=\"geckolib\"\ntype=\"required\""));
     }
 }

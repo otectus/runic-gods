@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:meridian",
+  "kind": "temple",
+  "structure_id": "runic_gods:temple_meridian",
+  "radius": 18,
+  "pilgrimage_favor": 6.0,
+  "order_standing": 12,
+  "lore_key": "runic_gods.stele.meridian.temple",
+  "allow_avatar_summon": true
+}

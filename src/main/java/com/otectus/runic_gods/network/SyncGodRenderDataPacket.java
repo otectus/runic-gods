@@ -1,23 +1,36 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.data.GodRenderData;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * Syncs rendering-relevant god data from server to client.
  * Sent on player login and when god data is reloaded.
  */
-public class SyncGodRenderDataPacket {
+public class SyncGodRenderDataPacket implements CustomPacketPayload {
+    public static final Type<SyncGodRenderDataPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "sync_god_render_data"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SyncGodRenderDataPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), SyncGodRenderDataPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     private final Map<ResourceLocation, GodRenderData> data;
 
@@ -61,11 +74,11 @@ public class SyncGodRenderDataPacket {
         int size = PacketLimits.count(buf.readVarInt(), PacketLimits.GODS, "god");
         Map<ResourceLocation, GodRenderData> data = new HashMap<>(size);
         for (int i = 0; i < size; i++) {
-            ResourceLocation id = new ResourceLocation(buf.readUtf(PacketLimits.ID));
-            ResourceLocation skinTexture = new ResourceLocation(buf.readUtf(PacketLimits.ID));
+            ResourceLocation id = ResourceLocation.parse(buf.readUtf(PacketLimits.ID));
+            ResourceLocation skinTexture = ResourceLocation.parse(buf.readUtf(PacketLimits.ID));
             String enragedRaw = buf.readUtf(PacketLimits.ID);
             ResourceLocation enragedSkinTexture = enragedRaw.isEmpty()
-                    ? null : new ResourceLocation(enragedRaw);
+                    ? null : ResourceLocation.parse(enragedRaw);
             int accCount = PacketLimits.count(buf.readVarInt(), PacketLimits.ACCESSORIES, "accessory");
             List<String> accessories = new ArrayList<>(accCount);
             for (int j = 0; j < accCount; j++) {
@@ -74,19 +87,18 @@ public class SyncGodRenderDataPacket {
             String divineDomain = buf.readUtf(PacketLimits.DOMAIN);
             String displayName = buf.readUtf(PacketLimits.NAME);
             String gender = buf.readUtf(PacketLimits.NAME);
-            ResourceLocation modelResource = new ResourceLocation(buf.readUtf(PacketLimits.ID));
-            ResourceLocation animationResource = new ResourceLocation(buf.readUtf(PacketLimits.ID));
+            ResourceLocation modelResource = ResourceLocation.parse(buf.readUtf(PacketLimits.ID));
+            ResourceLocation animationResource = ResourceLocation.parse(buf.readUtf(PacketLimits.ID));
             String vfx = buf.readUtf(PacketLimits.ID);
             data.put(id, new GodRenderData(skinTexture, enragedSkinTexture,
                     List.copyOf(accessories), divineDomain, displayName, gender,
-                    modelResource, animationResource, vfx.isEmpty() ? null : new ResourceLocation(vfx)));
+                    modelResource, animationResource, vfx.isEmpty() ? null : ResourceLocation.parse(vfx)));
         }
         return new SyncGodRenderDataPacket(data);
     }
 
-    public static void handle(SyncGodRenderDataPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(SyncGodRenderDataPacket packet, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleGodRenderData(packet.data)));
-        ctx.get().setPacketHandled(true);
     }
 }

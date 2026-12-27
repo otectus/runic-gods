@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "MLM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "minecraft:bone"
+    },
+    "L": {
+      "item": "runic_gods:war_horn_shard"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "runic_gods:challenge_token",
+    "components": {
+      "runic_gods:god_id": "runic_gods:khelr"
+    }
+  }
+}

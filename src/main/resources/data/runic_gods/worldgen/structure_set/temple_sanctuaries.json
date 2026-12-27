@@ -1,0 +1,46 @@
+{
+  "structures": [
+    {
+      "structure": "runic_gods:temple_aurex",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_chronyx",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_khelr",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_meridian",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_mortyss",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_nyxara",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_umbriel",
+      "weight": 1
+    },
+    {
+      "structure": "runic_gods:temple_viren",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 56,
+    "separation": 28,
+    "salt": 48291047,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 4
+    }
+  }
+}

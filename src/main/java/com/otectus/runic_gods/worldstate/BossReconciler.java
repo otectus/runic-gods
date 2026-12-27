@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.worldstate;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.data.GodDefinition;
@@ -8,10 +10,10 @@ import com.otectus.runic_gods.util.RunicIds;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,7 +31,7 @@ import java.util.UUID;
  * for {@link #MISSES_BEFORE_RECOVERY} consecutive sweeps before it is written
  * off. The counters are memory-only; a restart simply starts counting again.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class BossReconciler {
 
     /** Ticks between sweeps. Bounded work: one entity lookup per assigned god. */
@@ -56,8 +58,7 @@ public final class BossReconciler {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post event) {
         if (++tickCounter < SWEEP_INTERVAL_TICKS) return;
         tickCounter = 0;
         if (event.getServer() == null) return;

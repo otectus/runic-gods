@@ -1,14 +1,18 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * The Challenge Rite site the server just evaluated, for the player who asked:
@@ -19,7 +23,17 @@ import java.util.function.Supplier;
  * changes nothing and is never trusted for anything.
  */
 public record SiteMarkersPacket(BlockPos spawn, int radius, int centerRadius, int headroom, int outerHeadroom,
-                                boolean ok, int durationTicks, List<BlockPos> badFloor, List<BlockPos> blocked) {
+                                boolean ok, int durationTicks, List<BlockPos> badFloor, List<BlockPos> blocked) implements CustomPacketPayload {
+    public static final Type<SiteMarkersPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "site_markers"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SiteMarkersPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), SiteMarkersPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     /** More cells than the 17 x 17 disc holds, so every evaluated cell fits. */
     public static final int MAX_CELLS = 320;
@@ -71,9 +85,8 @@ public record SiteMarkersPacket(BlockPos spawn, int radius, int centerRadius, in
         return cells;
     }
 
-    public static void handle(SiteMarkersPacket packet, Supplier<NetworkEvent.Context> context) {
-        context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(SiteMarkersPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.vfx.GroundMarkers.acceptSite(packet)));
-        context.get().setPacketHandled(true);
     }
 }

@@ -5,10 +5,11 @@ import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.util.PersistentData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.UUID;
 
@@ -17,7 +18,7 @@ import java.util.UUID;
  * expiry game time in persistent data, so the lifetime survives a save/load and
  * needs no bookkeeping on the boss itself.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class SummonExpiryHandler {
 
     /** Entity tag marking boss summons so tick handlers skip ordinary mobs in O(1). */
@@ -60,8 +61,8 @@ public final class SummonExpiryHandler {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        LivingEntity entity = event.getEntity();
+    public static void onLivingTick(EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof LivingEntity entity)) return;
         if (entity.level().isClientSide()) return;
         if (entity.getTags().isEmpty() || !entity.getTags().contains(TAG)) return;
 

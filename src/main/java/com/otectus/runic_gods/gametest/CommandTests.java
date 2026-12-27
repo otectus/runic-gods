@@ -16,8 +16,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -31,11 +31,15 @@ import java.util.UUID;
 public class CommandTests {
 
     private static final BlockPos AT = new BlockPos(12, 2, 12);
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
 
     private static int run(ServerPlayer player, String command) {
         CommandSourceStack source = player.createCommandSourceStack().withSuppressedOutput().withPermission(0);
-        return player.getServer().getCommands().performPrefixedCommand(source, command);
+        try {
+            return player.getServer().getCommands().getDispatcher().execute(command, source);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return 0;
+        }
     }
 
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",

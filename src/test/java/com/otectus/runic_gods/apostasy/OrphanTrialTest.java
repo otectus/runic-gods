@@ -26,7 +26,7 @@ class OrphanTrialTest {
     private static final long NOW = 1_700_000_000_000L;
 
     private static GodDefinition god() {
-        return GodDefinition.fromJson(new ResourceLocation("runic_gods", "trial_god"),
+        return GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "trial_god"),
                 JsonParser.parseString("""
                         {
                           "schema": 2,

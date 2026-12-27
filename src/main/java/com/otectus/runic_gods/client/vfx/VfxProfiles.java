@@ -9,16 +9,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 /** Resource-pack profiles with a server-selected, synchronized datapack profile reference. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class VfxProfiles extends SimpleJsonResourceReloadListener {
     private static final VfxProfile FALLBACK = new VfxProfile(VfxProfile.FALLBACK, Map.of());
     private static Map<ResourceLocation, VfxProfile> profiles = Map.of();
@@ -53,9 +54,9 @@ public final class VfxProfiles extends SimpleJsonResourceReloadListener {
         VfxProfile result = data == null || data.vfxProfile() == null ? null : profiles.get(data.vfxProfile());
         if (result == null && godId != null) result = profiles.get(godId);
         String normalized = domain.toLowerCase(Locale.ROOT);
-        if (result == null) result = profiles.get(new ResourceLocation(RunicGodsMod.MODID,
+        if (result == null) result = profiles.get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID,
                 "domains/" + ALIASES.getOrDefault(normalized, normalized.matches("[a-z0-9_./-]+") ? normalized : "default")));
-        if (result == null) result = profiles.getOrDefault(new ResourceLocation(RunicGodsMod.MODID, "default"), FALLBACK);
+        if (result == null) result = profiles.getOrDefault(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "default"), FALLBACK);
         if (RESOLVED.size() < 512) RESOLVED.put(key, result);
         return result;
     }

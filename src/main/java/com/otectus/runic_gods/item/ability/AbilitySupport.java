@@ -104,7 +104,7 @@ public final class AbilitySupport {
 
     /**
      * Moves the wielder like any other teleport: other mods, claims and vows hear
-     * an {@link net.minecraftforge.event.entity.EntityTeleportEvent} first and may refuse.
+     * an {@link net.neoforged.neoforge.event.entity.EntityTeleportEvent} first and may refuse.
      */
     public static boolean teleport(ServerPlayer player, Vec3 destination) {
         Vec3 permitted = permitTeleport(player, destination);
@@ -118,9 +118,9 @@ public final class AbilitySupport {
     /** Asks first, moves nothing: the destination a listener allows, or null when one refused. */
     @org.jetbrains.annotations.Nullable
     public static Vec3 permitTeleport(ServerPlayer player, Vec3 destination) {
-        var event = new net.minecraftforge.event.entity.EntityTeleportEvent(player,
+        var event = new net.neoforged.neoforge.event.entity.EntityTeleportEvent(player,
                 destination.x, destination.y, destination.z);
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(event).isCanceled()) {
             return null;
         }
         return new Vec3(event.getTargetX(), event.getTargetY(), event.getTargetZ());
@@ -139,9 +139,10 @@ public final class AbilitySupport {
             JsonObject entry = array.get(i).getAsJsonObject();
             if (!entry.has("id")) continue;
             ResourceLocation id = ResourceLocation.tryParse(text(entry, "id", ""));
-            var effect = id == null ? null : BuiltInRegistries.MOB_EFFECT.get(id);
-            if (effect != null) {
-                MobEffectInstance instance = new MobEffectInstance(effect,
+            var holderOpt = id == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<net.minecraft.world.effect.MobEffect>>empty()
+                    : BuiltInRegistries.MOB_EFFECT.getHolder(id);
+            if (holderOpt.isPresent()) {
+                MobEffectInstance instance = new MobEffectInstance(holderOpt.get(),
                         (int) number(entry, "duration", 100, 1, 72000),
                         (int) number(entry, "amplifier", 0, 0, 127));
                 if (source != null) {

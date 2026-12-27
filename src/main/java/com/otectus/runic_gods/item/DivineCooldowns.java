@@ -1,15 +1,15 @@
 package com.otectus.runic_gods.item;
 
+import com.otectus.runic_gods.registry.ModDataComponents;
 import com.otectus.runic_gods.util.PersistentData;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /** Persisted ability deadlines. Vanilla cooldowns mirror melee only, because they block all item use. */
 public final class DivineCooldowns {
     private static final String PLAYER_KEY = "runic_gods_weapon_cooldowns";
-    private static final String STACK_KEY = "runic_gods_ability_ready";
     private DivineCooldowns() {}
 
     public static long now(Player player) {
@@ -30,11 +30,12 @@ public final class DivineCooldowns {
     }
 
     public static int remainingTicks(Player player, ItemStack stack, int maximum) {
-        String key = ForgeRegistries.ITEMS.getKey(stack.getItem()).toString();
+        String key = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         CompoundTag deadlines = PersistentData.peekCompound(player, PLAYER_KEY);
         long now = now(player);
+        Long stackExpiry = stack.get(ModDataComponents.ABILITY_COOLDOWN.get());
         long expiry = Math.max(deadlines != null ? deadlines.getLong(key) : 0L,
-                stack.hasTag() ? stack.getTag().getLong(STACK_KEY) : 0L);
+                stackExpiry != null ? stackExpiry : 0L);
         return remaining(expiry, now, maximum);
     }
 
@@ -50,31 +51,27 @@ public final class DivineCooldowns {
 
     public static int remaining(long expiry, long now, int maximum) {
         if (expiry <= now) return 0;
-        // Compare before subtracting to avoid malformed long overflow.
         if (now > Long.MAX_VALUE - maximum || expiry > now + maximum) return maximum;
         return (int) (expiry - now);
     }
 
     public static void start(Player player, ItemStack stack, int ticks) {
         int duration = Math.max(1, Math.min(72000, ticks));
-        String key = ForgeRegistries.ITEMS.getKey(stack.getItem()).toString();
+        String key = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
         CompoundTag deadlines = player.getPersistentData().getCompound(PLAYER_KEY);
         long now = now(player);
         deadlines.getAllKeys().removeIf(id -> deadlines.getLong(id) <= now);
         deadlines.putLong(key, now + duration);
         player.getPersistentData().put(PLAYER_KEY, deadlines);
-        stack.getOrCreateTag().putLong(STACK_KEY, now + duration);
+        stack.set(ModDataComponents.ABILITY_COOLDOWN.get(), now + duration);
         if (usesVanillaCooldown(stack.getItem())) player.getCooldowns().addCooldown(stack.getItem(), duration);
     }
 
-    /**
-     * Starts an ability cooldown with the wielder's blessing applied: a 0.8
-     * cooldown_reduction multiplier makes a 300-tick ability a 240-tick one.
-     * The multiplier is applied once, here, so the cooldown is exact and needs
-     * no per-tick acceleration.
-     */
     public static void startAbility(Player player, ItemStack stack, int ticks) {
-        float multiplier = affinity(player, stack) ? AFFINITY_COOLDOWN : 1.0f;
+        int attunement = DivineAttunement.activeTier(player, godOf(stack));
+        float multiplier = attunement > 0
+                ? (float) DivineAttunement.cooldownMultiplier(attunement)
+                : (affinity(player, stack) ? AFFINITY_COOLDOWN : 1.0f);
         if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             var profile = com.otectus.runic_gods.effect.EffectProfileCache.get(serverPlayer);
             if (profile != null) {
@@ -82,16 +79,13 @@ public final class DivineCooldowns {
                 if (Float.isFinite(value) && value > 0f) multiplier *= Math.min(1.0f, Math.max(0.2f, value));
             }
         }
+        // Hard combined floor prevents attunement + blessing multipliers from stacking into ability spam.
+        multiplier = Math.max(0.50f, multiplier);
         start(player, stack, Math.max(1, Math.round(ticks * multiplier)));
     }
 
-    /** Worshippers of a weapon's own god recover its ability this much sooner. */
     public static final float AFFINITY_COOLDOWN = 0.9f;
 
-    /**
-     * Patron affinity: the wielder is bound to the god whose weapon this is.
-     * Every weapon works for everyone; affinity is a modest bonus, never a lock.
-     */
     public static boolean affinity(Player player, ItemStack stack) {
         String weaponGod = godOf(stack);
         if (weaponGod == null) return false;
@@ -113,10 +107,6 @@ public final class DivineCooldowns {
         return null;
     }
 
-    /**
-     * Deadlines that have passed since the last check, for the "ability ready"
-     * notice: each is reported and forgotten once.
-     */
     public static java.util.List<String> takeExpired(Player player) {
         CompoundTag deadlines = PersistentData.peekCompound(player, PLAYER_KEY);
         if (deadlines == null || deadlines.isEmpty()) return java.util.List.of();
@@ -138,5 +128,4 @@ public final class DivineCooldowns {
             clone.getPersistentData().put(PLAYER_KEY, deadlines.copy());
         }
     }
-
 }

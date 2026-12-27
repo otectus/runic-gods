@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.offering.validators;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -17,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -97,14 +98,7 @@ public class ItemRuleValidator implements OfferingValidator {
         }
 
         this.denyTags = new ArrayList<>();
-        if (rules.has("deny_tags")) {
-            JsonArray tagsArray = rules.getAsJsonArray("deny_tags");
-            for (JsonElement elem : tagsArray) {
-                // A bad tag id in a datapack must not abort the whole validator.
-                RunicIds.tryResolve(elem.getAsString(), "minecraft")
-                        .ifPresent(tagId -> denyTags.add(TagKey.create(Registries.ITEM, tagId)));
-            }
-        }
+        readTags(rules, "deny_tags", denyTags);
 
         JsonObject valueScoring = definition.has("value_scoring") ? definition.getAsJsonObject("value_scoring") : new JsonObject();
         this.baseValue = valueScoring.has("base_value") ? valueScoring.get("base_value").getAsFloat() : 10.0f;
@@ -327,7 +321,7 @@ public class ItemRuleValidator implements OfferingValidator {
             }
         }
 
-        if (!isAccepted(acceptTags, acceptItems, ForgeRegistries.ITEMS.getKey(stack.getItem()), stack::is)) {
+        if (!isAccepted(acceptTags, acceptItems, BuiltInRegistries.ITEM.getKey(stack.getItem()), stack::is)) {
             return ValidationResult.fail("runic_gods.offering.not_accepted");
         }
 
@@ -335,7 +329,7 @@ public class ItemRuleValidator implements OfferingValidator {
         if (!evidence.isEmpty()) {
             EvidenceLedger ledger = PlayerDivinityCapability.get(player)
                     .map(data -> data.getEvidence()).orElse(null);
-            String itemId = String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+            String itemId = String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
             for (EvidenceLedger.Kind kind : evidence) {
                 if (ledger == null || ledger.credits(kind, itemId) <= 0) {
                     return ValidationResult.fail("runic_gods.offering.needs_evidence." + kind.key(),
@@ -358,7 +352,7 @@ public class ItemRuleValidator implements OfferingValidator {
                 return false;
             }
         }
-        return isAccepted(acceptTags, acceptItems, ForgeRegistries.ITEMS.getKey(stack.getItem()), stack::is);
+        return isAccepted(acceptTags, acceptItems, BuiltInRegistries.ITEM.getKey(stack.getItem()), stack::is);
     }
 
     /** The undiminished value of the whole stack: its unit value times its count. */
@@ -388,8 +382,11 @@ public class ItemRuleValidator implements OfferingValidator {
         }
         float value = baseValue * rarityMult * tagMult;
         // Enchanted books carry their enchantments as stored, not applied, ones.
-        int enchantments = stack.isEnchanted() ? stack.getEnchantmentTags().size()
-                : net.minecraft.world.item.EnchantedBookItem.getEnchantments(stack).size();
+        int enchantments = stack.isEnchanted()
+                ? stack.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                        net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY).size()
+                : stack.getOrDefault(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS,
+                        net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY).size();
         value += enchantments * enchantWeight * baseValue;
         return Float.isFinite(value) ? Math.max(0.0f, value) : 0.0f;
     }
@@ -401,7 +398,7 @@ public class ItemRuleValidator implements OfferingValidator {
      */
     @Override
     public String categoryOf(ItemStack stack) {
-        ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (itemId != null && acceptItems.contains(itemId)) {
             return "item:" + itemId;
         }

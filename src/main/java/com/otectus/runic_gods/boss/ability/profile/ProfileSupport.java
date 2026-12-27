@@ -212,7 +212,6 @@ final class ProfileSupport {
         cloud.setWaitTime(0);
         // The motes carry the domain's VFX shade themselves; vanilla gives a cloud's colour only to potion swirls.
         cloud.setParticle(new com.otectus.runic_gods.particle.DomainMoteOptions(DomainColors.getVfxShadeRGB(ctx.domain())));
-        cloud.setFixedColor(DomainColors.getDomainColorARGB(ctx.domain()));
         for (MobEffectInstance effect : effects) {
             cloud.addEffect(effect);
         }

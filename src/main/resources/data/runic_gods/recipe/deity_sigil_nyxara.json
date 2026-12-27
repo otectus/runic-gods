@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "FFF",
+    "FLF",
+    "FFF"
+  ],
+  "key": {
+    "F": {
+      "item": "runic_gods:runic_fragment"
+    },
+    "L": {
+      "item": "runic_gods:arcane_prism"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "runic_gods:deity_sigil",
+    "components": {
+      "runic_gods:god_id": "runic_gods:nyxara"
+    }
+  }
+}

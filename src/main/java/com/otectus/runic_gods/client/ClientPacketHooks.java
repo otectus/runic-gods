@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.client;
 
+import com.otectus.runic_gods.util.ClientDist;
+
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
@@ -19,7 +21,7 @@ import java.util.UUID;
 /**
  * Single entry point for the client half of every packet handler. Packet classes
  * are loaded on both dists, so they reach this class only through
- * {@code DistExecutor.unsafeRunWhenOn(Dist.CLIENT, ...)} and never import it.
+ * {@code ClientDist.run(...)} and never import it.
  */
 public final class ClientPacketHooks {
 
@@ -44,7 +46,7 @@ public final class ClientPacketHooks {
         if (bound) {
             TutorialToasts.show(TutorialToasts.Tip.FIRST_BINDING);
         }
-        player.getCapability(PlayerDivinityCapability.DIVINITY).ifPresent(data -> {
+        PlayerDivinityCapability.get(player).ifPresent(data -> {
             data.setChosenGodId(godId);
             data.setFavor(favor);
             data.setBlessingState(blessingState);
@@ -144,6 +146,7 @@ public final class ClientPacketHooks {
 
     public static void handleSessionReset(ClientSessionResetPacket.Scope scope) {
         ClientSessionState.reset(scope);
+        ClientCeremonyCache.clear();
     }
 
     public static void handleDisplaySnapshot(java.util.UUID session, com.otectus.runic_gods.data.DisplaySnapshot snapshot) {

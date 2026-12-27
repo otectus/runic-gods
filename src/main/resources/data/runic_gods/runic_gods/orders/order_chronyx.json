@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:chronyx",
+  "name_key": "runic_gods.order.order_chronyx.name",
+  "motto_key": "runic_gods.order.order_chronyx.motto",
+  "rival_orders": [
+    "runic_gods:order_umbriel",
+    "runic_gods:order_viren"
+  ],
+  "representative_title": "order_chronyx"
+}

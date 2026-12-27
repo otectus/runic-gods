@@ -1,0 +1,22 @@
+{
+  "type": "runic_gods:bind_rune",
+  "god": "runic_gods:umbriel",
+  "ingredients": [
+    {
+      "item": "runic_gods:chaos_die"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:ender_pearl"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "runic_gods:rune",
+    "components": {
+      "runic_gods:god_id": "runic_gods:umbriel"
+    }
+  }
+}

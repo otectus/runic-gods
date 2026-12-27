@@ -2,12 +2,13 @@ package com.otectus.runic_gods.client;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.network.ClientSessionResetPacket;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * The one place every client-side cache is cleared.
@@ -19,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
  * cache is a one-line addition instead of a leak nobody notices.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class ClientSessionState {
 
     private ClientSessionState() {

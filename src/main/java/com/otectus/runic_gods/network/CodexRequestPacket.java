@@ -1,25 +1,27 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.codex.CodexService;
 import com.otectus.runic_gods.data.DisplaySnapshot;
 import com.otectus.runic_gods.status.StatusService;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
-/**
- * A codex asking for a page only the server can write: the world's rules or
- * one god's reference. The pages are public, so the request carries nothing
- * the server trusts beyond its subject; it is answered at most four times a
- * second per player, and anything faster is dropped (the client asks again
- * while the page is still open).
- */
-public class CodexRequestPacket {
+public class CodexRequestPacket implements CustomPacketPayload {
+
+    public static final Type<CodexRequestPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "codex_request"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, CodexRequestPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), CodexRequestPacket::decode);
 
     public static final long MIN_INTERVAL_TICKS = 5L;
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
@@ -34,6 +36,11 @@ public class CodexRequestPacket {
         return subject;
     }
 
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     public static void encode(CodexRequestPacket msg, FriendlyByteBuf buf) {
         buf.writeUtf(msg.subject, CodexService.MAX_SUBJECT);
     }
@@ -42,16 +49,14 @@ public class CodexRequestPacket {
         return new CodexRequestPacket(buf.readUtf(CodexService.MAX_SUBJECT));
     }
 
-    public static void handle(CodexRequestPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ServerPlayer player = ctx.get().getSender();
-        ctx.get().enqueueWork(() -> {
-            if (player != null && player.getServer() != null && allowed(player)) {
+    public static void handle(CodexRequestPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player && player.getServer() != null && allowed(player)) {
                 ModNetwork.sendToPlayer(player, new CodexPagePacket(StatusService.SESSION,
                         DisplaySnapshot.current().revision(), msg.subject,
                         CodexService.compose(player.getServer(), msg.subject)));
             }
         });
-        ctx.get().setPacketHandled(true);
     }
 
     static boolean allowed(ServerPlayer player) {
@@ -64,8 +69,11 @@ public class CodexRequestPacket {
         return true;
     }
 
-    /** Forgets a departed player. */
     public static void forget(UUID player) {
         LAST.remove(player);
+    }
+
+    public static void clearAll() {
+        LAST.clear();
     }
 }

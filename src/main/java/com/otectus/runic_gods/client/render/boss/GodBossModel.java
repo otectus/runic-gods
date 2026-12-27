@@ -43,9 +43,9 @@ public class GodBossModel extends GeoModel<GodBossEntity> {
         if (cached != null && cached.definition() == definition) return cached;
         ResourceLocation god = ResourceLocation.tryParse(godId);
         ResourceLocation model = definition != null ? definition.modelResource()
-                : god == null ? MODEL : new ResourceLocation(god.getNamespace(), "geo/" + god.getPath() + ".geo.json");
+                : god == null ? MODEL : ResourceLocation.fromNamespaceAndPath(god.getNamespace(), "geo/" + god.getPath() + ".geo.json");
         ResourceLocation animation = definition != null ? definition.animationResource()
-                : god == null ? ANIMATION : new ResourceLocation(god.getNamespace(), "animations/" + god.getPath() + ".animation.json");
+                : god == null ? ANIMATION : ResourceLocation.fromNamespaceAndPath(god.getNamespace(), "animations/" + god.getPath() + ".animation.json");
         // Never mix a custom geometry with an unrelated fallback animation skeleton.
         if (!GeckoLibCache.getBakedModels().containsKey(model)
                 || !GeckoLibCache.getBakedAnimations().containsKey(animation)) {
@@ -54,7 +54,7 @@ public class GodBossModel extends GeoModel<GodBossEntity> {
             animation = ANIMATION;
         }
         ResourceLocation requested = definition != null ? definition.skinTexture()
-                : god == null ? DEFAULT_TEXTURE : new ResourceLocation(god.getNamespace(), "textures/entity/boss_" + god.getPath() + ".png");
+                : god == null ? DEFAULT_TEXTURE : ResourceLocation.fromNamespaceAndPath(god.getNamespace(), "textures/entity/boss_" + god.getPath() + ".png");
         ResourceLocation texture = exists(requested) ? requested : DEFAULT_TEXTURE;
         ResourceLocation enraged = definition != null ? definition.enragedSkinTexture() : null;
         if (enraged == null || !exists(enraged)) enraged = texture;
@@ -68,5 +68,5 @@ public class GodBossModel extends GeoModel<GodBossEntity> {
         return resource != null && Minecraft.getInstance().getResourceManager().getResource(resource).isPresent();
     }
 
-    private static ResourceLocation id(String path) { return new ResourceLocation(RunicGodsMod.MODID, path); }
+    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, path); }
 }

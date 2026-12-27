@@ -2,8 +2,8 @@ package com.otectus.runic_gods.client;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 /**
  * Holds the animation layer id only. The registration call itself lives in
@@ -14,5 +14,5 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 public class PlayerAnimationSetup {
 
     public static final ResourceLocation ANIMATION_LAYER_ID =
-            new ResourceLocation(RunicGodsMod.MODID, "divine_animations");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "divine_animations");
 }

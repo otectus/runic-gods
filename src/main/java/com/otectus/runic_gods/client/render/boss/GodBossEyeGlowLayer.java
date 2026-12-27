@@ -28,7 +28,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class GodBossEyeGlowLayer extends GeoRenderLayer<GodBossEntity> {
 
     private static final ResourceLocation EYE_TEXTURE =
-            new ResourceLocation(RunicGodsMod.MODID, "textures/entity/eye_glow.png");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "textures/entity/eye_glow.png");
 
     // Eye positions relative to head bone pivot, in 1/16 block units (model space)
     // Head cube: origin=[-4, 24, -4], size=[8, 8, 8], pivot=[0, 24, 0]
@@ -127,18 +127,18 @@ public class GodBossEyeGlowLayer extends GeoRenderLayer<GodBossEntity> {
         float nx = 0, ny = 0, nz = -1;
 
         // Four vertices (counter-clockwise for front face)
-        consumer.vertex(posMatrix, x0, y0, cz).color(r, g, b, a)
-                .uv(0, 1).overlayCoords(0).uv2(0xF000F0)
-                .normal(normalMatrix, nx, ny, nz).endVertex();
-        consumer.vertex(posMatrix, x1, y0, cz).color(r, g, b, a)
-                .uv(1, 1).overlayCoords(0).uv2(0xF000F0)
-                .normal(normalMatrix, nx, ny, nz).endVertex();
-        consumer.vertex(posMatrix, x1, y1, cz).color(r, g, b, a)
-                .uv(1, 0).overlayCoords(0).uv2(0xF000F0)
-                .normal(normalMatrix, nx, ny, nz).endVertex();
-        consumer.vertex(posMatrix, x0, y1, cz).color(r, g, b, a)
-                .uv(0, 0).overlayCoords(0).uv2(0xF000F0)
-                .normal(normalMatrix, nx, ny, nz).endVertex();
+        consumer.addVertex(posMatrix, x0, y0, cz).setColor(r, g, b, a)
+                .setUv(0, 1).setOverlay(0).setLight(0xF000F0)
+                .setNormal(pose, nx, ny, nz);
+        consumer.addVertex(posMatrix, x1, y0, cz).setColor(r, g, b, a)
+                .setUv(1, 1).setOverlay(0).setLight(0xF000F0)
+                .setNormal(pose, nx, ny, nz);
+        consumer.addVertex(posMatrix, x1, y1, cz).setColor(r, g, b, a)
+                .setUv(1, 0).setOverlay(0).setLight(0xF000F0)
+                .setNormal(pose, nx, ny, nz);
+        consumer.addVertex(posMatrix, x0, y1, cz).setColor(r, g, b, a)
+                .setUv(0, 0).setOverlay(0).setLight(0xF000F0)
+                .setNormal(pose, nx, ny, nz);
     }
 
     /**

@@ -4,14 +4,16 @@
   "type": "item_rule",
   "rules": {
     "accept_tags": [
-      "runic_gods:offerings/common"
+      "runic_gods:offerings/common",
+      "runic_gods:offerings/rare"
     ],
     "accept_items": [
       "minecraft:clock",
       "minecraft:amethyst_shard",
       "minecraft:amethyst_block",
       "minecraft:redstone",
-      "minecraft:copper_ingot"
+      "minecraft:copper_ingot",
+      "minecraft:ender_pearl"
     ]
   },
   "value_scoring": {

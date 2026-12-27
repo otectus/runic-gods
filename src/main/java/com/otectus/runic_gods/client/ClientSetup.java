@@ -9,20 +9,21 @@ import com.otectus.runic_gods.client.particle.DivineRuneParticle;
 import com.otectus.runic_gods.client.render.boss.GodBossRenderer;
 import com.otectus.runic_gods.registry.ModEntities;
 import com.otectus.runic_gods.registry.ModParticles;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * All client-only mod-bus setup. Lives here so RunicGodsMod never names a
  * client class — a dedicated server that loads the mod class must not resolve
  * renderers, particle providers or animation code.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class ClientSetup {
 
     private ClientSetup() {
@@ -31,6 +32,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.GOD_BOSS.get(), GodBossRenderer::new);
+        event.registerEntityRenderer(ModEntities.DIVINE_ACOLYTE.get(), com.otectus.runic_gods.client.render.DivineAcolyteRenderer::new);
     }
 
     @SubscribeEvent
@@ -48,7 +50,7 @@ public final class ClientSetup {
      * mark's shape (its own model) carries the god without the colour.
      */
     @SubscribeEvent
-    public static void onItemColors(net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) {
+    public static void onItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, tintIndex) -> tintIndex == 1
                 ? markColor(com.otectus.runic_gods.content.RuneItem.getGodId(stack).orElse(null)) : 0xFFFFFFFF,
                 com.otectus.runic_gods.registry.ModItems.RUNE.get());
@@ -75,27 +77,24 @@ public final class ClientSetup {
      * originals remain the default underneath it.
      */
     @SubscribeEvent
-    public static void onAddPackFinders(net.minecraftforge.event.AddPackFindersEvent event) {
+    public static void onAddPackFinders(net.neoforged.neoforge.event.AddPackFindersEvent event) {
         if (event.getPackType() != net.minecraft.server.packs.PackType.CLIENT_RESOURCES) return;
-        java.nio.file.Path root = ModList.get().getModFileById(RunicGodsMod.MODID).getFile()
-                .findResource("resourcepacks/runic_gods_classic");
-        net.minecraft.server.packs.repository.Pack pack = net.minecraft.server.packs.repository.Pack.readMetaAndCreate(
-                RunicGodsMod.MODID + ":classic_density", net.minecraft.network.chat.Component.translatable("runic_gods.pack.classic"),
-                false, name -> new net.minecraft.server.packs.PathPackResources(name, root, true),
-                net.minecraft.server.packs.PackType.CLIENT_RESOURCES, net.minecraft.server.packs.repository.Pack.Position.TOP,
-                net.minecraft.server.packs.repository.PackSource.BUILT_IN);
-        if (pack != null) {
-            event.addRepositorySource(consumer -> consumer.accept(pack));
-        }
+        event.addPackFinders(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "resourcepacks/runic_gods_classic"),
+                net.minecraft.server.packs.PackType.CLIENT_RESOURCES,
+                net.minecraft.network.chat.Component.translatable("runic_gods.pack.classic"),
+                net.minecraft.server.packs.repository.PackSource.BUILT_IN,
+                false,
+                net.minecraft.server.packs.repository.Pack.Position.TOP);
     }
 
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         // The mod list's Config button opens the in-game presentation settings.
-        net.minecraftforge.fml.ModLoadingContext.get().registerExtensionPoint(
-                net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory.class,
-                () -> new net.minecraftforge.client.ConfigScreenHandler.ConfigScreenFactory(
-                        (mc, parent) -> new com.otectus.runic_gods.client.screen.PresentationSettingsScreen(parent)));
+        ModList.get().getModContainerById(RunicGodsMod.MODID).ifPresent(container ->
+                container.registerExtensionPoint(
+                        net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                        (modContainer, parent) -> new com.otectus.runic_gods.client.screen.PresentationSettingsScreen(parent)));
         // The bridge type must not be named until after the presence check runs,
         // so the guard and the call both live inside the lambda body.
         event.enqueueWork(() -> {

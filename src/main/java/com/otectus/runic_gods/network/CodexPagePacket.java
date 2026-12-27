@@ -1,23 +1,37 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.codex.CodexLine;
 import com.otectus.runic_gods.codex.CodexService;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * One server-written codex page. {@code session} and {@code revision} are the
  * server run and data generation it was written for, so a page from before a
  * reload or a reconnect is never shown as current.
  */
-public class CodexPagePacket {
+public class CodexPagePacket implements CustomPacketPayload {
+    public static final Type<CodexPagePacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "codex_page"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, CodexPagePacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), CodexPagePacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     private final UUID session;
     private final long revision;
@@ -72,10 +86,9 @@ public class CodexPagePacket {
         return new CodexPagePacket(session, revision, subject, lines);
     }
 
-    public static void handle(CodexPagePacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(CodexPagePacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleCodexPage(msg.session, msg.revision,
                         msg.subject, msg.lines)));
-        ctx.get().setPacketHandled(true);
     }
 }

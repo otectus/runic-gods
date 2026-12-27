@@ -10,9 +10,10 @@ import com.otectus.runic_gods.worship.WorshipCause;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Atonement: devotion repairs what a departure broke. Every completed
@@ -22,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
  * a mark). Progress is kept on the scar record and only counts while there is
  * something to atone for.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class Atonement {
 
     /** What one atonement achieved. */
@@ -98,7 +99,7 @@ public final class Atonement {
                     .withStyle(ChatFormatting.AQUA));
             outcome = Outcome.SCAR_CLEANSED;
         }
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.AtonementEvent(player, outcome.name().toLowerCase(java.util.Locale.ROOT)));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.AtonementEvent(player, outcome.name().toLowerCase(java.util.Locale.ROOT)));
         RunicGodsMod.LOGGER.info("Player {} atoned: {}", player.getName().getString(), outcome);
         return outcome;
     }

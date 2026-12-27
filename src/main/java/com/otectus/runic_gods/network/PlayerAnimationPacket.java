@@ -1,15 +1,29 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.UUID;
-import java.util.function.Supplier;
 
-public class PlayerAnimationPacket {
+public class PlayerAnimationPacket implements CustomPacketPayload {
+    public static final Type<PlayerAnimationPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "player_animation"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, PlayerAnimationPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), PlayerAnimationPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     public enum Action {
         PLAY,
@@ -39,10 +53,9 @@ public class PlayerAnimationPacket {
         return new PlayerAnimationPacket(targetPlayerId, animationType, action);
     }
 
-    public static void handle(PlayerAnimationPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(PlayerAnimationPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handlePlayerAnimation(
                         msg.targetPlayerId, msg.animationType, msg.action)));
-        ctx.get().setPacketHandled(true);
     }
 }

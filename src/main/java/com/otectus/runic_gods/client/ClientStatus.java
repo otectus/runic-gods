@@ -6,8 +6,8 @@ import com.otectus.runic_gods.status.HudState;
 import com.otectus.runic_gods.status.StatusSnapshot;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -26,6 +26,8 @@ public final class ClientStatus {
     private static StatusSnapshot status;
     private static HudState hud = HudState.NONE;
     private static long hudReceivedAtMs;
+    private static long hudElapsedBeforePauseMs;
+    private static boolean hudWasPaused;
 
     private ClientStatus() {
     }
@@ -74,6 +76,8 @@ public final class ClientStatus {
     public static void acceptHud(HudState state) {
         hud = state == null ? HudState.NONE : state;
         hudReceivedAtMs = System.currentTimeMillis();
+        hudElapsedBeforePauseMs = 0L;
+        hudWasPaused = false;
         divinity = true;
     }
 
@@ -93,16 +97,32 @@ public final class ClientStatus {
         return hud;
     }
 
-    /** Milliseconds since the HUD values arrived, while the game is not paused. */
+    /** Milliseconds since the HUD values arrived, excluding time spent paused in singleplayer. */
     public static long hudAgeMs() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.isPaused() ? 0L : Math.max(0L, System.currentTimeMillis() - hudReceivedAtMs);
+        long now = System.currentTimeMillis();
+        boolean paused = mc.isPaused();
+        if (paused) {
+            if (!hudWasPaused) {
+                hudElapsedBeforePauseMs += Math.max(0L, now - hudReceivedAtMs);
+                hudWasPaused = true;
+            }
+            return hudElapsedBeforePauseMs;
+        }
+        if (hudWasPaused) {
+            hudReceivedAtMs = now;
+            hudWasPaused = false;
+        }
+        return hudElapsedBeforePauseMs + Math.max(0L, now - hudReceivedAtMs);
     }
 
     public static void reset() {
         session = null;
         status = null;
         hud = HudState.NONE;
+        hudReceivedAtMs = 0L;
+        hudElapsedBeforePauseMs = 0L;
+        hudWasPaused = false;
         divinity = false;
         god = null;
         DisplaySnapshot.setClient(null);

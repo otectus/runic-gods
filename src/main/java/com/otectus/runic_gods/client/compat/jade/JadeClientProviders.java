@@ -28,8 +28,8 @@ import java.util.Locale;
  */
 public final class JadeClientProviders {
 
-    private static final ResourceLocation MONUMENT = new ResourceLocation(RunicGodsMod.MODID, "monument");
-    private static final ResourceLocation IDOL = new ResourceLocation(RunicGodsMod.MODID, "ruined_idol");
+    private static final ResourceLocation MONUMENT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "monument");
+    private static final ResourceLocation IDOL = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "ruined_idol");
 
     private JadeClientProviders() {
     }

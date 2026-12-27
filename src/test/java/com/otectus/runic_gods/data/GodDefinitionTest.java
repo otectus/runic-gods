@@ -52,7 +52,7 @@ class GodDefinitionTest {
     @Test
     void parsesCoreFields_fromMinimalJson() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        ResourceLocation location = new ResourceLocation("runic_gods", "aurex");
+        ResourceLocation location = ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex");
 
         Optional<GodDefinition> parsed = GodDefinition.fromJson(location, json);
         assertTrue(parsed.isPresent());
@@ -71,7 +71,7 @@ class GodDefinitionTest {
     @Test
     void parsesRivals() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
         assertEquals("umbriel", god.rivals().primary());
         assertEquals("chronyx", god.rivals().secondary());
@@ -80,7 +80,7 @@ class GodDefinitionTest {
     @Test
     void parsesFavorThresholds() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
         assertEquals(10, god.favor().thresholds().initiate());
         assertEquals(35, god.favor().thresholds().devout());
@@ -92,7 +92,7 @@ class GodDefinitionTest {
     @Test
     void parsesWorship() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
         assertEquals(12, god.worship().prayer().minSeconds());
         assertEquals(300, god.worship().prayer().cooldownSeconds());
@@ -104,13 +104,13 @@ class GodDefinitionTest {
     @Test
     void parsesBossStats() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
         assertEquals(350.0, god.boss().maxHealth());
         assertEquals(12.0, god.boss().armor());
         assertEquals(12.0, god.boss().attackDamage());
         assertEquals(0.26, god.boss().movementSpeed());
-        assertEquals(new ResourceLocation("runic_gods", "worldshaper_hammer"), god.boss().weaponId());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "worldshaper_hammer"), god.boss().weaponId());
     }
 
     @Test
@@ -119,7 +119,7 @@ class GodDefinitionTest {
                 { "schema": 2, "id": "test", "display_name": "Test" }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "test"), minimal).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "test"), minimal).orElseThrow();
 
         assertEquals(10, god.favor().thresholds().initiate());
         assertEquals(2.0, god.favor().decayPerDay());
@@ -138,7 +138,7 @@ class GodDefinitionTest {
                 JsonObject json = element.getAsJsonObject();
 
                 Optional<GodDefinition> parsed = GodDefinition.fromJson(
-                        new ResourceLocation("runic_gods", godId), json);
+                        ResourceLocation.fromNamespaceAndPath("runic_gods", godId), json);
 
                 assertTrue(parsed.isPresent(), "Failed to parse " + godId);
                 GodDefinition god = parsed.get();
@@ -153,11 +153,11 @@ class GodDefinitionTest {
     @Test
     void appliesNewBossKeyDefaults() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
-        assertEquals(new ResourceLocation("runic_gods", "melee"), god.boss().combatArchetype());
-        assertEquals(new ResourceLocation("runic_gods", "creation"), god.boss().abilityProfile());
-        assertEquals(new ResourceLocation("runic_gods", "entities/god_boss_aurex"), god.boss().lootTable());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "melee"), god.boss().combatArchetype());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "creation"), god.boss().abilityProfile());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "entities/god_boss_aurex"), god.boss().lootTable());
         assertEquals(0.25, god.boss().signatureWeaponRepeatChance());
         assertEquals(3, god.boss().signatureWeaponPity());
         assertNull(god.boss().enragedSkinTexture());
@@ -179,12 +179,12 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "viren"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "viren"), json).orElseThrow();
 
-        assertEquals(new ResourceLocation("runic_gods", "ranged_bow"), god.boss().combatArchetype());
-        assertEquals(new ResourceLocation("runic_gods", "custom_life"), god.boss().abilityProfile());
-        assertEquals(new ResourceLocation("runic_gods", "entities/custom"), god.boss().lootTable());
-        assertEquals(new ResourceLocation("runic_gods", "textures/entity/boss_viren_enraged.png"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "ranged_bow"), god.boss().combatArchetype());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "custom_life"), god.boss().abilityProfile());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "entities/custom"), god.boss().lootTable());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "textures/entity/boss_viren_enraged.png"),
                 god.boss().enragedSkinTexture());
     }
 
@@ -198,7 +198,7 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "khelr"), json).orElseThrow();
         GodDefinition.SpellEntry entry = god.boss().spellPool().get(0);
 
         assertEquals(15, entry.telegraphTicks());
@@ -231,7 +231,7 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "khelr"), json).orElseThrow();
         GodDefinition.SpellEntry entry = god.boss().spellPool().get(0);
 
         assertEquals(28, entry.telegraphTicks());
@@ -239,7 +239,7 @@ class GodDefinitionTest {
         assertEquals("locked_position", entry.tracking());
         assertTrue(entry.interruptible());
         assertEquals(12, entry.recoveryTicks());
-        assertEquals(new ResourceLocation("runic_gods", "default/nova"), entry.fallbackAbility());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "default/nova"), entry.fallbackAbility());
     }
 
     @Test
@@ -258,11 +258,11 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "legacy"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "legacy"), json).orElseThrow();
 
         assertEquals(200.0, god.boss().maxHealth());
-        assertEquals(new ResourceLocation("runic_gods", "melee"), god.boss().combatArchetype());
-        assertEquals(new ResourceLocation("runic_gods", "order"), god.boss().abilityProfile());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "melee"), god.boss().combatArchetype());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "order"), god.boss().abilityProfile());
         assertEquals(3, god.boss().spellPool().get(0).weight());
         assertEquals(15, god.boss().spellPool().get(0).telegraphTicks());
     }
@@ -280,7 +280,7 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "plain"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "plain"), json).orElseThrow();
 
         // No second pressure axis unless a datapack asks for one.
         assertEquals(1.0, god.boss().enrageDamageMultiplier());
@@ -298,17 +298,17 @@ class GodDefinitionTest {
                 """).getAsJsonObject();
 
         assertThrows(JsonParseException.class,
-                () -> GodDefinition.fromJson(new ResourceLocation("runic_gods", "broken"), json));
+                () -> GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "broken"), json));
     }
 
     @Test
     void rigDefaultsToTheSharedRigWhenAbsent() {
         JsonObject json = JsonParser.parseString(AUREX_JSON).getAsJsonObject();
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "aurex"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "aurex"), json).orElseThrow();
 
         assertEquals("god_boss", god.boss().rig());
-        assertEquals(new ResourceLocation("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
-        assertEquals(new ResourceLocation("runic_gods", "animations/god_boss.animation.json"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "animations/god_boss.animation.json"),
                 god.animationResource());
     }
 
@@ -322,11 +322,11 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("runic_gods", "khelr"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "khelr"), json).orElseThrow();
 
         assertEquals("khelr", god.boss().rig());
-        assertEquals(new ResourceLocation("runic_gods", "geo/khelr.geo.json"), god.modelResource());
-        assertEquals(new ResourceLocation("runic_gods", "animations/khelr.animation.json"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "geo/khelr.geo.json"), god.modelResource());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "animations/khelr.animation.json"),
                 god.animationResource());
     }
 
@@ -340,10 +340,10 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("othermod", "borrowed"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("othermod", "borrowed"), json).orElseThrow();
 
-        assertEquals(new ResourceLocation("othermod", "geo/borrowed.geo.json"), god.modelResource());
-        assertEquals(new ResourceLocation("othermod", "animations/borrowed.animation.json"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("othermod", "geo/borrowed.geo.json"), god.modelResource());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("othermod", "animations/borrowed.animation.json"),
                 god.animationResource());
     }
 
@@ -356,10 +356,10 @@ class GodDefinitionTest {
                 }
                 """).getAsJsonObject();
 
-        GodDefinition god = GodDefinition.fromJson(new ResourceLocation("othermod", "plain"), json).orElseThrow();
+        GodDefinition god = GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("othermod", "plain"), json).orElseThrow();
 
-        assertEquals(new ResourceLocation("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
-        assertEquals(new ResourceLocation("runic_gods", "animations/god_boss.animation.json"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "animations/god_boss.animation.json"),
                 god.animationResource());
     }
 }

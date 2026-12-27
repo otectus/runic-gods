@@ -44,12 +44,12 @@ public enum TowerType {
      * in the golem's place.
      */
     public ResourceLocation golemLootTable() {
-        return new ResourceLocation(BABT_MODID, "entities/" + babtName() + "_golem");
+        return ResourceLocation.fromNamespaceAndPath(BABT_MODID, "entities/" + babtName() + "_golem");
     }
 
     /** The guardian eye this tower's golem drops (its loot table, unmodified). */
     public ResourceLocation guardianEyeItem() {
-        return new ResourceLocation(BABT_MODID, babtName() + "_golem_eye");
+        return ResourceLocation.fromNamespaceAndPath(BABT_MODID, babtName() + "_golem_eye");
     }
 
     private static Optional<TowerType> fromSuffixedId(ResourceLocation entityId, String suffix) {

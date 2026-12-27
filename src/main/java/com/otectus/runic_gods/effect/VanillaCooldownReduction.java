@@ -1,17 +1,20 @@
 package com.otectus.runic_gods.effect;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -31,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 16-tick cooldown. Items that are not listed are never touched. Runic Gods'
  * own abilities apply the multiplier when their cooldown starts.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class VanillaCooldownReduction {
 
     private static final Map<UUID, Set<Item>> PENDING = new ConcurrentHashMap<>();
@@ -53,10 +56,25 @@ public final class VanillaCooldownReduction {
         }
     }
 
+    /** Consumables such as Chorus Fruit start their cooldown on finishUsingItem, not on initial right-click. */
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || event.side != LogicalSide.SERVER
-                || !(event.player instanceof ServerPlayer player)) {
+    public static void onUseFinish(LivingEntityUseItemEvent.Finish event) {
+        if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        Item item = event.getItem().getItem();
+        if (allowlist().containsKey(item) && multiplier(player) < 1.0f) {
+            PENDING.computeIfAbsent(player.getUUID(), id -> new HashSet<>()).add(item);
+        }
+    }
+
+    public static void clearAll() {
+        PENDING.clear();
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         Set<Item> used = PENDING.remove(player.getUUID());
@@ -114,10 +132,10 @@ public final class VanillaCooldownReduction {
             int eq = entry.lastIndexOf('=');
             if (eq <= 0) continue;
             ResourceLocation id = ResourceLocation.tryParse(entry.substring(0, eq).trim());
-            if (id == null || !ForgeRegistries.ITEMS.containsKey(id)) continue;
+            if (id == null || !BuiltInRegistries.ITEM.containsKey(id)) continue;
             try {
                 int ticks = Integer.parseInt(entry.substring(eq + 1).trim());
-                if (ticks > 0 && ticks <= 72000) parsed.put(ForgeRegistries.ITEMS.getValue(id), ticks);
+                if (ticks > 0 && ticks <= 72000) parsed.put(BuiltInRegistries.ITEM.get(id), ticks);
             } catch (NumberFormatException ignored) {
                 // Malformed entries are skipped; the config validator already rejects them.
             }

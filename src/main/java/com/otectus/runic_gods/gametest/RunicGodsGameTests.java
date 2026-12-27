@@ -1,9 +1,10 @@
 package com.otectus.runic_gods.gametest;
 
 import com.otectus.runic_gods.RunicGodsMod;
-import net.minecraftforge.event.RegisterGameTestsEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Registers the mod's GameTest holder classes with Forge.
@@ -12,7 +13,7 @@ import net.minecraftforge.fml.common.Mod;
  * includes {@code runic_gods}, which the client/server/gameTestServer run
  * configs all set.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
 public class RunicGodsGameTests {
 
     @SubscribeEvent

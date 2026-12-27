@@ -1,11 +1,13 @@
 package com.otectus.runic_gods.worship;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Settles online players at a bounded cadence so decay, grace and the effects
@@ -13,7 +15,7 @@ import net.minecraftforge.fml.common.Mod;
  * settles again on its own, so this is only the floor on how stale a state can
  * get, not the only place settlement happens.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class WorshipTickHandler {
 
     /** Five seconds: fine enough that a threshold crossing is never visibly late. */
@@ -25,10 +27,8 @@ public class WorshipTickHandler {
      * never one spike every hundred ticks.
      */
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onServerTick(ServerTickEvent.Post event) {
+        
 
         MinecraftServer server = event.getServer();
         if (server == null) {

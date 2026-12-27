@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.apostasy;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
@@ -21,12 +23,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,7 +49,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * effects the curse itself applied (its {@link OwnedEffectLedger} leases) are
  * ever removed.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class LatentCurseManager {
 
     static final float ADVENTURER_DAMAGE_CAP = 1.15f;
@@ -108,6 +110,7 @@ public class LatentCurseManager {
                 case "minecraft:wither" -> { key = "minecraft:weakness"; amplifier = 0; }
                 case "minecraft:poison" -> { key = "minecraft:slowness"; amplifier = 0; }
                 case "minecraft:instant_damage", "minecraft:nausea" -> key = null;
+                case "minecraft:bad_omen" -> { key = "minecraft:unluck"; amplifier = 0; }
                 case "minecraft:hunger" -> amplifier = 0;
                 default -> amplifier = Math.min(amplifier, 1);
             }
@@ -238,14 +241,17 @@ public class LatentCurseManager {
                 continue;
             }
 
-            MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
-            if (mobEffect == null || !ForgeRegistries.MOB_EFFECTS.containsKey(effectId)) {
+            var holderOpt = BuiltInRegistries.MOB_EFFECT.getHolder(effectId);
+            if (holderOpt.isEmpty()) {
                 RunicGodsMod.LOGGER.warn("Unknown curse effect: {}", effect.effectId());
+                continue;
+            }
+            if (holderOpt.get().is(net.minecraft.world.effect.MobEffects.BAD_OMEN) && !allowRaidOmen()) {
                 continue;
             }
 
             OwnedEffectLedger.apply(player, OwnedEffectLedger.SOURCE_CURSE, new MobEffectInstance(
-                    mobEffect, LEASE_TICKS, effect.amplifier(), true, true, true));
+                    holderOpt.get(), LEASE_TICKS, effect.amplifier(), true, true, true));
         }
     }
 
@@ -301,7 +307,7 @@ public class LatentCurseManager {
         for (ApostasyDefinition.CurseEffect effect : apostasy.latentCurse().effects()) {
             ResourceLocation effectId = ResourceLocation.tryParse(effect.effectId());
             if (effectId != null) {
-                MobEffect mobEffect = ForgeRegistries.MOB_EFFECTS.getValue(effectId);
+                MobEffect mobEffect = BuiltInRegistries.MOB_EFFECT.get(effectId);
                 if (mobEffect != null) {
                     OwnedEffectLedger.release(player, OwnedEffectLedger.SOURCE_CURSE, mobEffect);
                 }
@@ -325,11 +331,11 @@ public class LatentCurseManager {
 
     /** The multiplier was authored for every god in 0.2 and read by nothing; it applies here. */
     @SubscribeEvent
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)) {
             float multiplier = getDamageMultiplier(player);
             if (multiplier > 1.0f) {
-                event.setAmount(event.getAmount() * multiplier);
+                event.setNewDamage(event.getNewDamage() * multiplier);
             }
         }
     }
@@ -358,6 +364,18 @@ public class LatentCurseManager {
             GRACE.remove(player.getUUID());
         } else {
             GRACE.put(player.getUUID(), untilGameTime);
+        }
+    }
+
+    public static void clearAll() {
+        GRACE.clear();
+    }
+
+    private static boolean allowRaidOmen() {
+        try {
+            return RunicGodsConfig.SERVER.legacyRaidOmen.get();
+        } catch (RuntimeException e) {
+            return false;
         }
     }
 

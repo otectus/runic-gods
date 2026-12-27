@@ -32,6 +32,6 @@ public enum PlayerAnimationType {
     }
 
     public ResourceLocation getResourceLocation() {
-        return new ResourceLocation("runic_gods", "animation/player/" + animationId + ".json");
+        return ResourceLocation.fromNamespaceAndPath("runic_gods", "animation/player/" + animationId + ".json");
     }
 }

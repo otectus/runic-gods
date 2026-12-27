@@ -231,7 +231,7 @@ public final class MonumentGestures {
         data.setHomeMonument(new PlayerDivinityData.HomeMonument(monument.getMonumentId(),
                 player.level().dimension().location().toString(), monument.getBlockPos(), monument.getBindingId()));
         CapabilityHandler.syncToClient(player);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new com.otectus.runic_gods.compat.RunicGodsEvents.PlayerBoundEvent(player, god));
         player.sendSystemMessage(Component.translatable("runic_gods.monument.reconcile.done", god.displayName())
                 .withStyle(style -> style.withColor(0xFFD700)));

@@ -53,7 +53,7 @@ public record StatusSnapshot(UUID session, long revision, Map<Tab, List<Componen
             List<Component> lines = lines(tab);
             buf.writeVarInt(lines.size());
             for (Component line : lines) {
-                buf.writeComponent(line);
+                buf.writeUtf(Component.Serializer.toJson(line, net.minecraft.core.RegistryAccess.EMPTY), 262144);
             }
         }
     }
@@ -69,7 +69,8 @@ public record StatusSnapshot(UUID session, long revision, Map<Tab, List<Componen
             }
             List<Component> lines = new ArrayList<>(count);
             for (int i = 0; i < count; i++) {
-                lines.add(buf.readComponent());
+                Component parsed = Component.Serializer.fromJson(buf.readUtf(262144), net.minecraft.core.RegistryAccess.EMPTY);
+                lines.add(parsed != null ? parsed : Component.empty());
             }
             tabs.put(tab, lines);
         }

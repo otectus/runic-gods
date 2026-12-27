@@ -22,9 +22,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -110,12 +110,12 @@ public final class FaithReturn {
         BlockState monumentState = MonumentBlock.stateFor(god.id(), player.getDirection().getOpposite());
         if (!level.setBlock(pos, monumentState, 3)
                 || !(level.getBlockEntity(pos) instanceof MonumentBlockEntity monument)) {
-            snapshot.restore(true, false);
+            snapshot.restore(3);
             player.sendSystemMessage(Component.translatable("runic_gods.return.failed").withStyle(ChatFormatting.RED));
             return false;
         }
-        if (ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
-            snapshot.restore(true, false);
+        if (EventHooks.onBlockPlace(player, snapshot, Direction.UP)) {
+            snapshot.restore(3);
             player.sendSystemMessage(Component.translatable("runic_gods.return.failed").withStyle(ChatFormatting.RED));
             return false;
         }
@@ -127,7 +127,7 @@ public final class FaithReturn {
         WorshipResult result = WorshipService.submit(
                 WorshipRequest.bind(player, WorshipCause.RECONCILIATION, god.id().toString()));
         if (!result.accepted()) {
-            snapshot.restore(true, false);
+            snapshot.restore(3);
             result.rejection().ifPresent(rejection -> player.sendSystemMessage(rejection.message()));
             return false;
         }
@@ -139,8 +139,8 @@ public final class FaithReturn {
                 level.dimension().location().toString(), pos.immutable(), bindingId));
         CapabilityHandler.syncToClient(player);
 
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.PlayerBoundEvent(player, god));
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.FaithReturnEvent(player, god.id().toString(), cleansed));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.PlayerBoundEvent(player, god));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.FaithReturnEvent(player, god.id().toString(), cleansed));
         player.sendSystemMessage(Component.translatable("runic_gods.return.done", god.displayName(), cleansed)
                 .withStyle(style -> style.withColor(0xFFD700)));
         RunicGodsMod.LOGGER.info("Player {} returned to {} at {}, {} scar(s) cleansed",

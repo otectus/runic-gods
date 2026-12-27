@@ -4,8 +4,8 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,7 +27,7 @@ public final class TutorialToasts {
         }
     }
 
-    private static final SystemToast.SystemToastIds ID = SystemToast.SystemToastIds.TUTORIAL_HINT;
+    private static final SystemToast.SystemToastId ID = new SystemToast.SystemToastId();
 
     private TutorialToasts() {
     }

@@ -2,16 +2,16 @@ package com.otectus.runic_gods.content;
 
 import com.otectus.runic_gods.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.UUID;
 
-/**
- * Block entity for ruined idol blocks.
- * Stores information about the original monument before desecration.
- */
 public class RuinedIdolBlockEntity extends BlockEntity {
 
     private UUID originalOwner;
@@ -59,9 +59,6 @@ public class RuinedIdolBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    /**
-     * Initialize from a monument block entity during desecration.
-     */
     public void initFromMonument(MonumentBlockEntity monument) {
         this.originalOwner = monument.getOwner();
         this.originalGodId = monument.getGodId();
@@ -70,8 +67,8 @@ public class RuinedIdolBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         if (tag.hasUUID("OriginalOwner")) {
             originalOwner = tag.getUUID("OriginalOwner");
         }
@@ -84,9 +81,8 @@ public class RuinedIdolBlockEntity extends BlockEntity {
         originalOwnerName = tag.getString("OriginalOwnerName");
     }
 
-    /** What any passer-by may know: whose idol it was and to which god. Sent to watching clients. */
     @Override
-    public CompoundTag getUpdateTag() {
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (originalOwner != null) tag.putUUID("OriginalOwner", originalOwner);
         if (originalGodId != null) tag.putString("OriginalGodId", originalGodId);
@@ -95,13 +91,13 @@ public class RuinedIdolBlockEntity extends BlockEntity {
     }
 
     @Override
-    public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (originalOwner != null) {
             tag.putUUID("OriginalOwner", originalOwner);
         }

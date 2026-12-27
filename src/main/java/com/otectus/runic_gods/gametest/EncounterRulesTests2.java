@@ -22,8 +22,8 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -94,7 +94,7 @@ public class EncounterRulesTests2 {
             BossAbilityProfile profile = controller.profile();
 
             DamageSource arrows = helper.getLevel().damageSources()
-                    .arrow(new Arrow(helper.getLevel(), attacker), attacker);
+                    .arrow(new Arrow(helper.getLevel(), attacker, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null), attacker);
             for (int shot = 1; shot <= 3; shot++) {
                 float dealt = profile.modifyIncomingDamage(controller.context(), arrows, 10.0F);
                 profile.onDamageTaken(controller.context(), arrows, dealt);
@@ -120,7 +120,7 @@ public class EncounterRulesTests2 {
             timeoutTicks = 400, batch = "rules_meridian_quadrant")
     public static void meridianIllegalQuadrantWeakens(GameTestHelper helper) {
         GodBossEntity boss = offstageBoss(helper, MERIDIAN, SPAWN);
-        Player trespasser = helper.makeMockSurvivalPlayer();
+        Player trespasser = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
 
         helper.runAfterDelay(2, () -> {
             BossEncounterController controller = boss.getEncounterController();
@@ -303,7 +303,7 @@ public class EncounterRulesTests2 {
     }
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss, double distance) {
-        Player player = helper.makeMockSurvivalPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.setPos(boss.getX() + distance, boss.getY(), boss.getZ());
         return player;
     }

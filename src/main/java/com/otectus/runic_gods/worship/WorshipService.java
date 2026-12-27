@@ -20,7 +20,7 @@ import com.otectus.runic_gods.time.ServerGameClock;
 import com.otectus.runic_gods.util.RunicIds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -60,7 +60,7 @@ public final class WorshipService {
         // A dead player is removed about a second after dying, which invalidates its capabilities
         // until the respawn clone revives them. Settling then would work on a throwaway record:
         // the clock "converts" every interval and nothing it computes is kept.
-        Optional<PlayerDivinityData> held = actor.getCapability(PlayerDivinityCapability.DIVINITY).resolve();
+        Optional<PlayerDivinityData> held = PlayerDivinityCapability.get(actor);
         if (held.isEmpty()) {
             return WorshipResult.rejected(WorshipRejection.of(WorshipRejection.Reason.NO_ACTOR));
         }
@@ -97,9 +97,10 @@ public final class WorshipService {
                 || request.targetState() == BlessingState.UNBOUND
                 || request.targetState() == BlessingState.UNBOUND_COOLDOWN;
         if (bindingEnds && oldGodId != null) {
-            // A contract's mark or a vow's terms belong to the binding that is ending.
+            // A contract's mark, vow terms, and ritual anchors/pacts belong to the binding that is ending.
             com.otectus.runic_gods.devotion.DevotionService.onBindingChanged(actor, data);
             data.getDevotion().endBinding();
+            data.getRituals().endBinding();
         }
         applyMutation(request, data, god, now, policy);
 
@@ -124,7 +125,8 @@ public final class WorshipService {
         }
 
         // --- 5. Reconcile source-owned effects. ---
-        boolean effectsChanged = data.getCurrentTier() != oldTier || data.getBlessingState() != oldState;
+        boolean godChanged = !java.util.Objects.equals(data.getChosenGodId(), oldGodId);
+        boolean effectsChanged = data.getCurrentTier() != oldTier || data.getBlessingState() != oldState || godChanged;
         // A datapack reload drops every cached profile, and nothing else would
         // rebuild it until the player's tier next moved. The settle cadence is
         // what makes reconciliation after a reload arrive on its own.
@@ -135,13 +137,17 @@ public final class WorshipService {
         // --- 6. Persist, emit, sync. A settlement that changed nothing does not
         // earn a packet; the periodic cadence would otherwise sync every player
         // every few seconds for no reason.
-        boolean changed = effectsChanged || data.getFavor() != oldFavor
-                || !java.util.Objects.equals(data.getChosenGodId(), oldGodId);
+        boolean changed = effectsChanged || data.getFavor() != oldFavor || godChanged;
         if (changed || !request.isSettleOnly()) {
             CapabilityHandler.syncToClient(actor);
         }
         List<String> events = plannedEvents(request.cause(), oldTier, data.getCurrentTier(), god != null);
-        postEvents(actor, god, request, events, oldTier, data.getCurrentTier(), oldAbandonedGodId);
+        float prayerFavorGained = request.favorDelta() != null
+                ? (request.favorDelta() > 0f && earnsGain(request.cause())
+                    ? request.favorDelta() * (float) policy.favorGainMultiplier()
+                    : request.favorDelta())
+                : 0.0f;
+        postEvents(actor, god, request, events, oldTier, data.getCurrentTier(), oldAbandonedGodId, prayerFavorGained);
 
         return new WorshipResult(
                 oldGodId, data.getChosenGodId(),
@@ -340,15 +346,14 @@ public final class WorshipService {
 
     private static void postEvents(ServerPlayer actor, @Nullable GodDefinition god, WorshipRequest request,
                                    List<String> events, DivineTier oldTier, DivineTier newTier,
-                                   @Nullable String abandonedGodId) {
+                                   @Nullable String abandonedGodId, float prayerFavorGained) {
         for (String event : events) {
             if (event.equals("CurseExpiredEvent")) {
-                MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.CurseExpiredEvent(actor, abandonedGodId));
+                NeoForge.EVENT_BUS.post(new RunicGodsEvents.CurseExpiredEvent(actor, abandonedGodId));
             } else if (event.equals("PrayerCompleteEvent")) {
-                float gained = request.favorDelta() != null ? request.favorDelta() : 0.0f;
-                MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(actor, god, gained));
+                NeoForge.EVENT_BUS.post(new RunicGodsEvents.PrayerCompleteEvent(actor, god, prayerFavorGained));
             } else if (event.equals("TierChangeEvent")) {
-                MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.TierChangeEvent(actor, oldTier, newTier, god));
+                NeoForge.EVENT_BUS.post(new RunicGodsEvents.TierChangeEvent(actor, oldTier, newTier, god));
             }
         }
     }

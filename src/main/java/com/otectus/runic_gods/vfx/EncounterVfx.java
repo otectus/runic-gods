@@ -5,7 +5,6 @@ import com.otectus.runic_gods.network.ModNetwork;
 import com.otectus.runic_gods.network.SemanticVfxPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 
 /** Server-only semantic dispatch. No client classes, particle registry, or Lodestone types. */
 public final class EncounterVfx {
@@ -28,7 +27,6 @@ public final class EncounterVfx {
                 origin, target, (float) Math.max(0, Math.min(VfxBounds.MAX_RADIUS, radius)),
                 Math.max(1, Math.min(VfxBounds.MAX_DURATION, durationTicks)),
                 VfxBounds.seed(level.getGameTime(), ownerId, ability), interruptible);
-        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
-                origin.x, origin.y, origin.z, 96, level.dimension())), packet);
+        ModNetwork.sendToNear(level, origin.x, origin.y, origin.z, 96, packet);
     }
 }

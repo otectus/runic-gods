@@ -37,10 +37,10 @@ import java.util.List;
  */
 public class DeathProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "death");
-    public static final ResourceLocation DRAIN_BOLT = new ResourceLocation(RunicGodsMod.MODID, "death/drain_bolt");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "death");
+    public static final ResourceLocation DRAIN_BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "death/drain_bolt");
     public static final ResourceLocation WITHER_PULSE =
-            new ResourceLocation(RunicGodsMod.MODID, "death/wither_pulse");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "death/wither_pulse");
 
     private static final double DRAIN_DAMAGE_FRACTION = 1.0;
     private static final int DRAIN_WITHER_TICKS = 100;
@@ -93,8 +93,22 @@ public class DeathProfile implements BossAbilityProfile {
         if (level == null) return;
 
         EncounterMemory memory = ctx.boss().getEncounterController().memory();
-        if (!memory.candlePositions().isEmpty()) return;
+        if (hasStandingCandle(level, memory)) return;
+        plantCandles(ctx, level, memory);
+    }
 
+    @Override
+    public void onPhaseTransition(EncounterContext ctx) {
+        ServerLevel level = ctx.level();
+        if (level == null) return;
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        pruneCandles(level, memory);
+        if (memory.candlePositions().isEmpty()) {
+            plantCandles(ctx, level, memory);
+        }
+    }
+
+    private static void plantCandles(EncounterContext ctx, ServerLevel level, EncounterMemory memory) {
         RandomSource random = level.getRandom();
         int count = ProfileSupport.encounterInt(ctx, "candle_count", 3);
         for (int i = 0; i < count; i++) {
@@ -111,6 +125,21 @@ public class DeathProfile implements BossAbilityProfile {
                 ProfileSupport.burst(ctx, Vec3.atCenterOf(spot), ParticleTypes.SOUL_FIRE_FLAME, 10);
             }
         }
+        memory.putLong("death_last_candle_plant", level.getGameTime());
+    }
+
+    private static void pruneCandles(ServerLevel level, EncounterMemory memory) {
+        memory.candlePositions().removeIf(pos -> level.hasChunkAt(pos)
+                && !level.getBlockState(pos).is(ModBlocks.SOUL_CANDLE.get()));
+    }
+
+    private static boolean hasStandingCandle(ServerLevel level, EncounterMemory memory) {
+        for (BlockPos pos : memory.candlePositions()) {
+            if (level.hasChunkAt(pos) && level.getBlockState(pos).is(ModBlocks.SOUL_CANDLE.get())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -140,9 +169,16 @@ public class DeathProfile implements BossAbilityProfile {
         if (now - last < interval) return;
         memory.putLong(EncounterMemory.LAST_CANDLE_TICK, now);
 
-        boolean anyStanding = memory.candlePositions().stream()
-                .anyMatch(pos -> level.getBlockState(pos).is(ModBlocks.SOUL_CANDLE.get()));
-        if (!anyStanding) return;
+        pruneCandles(level, memory);
+        if (memory.candlePositions().isEmpty()) {
+            int respawnInterval = ProfileSupport.encounterInt(ctx, "candle_respawn_interval_ticks", 600);
+            long lastPlant = memory.getLong("death_last_candle_plant");
+            if (lastPlant == 0L || now - lastPlant >= respawnInterval) {
+                plantCandles(ctx, level, memory);
+            }
+            return;
+        }
+        if (!hasStandingCandle(level, memory)) return;
 
         int duration = ProfileSupport.encounterInt(ctx, "mark_duration_ticks", 600);
         for (Player player : ProfileSupport.arenaPlayers(ctx)) {
@@ -197,7 +233,9 @@ public class DeathProfile implements BossAbilityProfile {
 
         double x = boss.getX() + (random.nextDouble() - 0.5) * 4.0;
         double z = boss.getZ() + (random.nextDouble() - 0.5) * 4.0;
-        undead.moveTo(x, boss.getY(), z, random.nextFloat() * 360.0F, 0.0F);
+        Vec3 safe = ProfileSupport.findSafeSpot(level, x, boss.getY(), z);
+        if (safe == null) safe = boss.position();
+        undead.moveTo(safe.x, safe.y, safe.z, random.nextFloat() * 360.0F, 0.0F);
         undead.setPersistenceRequired();
         SummonExpiryHandler.markSummon(undead, boss,
                 ProfileSupport.encounterInt(ctx, "summon_lifetime_ticks", 600));
@@ -227,29 +265,26 @@ public class DeathProfile implements BossAbilityProfile {
 
     /** How many stacks of the mark an entity carries; 0 when it is unmarked. */
     public static int markStacks(LivingEntity entity) {
-        MobEffectInstance instance = entity.getEffect(ModEffects.DEATH_MARK.get());
+        MobEffectInstance instance = entity.getEffect(ModEffects.DEATH_MARK);
         return instance != null ? instance.getAmplifier() + 1 : 0;
     }
 
     /** Adds one stack and refreshes the mark's duration. */
     public static void addMark(LivingEntity entity, int durationTicks) {
-        MobEffect mark = ModEffects.DEATH_MARK.get();
         int stacks = Math.min(markStacks(entity) + 1, MAX_MARK_STACKS);
-        entity.addEffect(new MobEffectInstance(mark, durationTicks, stacks - 1));
+        entity.addEffect(new MobEffectInstance(ModEffects.DEATH_MARK, durationTicks, stacks - 1));
     }
 
     /** Takes one stack back off, clearing the mark entirely at the last one. */
     public static void removeMark(LivingEntity entity) {
-        MobEffect mark = ModEffects.DEATH_MARK.get();
-        MobEffectInstance instance = entity.getEffect(mark);
+        MobEffectInstance instance = entity.getEffect(ModEffects.DEATH_MARK);
         if (instance == null) return;
 
         int duration = instance.getDuration();
         int amplifier = instance.getAmplifier();
-        // A weaker instance never overwrites a stronger one, so drop it first
-        entity.removeEffect(mark);
+        entity.removeEffect(ModEffects.DEATH_MARK);
         if (amplifier > 0) {
-            entity.addEffect(new MobEffectInstance(mark, duration, amplifier - 1));
+            entity.addEffect(new MobEffectInstance(ModEffects.DEATH_MARK, duration, amplifier - 1));
         }
     }
 

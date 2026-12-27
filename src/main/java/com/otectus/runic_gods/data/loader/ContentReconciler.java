@@ -5,7 +5,7 @@ import com.otectus.runic_gods.worship.WorshipCause;
 import com.otectus.runic_gods.worship.WorshipService;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * What happens after a reload committed a new snapshot: every online player is

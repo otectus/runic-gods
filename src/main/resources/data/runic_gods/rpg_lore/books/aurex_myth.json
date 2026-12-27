@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:aurex_myth",
+  "title": "Chronicle of Aurex",
+  "author": "Order of the Gilded Anvil",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 1,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Aurex, patron of Creation. \"By hammer and patience, raw stone becomes legacy.\"",
+    "Here Aurex tempered the first spark from cold iron. Offer work shaped by your own hands, never idle spoil.",
+    "Within the Gilded Hall, the Maker weighs craft against hubris. Stand before the Sacred Altar with a Challenge Token if you dare test your mettle against Creation."
+  ]
+}

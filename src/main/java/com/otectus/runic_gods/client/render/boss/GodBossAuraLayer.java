@@ -68,10 +68,10 @@ public class GodBossAuraLayer extends GeoRenderLayer<GodBossEntity> {
         // Offset to keep the model centered after scaling
         poseStack.translate(0, -0.025, 0);
 
+        int colour = net.minecraft.util.FastColor.ARGB32.colorFromFloat(alpha, color.x, color.y, color.z);
         getRenderer().actuallyRender(poseStack, entity, bakedModel, auraType,
                 bufferSource, auraBuffer, true, partialTick,
-                packedLight, OverlayTexture.NO_OVERLAY,
-                color.x, color.y, color.z, alpha);
+                packedLight, OverlayTexture.NO_OVERLAY, colour);
 
         poseStack.popPose();
     }

@@ -83,7 +83,7 @@ class FallbackAbilityDataTest {
         try (Stream<Path> files = Files.list(GODS_DIR)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
-                ResourceLocation location = new ResourceLocation("runic_gods", name);
+                ResourceLocation location = ResourceLocation.fromNamespaceAndPath("runic_gods", name);
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                     Optional<GodDefinition> parsed = GodDefinition.fromJson(location, json);

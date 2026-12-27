@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.boss;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.registry.ModSounds;
 import com.otectus.runic_gods.config.RunicGodsConfig;
@@ -16,10 +18,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +36,7 @@ import java.util.UUID;
  * When triggered, the boss entity is created below the altar and smoothly rises
  * over several seconds with themed particles, sounds, and a GeckoLib animation.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class BossSpawnAnimationHandler {
 
     private static final List<SpawnSequence> activeSequences = new ArrayList<>();
@@ -57,7 +59,7 @@ public class BossSpawnAnimationHandler {
      */
     public static Optional<UUID> beginSpawnSequence(ServerLevel level, TowerAssignment record) {
         GodDefinition god = RunicGodsDataManager.getGods()
-                .get(new ResourceLocation(record.godId()));
+                .get(ResourceLocation.parse(record.godId()));
         if (god == null) {
             RunicGodsMod.LOGGER.warn("Cannot spawn boss: god def not found for {}", record.godId());
             return Optional.empty();
@@ -72,9 +74,12 @@ public class BossSpawnAnimationHandler {
         BlockPos center = record.center();
         boss.setArenaId(record.arenaId());
 
+        double startOffset = record.source() == TowerAssignment.Source.BATTLETOWER ? START_Y_OFFSET : 0.0;
+        double endOffset = record.source() == TowerAssignment.Source.BATTLETOWER ? END_Y_OFFSET : 0.1;
+
         // If spawn animation is disabled, place the boss instantly at final position
         if (!RunicGodsConfig.COMMON.bossSpawnAnimationEnabled.get()) {
-            boss.moveTo(center.getX() + 0.5, center.getY() + END_Y_OFFSET,
+            boss.moveTo(center.getX() + 0.5, center.getY() + endOffset,
                         center.getZ() + 0.5, 0.0F, 0.0F);
             boss.initializeForGod(record.godId());
             if (!level.addFreshEntity(boss)) {
@@ -86,7 +91,7 @@ public class BossSpawnAnimationHandler {
             return Optional.of(boss.getUUID());
         }
 
-        double startY = center.getY() + START_Y_OFFSET;
+        double startY = center.getY() + startOffset;
 
         boss.moveTo(center.getX() + 0.5, startY, center.getZ() + 0.5, 0.0F, 0.0F);
         boss.initializeForGod(record.godId());
@@ -100,7 +105,7 @@ public class BossSpawnAnimationHandler {
         // This prevents a race where the entity's first tick checks hasActiveSequence()
         // before the sequence is registered, which would immediately cancel the animation.
         String divineDomain = god.divineDomain();
-        activeSequences.add(new SpawnSequence(boss, center, level, divineDomain));
+        activeSequences.add(new SpawnSequence(boss, center, level, divineDomain, startOffset, endOffset));
         activeBosses.add(boss);
 
         if (!level.addFreshEntity(boss)) {
@@ -126,8 +131,7 @@ public class BossSpawnAnimationHandler {
     // --- Tick Handler ---
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post event) {
         if (activeSequences.isEmpty()) return;
 
         Iterator<SpawnSequence> it = activeSequences.iterator();
@@ -155,6 +159,14 @@ public class BossSpawnAnimationHandler {
         if (event.getLevel() instanceof ServerLevel serverLevel) {
             activeSequences.removeIf(seq -> {
                 if (seq.level == serverLevel) {
+                    if (seq.boss.isAlive()) {
+                        seq.boss.teleportTo(seq.center.getX() + 0.5, seq.center.getY() + seq.endOffset,
+                                seq.center.getZ() + 0.5);
+                        seq.boss.setNoAi(false);
+                        seq.boss.setInvulnerable(false);
+                        seq.boss.setEmerging(false);
+                        seq.boss.removeEffect(MobEffects.INVISIBILITY);
+                    }
                     activeBosses.remove(seq.boss);
                     return true;
                 }
@@ -170,8 +182,8 @@ public class BossSpawnAnimationHandler {
 
         // Smooth cubic ease-out for Y position
         double easedProgress = 1.0 - Math.pow(1.0 - progress, 3);
-        double currentY = seq.center.getY() + START_Y_OFFSET
-                + (END_Y_OFFSET - START_Y_OFFSET) * easedProgress;
+        double currentY = seq.center.getY() + seq.startOffset
+                + (seq.endOffset - seq.startOffset) * easedProgress;
 
         seq.boss.teleportTo(
                 seq.center.getX() + 0.5,
@@ -219,7 +231,7 @@ public class BossSpawnAnimationHandler {
         // Snap to final position
         boss.teleportTo(
                 seq.center.getX() + 0.5,
-                seq.center.getY() + END_Y_OFFSET,
+                seq.center.getY() + seq.endOffset,
                 seq.center.getZ() + 0.5);
 
         // Enable AI and combat
@@ -230,7 +242,7 @@ public class BossSpawnAnimationHandler {
 
         // Dramatic reveal burst
         double cx = seq.center.getX() + 0.5;
-        double cy = seq.center.getY() + END_Y_OFFSET;
+        double cy = seq.center.getY() + seq.endOffset;
         double cz = seq.center.getZ() + 0.5;
 
         Vec3 reveal = new Vec3(cx, cy, cz);
@@ -260,14 +272,18 @@ public class BossSpawnAnimationHandler {
         final BlockPos center;
         final ServerLevel level;
         final String divineDomain;
+        final double startOffset;
+        final double endOffset;
         int ticksElapsed;
 
         SpawnSequence(GodBossEntity boss, BlockPos center, ServerLevel level,
-                      String divineDomain) {
+                      String divineDomain, double startOffset, double endOffset) {
             this.boss = boss;
             this.center = center;
             this.level = level;
             this.divineDomain = divineDomain;
+            this.startOffset = startOffset;
+            this.endOffset = endOffset;
             this.ticksElapsed = 0;
         }
     }

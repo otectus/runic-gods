@@ -33,9 +33,9 @@ import java.util.List;
  */
 public class ChaosProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "chaos");
-    public static final ResourceLocation RANDOM_BOLT = new ResourceLocation(RunicGodsMod.MODID, "chaos/random_bolt");
-    public static final ResourceLocation BLINK = new ResourceLocation(RunicGodsMod.MODID, "chaos/blink");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "chaos");
+    public static final ResourceLocation RANDOM_BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "chaos/random_bolt");
+    public static final ResourceLocation BLINK = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "chaos/blink");
 
     /** The fixed set the random bolt draws from - every entry is a bounded, known effect. */
     public static final List<ResourceLocation> BOLT_POOL = List.of(
@@ -101,7 +101,14 @@ public class ChaosProfile implements BossAbilityProfile {
 
         int step = memory.getInt(SEQUENCE_STEP);
         memory.putInt(SEQUENCE_STEP, step + 1);
-        return componentAction(ctx, componentAt(memory, step));
+        String component = componentAt(memory, step);
+        // Do not whiff close-range cone/burst components when the target is far across the arena.
+        double distSq = ctx.boss().distanceToSqr(ctx.target());
+        if (("entropy_slash".equals(component) && distSq > 5.5 * 5.5)
+                || ("entropy_burst".equals(component) && distSq > 6.0 * 6.0)) {
+            component = "chaos_bolt";
+        }
+        return componentAction(ctx, component);
     }
 
     /** Draws the next three components and shows them, in order, over Umbriel. */
@@ -148,7 +155,7 @@ public class ChaosProfile implements BossAbilityProfile {
     private static BossAction componentAction(EncounterContext ctx, String component) {
         ChaosSequencer.ComponentStats stats = ChaosSequencer.STATS.get(component);
         int telegraph = stats != null ? stats.telegraphTicks() : 12;
-        ResourceLocation id = new ResourceLocation(RunicGodsMod.MODID, "chaos/" + component);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "chaos/" + component);
 
         return switch (component) {
             case "chaos_bolt" -> new BossAction(id, telegraph, 0,
@@ -208,16 +215,26 @@ public class ChaosProfile implements BossAbilityProfile {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.HOSTILE, 0.9F, 0.9F);
     }
 
-    /** A short step to a fresh angle, at the component's own fixed range. */
+    /** A short step to a fresh angle, at the component's own fixed range, staying inside the arena. */
     private static void castBlinkStep(ActionContext ctx) {
         ServerLevel level = ctx.level();
         Vec3 anchor = ProfileSupport.center(ctx);
         double range = ctx.god() != null
                 ? ctx.god().boss().getEncounterDouble("blink_range", 5.0) : 5.0;
+        var targeting = ctx.boss().getEncounterController().targeting();
 
-        double angle = level.getRandom().nextDouble() * Math.PI * 2;
-        Vec3 destination = ProfileSupport.findSafeSpot(level,
-                anchor.x + Math.cos(angle) * range, anchor.y, anchor.z + Math.sin(angle) * range);
+        Vec3 destination = null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = level.getRandom().nextDouble() * Math.PI * 2;
+            Vec3 candidate = ProfileSupport.findSafeSpot(level,
+                    anchor.x + Math.cos(angle) * range, anchor.y, anchor.z + Math.sin(angle) * range);
+            if (candidate != null && targeting.inside(candidate)
+                    && level.hasChunkAt(net.minecraft.core.BlockPos.containing(candidate))
+                    && level.noCollision(ctx.boss(), ctx.boss().getBoundingBox().move(candidate.subtract(ctx.boss().position())))) {
+                destination = candidate;
+                break;
+            }
+        }
         if (destination == null) return;
 
         ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 20);
@@ -264,7 +281,7 @@ public class ChaosProfile implements BossAbilityProfile {
 
         ProfileSupport.ring(ctx, center, radius, ProfileSupport.dust(ctx.domain(), 1.8f), 40);
         level.playSound(null, ctx.boss().blockPosition(),
-                SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.4F);
+                SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.6F, 1.4F);
     }
 
     /** A component's damage multiplier, read from the god's own encounter block. */
@@ -282,7 +299,7 @@ public class ChaosProfile implements BossAbilityProfile {
     @Nullable
     private static ResourceLocation godId(EncounterContext ctx) {
         String id = ctx.boss().getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** Rolls one of the four pooled bolts and fires it with this boss's context. */
@@ -298,18 +315,28 @@ public class ChaosProfile implements BossAbilityProfile {
         bolt.execute().accept(ctx);
     }
 
-    /** Steps the boss to a fresh angle on the fight and speeds it up on arrival. */
+    /** Steps the boss to a fresh angle on the fight and speeds it up on arrival, strictly inside the arena. */
     private static void castBlink(ActionContext ctx) {
         ServerLevel level = ctx.level();
         Vec3 anchor = ProfileSupport.center(ctx);
         RandomSource random = level.getRandom();
+        var targeting = ctx.boss().getEncounterController().targeting();
 
-        double angle = random.nextDouble() * Math.PI * 2;
-        double distance = BLINK_MIN_DISTANCE + random.nextDouble() * (BLINK_MAX_DISTANCE - BLINK_MIN_DISTANCE);
-        double x = anchor.x + Math.cos(angle) * distance;
-        double z = anchor.z + Math.sin(angle) * distance;
+        Vec3 destination = null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double distance = BLINK_MIN_DISTANCE + random.nextDouble() * (BLINK_MAX_DISTANCE - BLINK_MIN_DISTANCE);
+            double x = anchor.x + Math.cos(angle) * distance;
+            double z = anchor.z + Math.sin(angle) * distance;
 
-        Vec3 destination = ProfileSupport.findSafeSpot(level, x, anchor.y, z);
+            Vec3 candidate = ProfileSupport.findSafeSpot(level, x, anchor.y, z);
+            if (candidate != null && targeting.inside(candidate)
+                    && level.hasChunkAt(net.minecraft.core.BlockPos.containing(candidate))
+                    && level.noCollision(ctx.boss(), ctx.boss().getBoundingBox().move(candidate.subtract(ctx.boss().position())))) {
+                destination = candidate;
+                break;
+            }
+        }
         if (destination == null) return;
 
         ProfileSupport.burst(ctx, ctx.boss().position(), ParticleTypes.REVERSE_PORTAL, 24);

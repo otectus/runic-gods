@@ -7,7 +7,11 @@ import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.network.connection.ConnectionType;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.BeforeAll;
@@ -28,6 +32,10 @@ class VisualPacketsTest {
         TestBootstrap.ensure();
     }
 
+    private static RegistryFriendlyByteBuf rbuf() {
+        return new RegistryFriendlyByteBuf(Unpooled.buffer(), RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY), ConnectionType.NEOFORGE);
+    }
+
     private static FriendlyByteBuf buf() {
         return new FriendlyByteBuf(Unpooled.buffer());
     }
@@ -38,7 +46,7 @@ class VisualPacketsTest {
             for (boolean ring : new boolean[]{false, true}) {
                 var in = new CosmeticParticlesPacket(category, ring, -1234, ParticleTypes.END_ROD,
                         new Vec3(10.5, 64.3, -20.5), 12f, 0.05f, 48);
-                FriendlyByteBuf buf = buf();
+                RegistryFriendlyByteBuf buf = rbuf();
                 CosmeticParticlesPacket.encode(in, buf);
                 var out = CosmeticParticlesPacket.decode(buf);
                 assertEquals(in.category(), out.category());
@@ -58,7 +66,7 @@ class VisualPacketsTest {
     void cosmeticBurstsCarryParticleOptions() {
         var dust = new DustParticleOptions(new Vector3f(0.9f, 0.1f, 0.1f), 1.2f);
         var in = new CosmeticParticlesPacket(CosmeticCategory.RITUAL, false, 7, dust, Vec3.ZERO, 0.5f, 0f, 3);
-        FriendlyByteBuf buf = buf();
+        RegistryFriendlyByteBuf buf = rbuf();
         CosmeticParticlesPacket.encode(in, buf);
         var out = (DustParticleOptions) CosmeticParticlesPacket.decode(buf).particle();
         assertEquals(dust.getColor(), out.getColor());
@@ -72,11 +80,10 @@ class VisualPacketsTest {
         assertThrows(IllegalArgumentException.class, () -> new CosmeticParticlesPacket(CosmeticCategory.AURA, true, 0,
                 ParticleTypes.END_ROD, Vec3.ZERO, Float.NaN, 0f, 1));
         // A forged count beyond the limit is refused before anything is allocated.
-        FriendlyByteBuf forged = buf();
+        RegistryFriendlyByteBuf forged = rbuf();
         forged.writeEnum(CosmeticCategory.RITUAL);
         forged.writeBoolean(false);
         forged.writeVarInt(0);
-        forged.writeId(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE, ParticleTypes.END_ROD);
         forged.writeDouble(0);
         forged.writeDouble(0);
         forged.writeDouble(0);

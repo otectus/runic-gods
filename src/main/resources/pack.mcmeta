@@ -1,6 +1,7 @@
 {
   "pack": {
-    "pack_format": 15,
-    "description": "${mod_name} resources"
+    "description": "Runic Gods resources",
+    "pack_format": 34,
+    "supported_formats": [34, 48]
   }
 }

@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class FeatTest {
 
-    private static final ResourceLocation GOD = new ResourceLocation("runic_gods", "viren");
+    private static final ResourceLocation GOD = ResourceLocation.fromNamespaceAndPath("runic_gods", "viren");
 
     private static ObjectiveSpec objective(String id) {
         return new ObjectiveSpec(GOD, id, ObjectiveType.REPAIR, id, 1.5f, 1, 0L, 0L, 6, 0L, new JsonObject(),

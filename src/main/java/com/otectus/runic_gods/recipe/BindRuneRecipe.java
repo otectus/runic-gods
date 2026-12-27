@@ -7,13 +7,12 @@ import com.otectus.runic_gods.item.GodLocatorItem;
 import com.otectus.runic_gods.registry.ModItems;
 import com.otectus.runic_gods.registry.ModRecipeSerializers;
 import com.otectus.runic_gods.util.RunicIds;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -25,24 +24,16 @@ import java.util.List;
 
 /**
  * Binds an unbound rune to one god.
- *
- * A shapeless recipe cannot express this: vanilla ingredient matching ignores
- * NBT, so an already-bound rune would match its own recipe and a player could
- * re-bind at will, walking around apostasy entirely. The rune slot is therefore
- * matched by hand and admits only a rune carrying no {@code GodId} tag.
  */
 public class BindRuneRecipe implements CraftingRecipe {
 
-    private final ResourceLocation id;
     private final String group;
     private final String godId;
-    /** The declared extras - locator, gold, domain item. The rune is matched separately. */
     private final NonNullList<Ingredient> ingredients;
     private final ItemStack result;
 
-    public BindRuneRecipe(ResourceLocation id, String group, String godId,
+    public BindRuneRecipe(String group, String godId,
                           NonNullList<Ingredient> ingredients, ItemStack result) {
-        this.id = id;
         this.group = group;
         this.godId = godId;
         this.ingredients = ingredients;
@@ -53,26 +44,23 @@ public class BindRuneRecipe implements CraftingRecipe {
         return godId;
     }
 
-    /** Only a rune that carries no {@code GodId} tag at all, corrupt values included. */
+    /** Only a rune that carries no bound god component/tag at all. */
     public static boolean isUnboundRune(ItemStack stack) {
-        return isUnboundRune(stack.getItem() instanceof RuneItem, stack.getTag());
+        return stack.getItem() instanceof RuneItem && !RuneItem.hasGodIdTag(stack);
     }
 
-    /**
-     * The rune-slot rule itself. Split from the stack so it can be tested without
-     * a live item registry, which is where the whole re-binding hole lived.
-     */
+    /** Pure-Java seam kept for unit tests. */
     public static boolean isUnboundRune(boolean isRuneItem, @Nullable CompoundTag tag) {
         return isRuneItem && !(tag != null && tag.contains(RuneItem.TAG_GOD_ID));
     }
 
     @Override
-    public boolean matches(CraftingContainer container, Level level) {
+    public boolean matches(CraftingInput input, Level level) {
         List<Ingredient> remaining = new ArrayList<>(ingredients);
         int runes = 0;
 
-        for (int slot = 0; slot < container.getContainerSize(); slot++) {
-            ItemStack stack = container.getItem(slot);
+        for (int slot = 0; slot < input.size(); slot++) {
+            ItemStack stack = input.getItem(slot);
             if (stack.isEmpty()) {
                 continue;
             }
@@ -96,15 +84,10 @@ public class BindRuneRecipe implements CraftingRecipe {
         return runes == 1 && remaining.isEmpty();
     }
 
-    /**
-     * The god id is checked against the live snapshot here, not at load time: a
-     * definition removed or renamed by a datapack reload must not still mint a
-     * rune bound to a god that no longer exists.
-     */
     @Override
-    public ItemStack assemble(CraftingContainer container, RegistryAccess registries) {
+    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
         if (!godExists()) {
-            RunicGodsMod.LOGGER.warn("Recipe {} names unknown god '{}' - refusing to bind a rune", id, godId);
+            RunicGodsMod.LOGGER.warn("BindRuneRecipe names unknown god '{}' - refusing to bind a rune", godId);
             return ItemStack.EMPTY;
         }
         return result.copy();
@@ -116,17 +99,11 @@ public class BindRuneRecipe implements CraftingRecipe {
                 .orElse(false);
     }
 
-    /**
-     * The locator stays in its slot: binding spends the rune, the gold and the
-     * domain offering, but the locator is also the god's ritual relic, and a
-     * player who has never fought the avatar would otherwise lose the only key
-     * to their own rituals. Anything else keeps its ordinary remainder.
-     */
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingContainer container) {
-        NonNullList<ItemStack> remaining = NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput input) {
+        NonNullList<ItemStack> remaining = NonNullList.withSize(input.size(), ItemStack.EMPTY);
         for (int slot = 0; slot < remaining.size(); slot++) {
-            ItemStack stack = container.getItem(slot);
+            ItemStack stack = input.getItem(slot);
             if (stack.getItem() instanceof GodLocatorItem) {
                 remaining.set(slot, stack.copyWithCount(1));
             } else if (stack.hasCraftingRemainingItem()) {
@@ -142,11 +119,14 @@ public class BindRuneRecipe implements CraftingRecipe {
     }
 
     @Override
-    public ItemStack getResultItem(RegistryAccess registries) {
+    public ItemStack getResultItem(HolderLookup.Provider registries) {
         return result;
     }
 
-    /** Display only - the rune slot's real rule is in {@link #matches}. */
+    public ItemStack rawResult() {
+        return result;
+    }
+
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> all = NonNullList.create();
@@ -155,7 +135,6 @@ public class BindRuneRecipe implements CraftingRecipe {
         return all;
     }
 
-    /** The declared extras, without the display-only rune slot. */
     public NonNullList<Ingredient> declaredIngredients() {
         return ingredients;
     }
@@ -168,11 +147,6 @@ public class BindRuneRecipe implements CraftingRecipe {
     @Override
     public CraftingBookCategory category() {
         return CraftingBookCategory.MISC;
-    }
-
-    @Override
-    public ResourceLocation getId() {
-        return id;
     }
 
     @Override

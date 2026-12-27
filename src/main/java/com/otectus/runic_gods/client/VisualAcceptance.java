@@ -54,12 +54,14 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.ForgeConfigSpec;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 import java.lang.reflect.Method;
@@ -86,13 +88,13 @@ import java.util.function.Consumer;
  * play.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class VisualAcceptance {
 
     private static final String PARTS = System.getProperty("runic_gods.visual_acceptance", "");
     private static final boolean ENABLED = !PARTS.isEmpty();
     private static final String WORLD = System.getProperty("runic_gods.visual_acceptance.world", "rg_visual");
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
 
     private record Step(String label, Consumer<Minecraft> action, int settleTicks) {
     }
@@ -144,10 +146,16 @@ public final class VisualAcceptance {
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        if (!ENABLED || event.phase != TickEvent.Phase.END) return;
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) {
+            if (!worldRequested && mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+                mc.options.onboardAccessibility = false;
+                mc.options.save();
+                mc.setScreen(new TitleScreen());
+                return;
+            }
             if (!worldRequested && mc.screen instanceof TitleScreen) {
                 worldRequested = true;
                 log("creating world " + WORLD);
@@ -156,7 +164,8 @@ public final class VisualAcceptance {
                                 WorldDataConfiguration.DEFAULT),
                         new WorldOptions(20261024L, false, false),
                         registries -> registries.registryOrThrow(Registries.WORLD_PRESET)
-                                .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                                .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        mc.screen);
             }
             return;
         }
@@ -211,20 +220,22 @@ public final class VisualAcceptance {
     }
 
     @SubscribeEvent
-    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+    public static void onRenderPre(RenderFrameEvent.Pre event) {
         if (!ENABLED) return;
-        if (event.phase == TickEvent.Phase.START) {
-            if (PARTS.equals("showcase")) {
-                Minecraft.getInstance().getToasts().clear();
-                Minecraft.getInstance().gui.getChat().clearMessages(false);
-                Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
-            }
-            if (timing != null) {
-                frameStartBytes = THREADS.getThreadAllocatedBytes(Thread.currentThread().getId());
-                frameStart = System.nanoTime();
-            }
-            return;
+        if (PARTS.equals("showcase")) {
+            Minecraft.getInstance().getToasts().clear();
+            Minecraft.getInstance().gui.getChat().clearMessages(false);
+            Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
         }
+        if (timing != null) {
+            frameStartBytes = THREADS.getThreadAllocatedBytes(Thread.currentThread().getId());
+            frameStart = System.nanoTime();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderPost(RenderFrameEvent.Post event) {
+        if (!ENABLED) return;
         framesSinceStep++;
         if (timing == null) return;
         long now = System.nanoTime();
@@ -292,7 +303,7 @@ public final class VisualAcceptance {
         plan.add(new Step("check the patron on both sides", mc -> {
             server(mc, (server, player) -> log("server patron: " + com.otectus.runic_gods.capability.PlayerDivinityCapability
                     .get(player).map(d -> d.getChosenGodId() + " favor " + d.getFavor()).orElse("no capability")));
-            log("client patron: " + mc.player.getCapability(com.otectus.runic_gods.capability.PlayerDivinityCapability.DIVINITY)
+            log("client patron: " + com.otectus.runic_gods.capability.PlayerDivinityCapability.get(mc.player)
                     .map(d -> d.getChosenGodId() + " favor " + d.getFavor()).orElse("no capability"));
         }, 5));
         plan.add(new Step("long-named datapack god (128 characters)", mc -> server(mc, (server, player) -> {
@@ -568,7 +579,7 @@ public final class VisualAcceptance {
     private static void codex(List<Step> plan) {
         plan.add(new Step("codex: locators (recipes)", mc -> {
             DivineCodexScreen.open();
-            codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "locators"), "");
+            codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "locators"), "");
         }, 20));
         shoot(plan, "codex_locators_s2");
         plan.add(new Step("Tab to the illustration and read it", mc -> {
@@ -589,15 +600,15 @@ public final class VisualAcceptance {
         plan.add(new Step("after 35 seconds", mc -> log("after hold: " + codex(mc).illustrationNarrationForTests()), 5));
         shoot(plan, "codex_locators_after_hold");
         plan.add(new Step("codex: divine weapons (spotlight)", mc ->
-                codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "divine_weapons"), ""), 20));
+                codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "divine_weapons"), ""), 20));
         shoot(plan, "codex_weapons_spotlight");
         plan.add(new Step("codex: challenge rite (8 token recipes)", mc ->
-                codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "challenge_rite"), ""), 20));
+                codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "challenge_rite"), ""), 20));
         shoot(plan, "codex_challenge_rite");
         plan.add(new Step("P07: GUI 4; an entry's last spread", mc -> {
             window(mc, 1280, 720, 4);
             DivineCodexScreen codex = codex(mc);
-            codex.openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "challenge_rite"), "");
+            codex.openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "challenge_rite"), "");
             codex.turnForSnapshot(20);
         }, 20));
         shoot(plan, "codex_last_spread_before_link");
@@ -613,7 +624,7 @@ public final class VisualAcceptance {
         shoot(plan, "codex_back_spread");
         plan.add(new Step("P07: open the world rules (caches a server page)", mc -> window(mc, 1280, 720, 2), 10));
         plan.add(new Step("P07: world rules entry", mc ->
-                codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "world_rules"), ""), 60));
+                codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "world_rules"), ""), 60));
         plan.add(new Step("P07: search 'curse'", mc -> codex(mc).openForSnapshot("search", null, "curse"), 20));
         shoot(plan, "codex_search_curse");
         plan.add(new Step("P07: search a server-page-only word", mc -> codex(mc).openForSnapshot("search", null, "settlement"), 20));
@@ -630,14 +641,14 @@ public final class VisualAcceptance {
             set(RunicGodsConfig.CLIENT.codexLineSpacing, 2);
         }, 20));
         plan.add(new Step("O02: welcome entry", mc ->
-                codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "welcome"), ""), 20));
+                codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "welcome"), ""), 20));
         shoot(plan, "codex_single_large_welcome");
         plan.add(new Step("O02: locators in one page", mc ->
-                codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "locators"), ""), 20));
+                codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "locators"), ""), 20));
         shoot(plan, "codex_single_large_locators");
         plan.add(new Step("O02: turn to page 3, then resize", mc -> {
             DivineCodexScreen codex = codex(mc);
-            codex.openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "welcome"), "");
+            codex.openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "welcome"), "");
             codex.turnForSnapshot(2);
             readingUnit = codex.unitForSnapshot();
             log("O02 before resize: spread=" + codex.spreadForSnapshot() + " of " + codex.spreadsForSnapshot()
@@ -674,17 +685,17 @@ public final class VisualAcceptance {
                 String[] gods = {"aurex", "chronyx", "khelr", "meridian", "mortyss", "nyxara", "umbriel", "viren"};
                 int slot = 9;
                 for (String god : gods) {
-                    inventory.setItem(slot++, com.otectus.runic_gods.content.RuneItem.createForGod(new ResourceLocation(RunicGodsMod.MODID, god)));
+                    inventory.setItem(slot++, com.otectus.runic_gods.content.RuneItem.createForGod(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god)));
                 }
-                inventory.setItem(slot++, com.otectus.runic_gods.content.RuneItem.createForGod(new ResourceLocation("runic_example", "halvane")));
+                inventory.setItem(slot++, com.otectus.runic_gods.content.RuneItem.createForGod(ResourceLocation.fromNamespaceAndPath("runic_example", "halvane")));
                 for (String god : gods) {
-                    inventory.setItem(slot++, com.otectus.runic_gods.item.DeitySigilItem.createForGod(new ResourceLocation(RunicGodsMod.MODID, god)));
+                    inventory.setItem(slot++, com.otectus.runic_gods.item.DeitySigilItem.createForGod(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god)));
                 }
-                inventory.setItem(slot++, com.otectus.runic_gods.item.DeitySigilItem.createForGod(new ResourceLocation("runic_example", "halvane")));
+                inventory.setItem(slot++, com.otectus.runic_gods.item.DeitySigilItem.createForGod(ResourceLocation.fromNamespaceAndPath("runic_example", "halvane")));
                 for (String god : gods) {
-                    inventory.setItem(slot++, ChallengeTokenItem.createForGod(new ResourceLocation(RunicGodsMod.MODID, god)));
+                    inventory.setItem(slot++, ChallengeTokenItem.createForGod(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god)));
                 }
-                inventory.setItem(slot, ChallengeTokenItem.createForGod(new ResourceLocation("runic_example", "halvane")));
+                inventory.setItem(slot, ChallengeTokenItem.createForGod(ResourceLocation.fromNamespaceAndPath("runic_example", "halvane")));
                 int hot = 0;
                 for (var item : List.of(com.otectus.runic_gods.registry.ModItems.RUNE, com.otectus.runic_gods.registry.ModItems.DEITY_SIGIL,
                         com.otectus.runic_gods.registry.ModItems.CHALLENGE_TOKEN)) {
@@ -693,7 +704,7 @@ public final class VisualAcceptance {
                 for (var locator : com.otectus.runic_gods.registry.ModItems.getAllLocators()) {
                     if (hot < 9) inventory.setItem(hot++, new net.minecraft.world.item.ItemStack(locator.get()));
                 }
-                player.addEffect(new MobEffectInstance(com.otectus.runic_gods.registry.ModEffects.DEATH_MARK.get(), 2400, 2));
+                player.addEffect(new MobEffectInstance(com.otectus.runic_gods.registry.ModEffects.DEATH_MARK, 2400, 2));
                 player.addEffect(new MobEffectInstance(MobEffects.WITHER, 2400, 0));
                 player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 2400, 0));
             });
@@ -841,7 +852,7 @@ public final class VisualAcceptance {
                 for (int i = 0; i < deities.length; i++) {
                     BlockPos at = new BlockPos(-9 + 2 * i, -60, -6);
                     ResourceLocation god = deities[i].equals("none") ? null : deities[i].equals("other")
-                            ? new ResourceLocation("runic_example", "halvane") : new ResourceLocation(RunicGodsMod.MODID, deities[i]);
+                            ? ResourceLocation.fromNamespaceAndPath("runic_example", "halvane") : ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, deities[i]);
                     level.setBlock(at, MonumentBlock.stateFor(god, Direction.SOUTH), 3);
                 }
                 level.setBlock(new BlockPos(-3, -60, -9), com.otectus.runic_gods.registry.ModBlocks.RUINED_IDOL.get().defaultBlockState(), 3);
@@ -1140,7 +1151,7 @@ public final class VisualAcceptance {
                     for (int i = 0; i < gods.length; i++) {
                         Vec3 at = new Vec3(-7.5 + (i % 4) * 5, -60, 16 + (i / 4) * 7);
                         var god = com.otectus.runic_gods.data.RunicGodsDataManager.getGods()
-                                .get(new ResourceLocation(RunicGodsMod.MODID, gods[i]));
+                                .get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, gods[i]));
                         EncounterVfx.send(player.serverLevel(), -100 - i, "runic_gods:" + gods[i], god.divineDomain(),
                                 event == VfxEvent.WEAPON ? "weapon/" + weapons[i] : "acceptance", "ACTIVE", event, VfxShape.RING, at, at, 2,
                                 event == VfxEvent.WEAPON ? 20 : 50, false);
@@ -1235,7 +1246,7 @@ public final class VisualAcceptance {
                     Vec3 old = player.position(); float yaw = player.getYRot(), pitch = player.getXRot();
                     player.setPos(0, -60, 24); player.setYRot(180); player.setXRot(0); player.setHealth(player.getMaxHealth());
                     var definition = com.otectus.runic_gods.item.ability.DefaultWeaponAbilities.get(gods[weapon]);
-                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new ResourceLocation(RunicGodsMod.MODID, weapons[weapon]));
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, weapons[weapon]));
                     boolean result = com.otectus.runic_gods.item.ability.DivineAbilityRegistry.get(definition.type())
                             .execute(player.serverLevel(), player, new net.minecraft.world.item.ItemStack(item), definition.parameters());
                     log("combat ability " + weapons[weapon] + " accepted=" + result);
@@ -1331,7 +1342,7 @@ public final class VisualAcceptance {
         plan.add(new Step("perf: release the panel", mc -> keepHudLines = false, 2));
         plan.add(new Step("perf: codex recipe page open", mc -> {
             DivineCodexScreen.open();
-            codex(mc).openForSnapshot("entry", new ResourceLocation(RunicGodsMod.MODID, "challenge_rite"), "");
+            codex(mc).openForSnapshot("entry", ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "challenge_rite"), "");
         }, 40));
         measure(plan, "codex_recipes");
         plan.add(new Step("perf: in-process cost of the panel's layout and of a codex picture", mc -> {
@@ -1411,7 +1422,7 @@ public final class VisualAcceptance {
     /** The client config file's line for {@code key}, to show a change was saved. */
     private static String clientFileLine(String key) {
         try {
-            Path file = net.minecraftforge.fml.loading.FMLPaths.CONFIGDIR.get().resolve("runic_gods/runic_gods-client.toml");
+            Path file = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("runic_gods/runic_gods-client.toml");
             return Files.readAllLines(file).stream().map(String::trim).filter(line -> line.startsWith(key + " ")).findFirst().orElse("?");
         } catch (Exception e) {
             return "unreadable: " + e;
@@ -1421,7 +1432,7 @@ public final class VisualAcceptance {
     /** CPU and allocation per call of the panel's text and layout work, cached against rebuilt each frame. */
     private static void benchmarkHud(Minecraft mc) {
         try {
-            var data = mc.player.getCapability(com.otectus.runic_gods.capability.PlayerDivinityCapability.DIVINITY).orElse(null);
+            var data = com.otectus.runic_gods.capability.PlayerDivinityCapability.get(mc.player).orElse(null);
             Class<?> overlay = com.otectus.runic_gods.client.hud.DivineHudOverlay.class;
             Method lines = null, layout = null, key = null;
             for (Method m : overlay.getDeclaredMethods()) {
@@ -1462,7 +1473,7 @@ public final class VisualAcceptance {
     private static void benchmarkCodex(Minecraft mc) {
         try {
             var art = new com.otectus.runic_gods.client.codex.CodexLayout.Crafting("bench", List.of(
-                    new ResourceLocation(RunicGodsMod.MODID, "challenge_token_aurex"), new ResourceLocation(RunicGodsMod.MODID, "challenge_token_viren")));
+                    ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "challenge_token_aurex"), ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "challenge_token_viren")));
             Method resolve = DivineCodexScreen.class.getDeclaredMethod("resolve", com.otectus.runic_gods.client.codex.CodexLayout.Crafting.class);
             resolve.setAccessible(true);
             var name = new net.minecraft.world.item.ItemStack(com.otectus.runic_gods.registry.ModItems.CHALLENGE_TOKEN.get()).getHoverName();
@@ -1503,7 +1514,7 @@ public final class VisualAcceptance {
             for (int i = 0; i < DivineGlyphOptions.GLYPH_ORDER.size(); i++) {
                 String god = DivineGlyphOptions.GLYPH_ORDER.get(i);
                 DivineGlyphs.spawn(player.serverLevel(), center.add((i - 3.5) * 0.9, 0, 0),
-                        DivineGlyphOptions.forGod(new ResourceLocation(RunicGodsMod.MODID, god)), 1, 0.0);
+                        DivineGlyphOptions.forGod(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god)), 1, 0.0);
             }
         });
     }
@@ -1767,11 +1778,11 @@ public final class VisualAcceptance {
     }
 
     /** Through {@link com.otectus.runic_gods.config.ConfigBatch}, so a step's several sets cannot be undone by Forge's file reload. */
-    private static <T> void set(ForgeConfigSpec.ConfigValue<T> value, T next) {
+    private static <T> void set(ModConfigSpec.ConfigValue<T> value, T next) {
         com.otectus.runic_gods.config.ConfigBatch.set(RunicGodsConfig.CLIENT_SPEC, value, next);
     }
 
-    private static <T> void reset(ForgeConfigSpec.ConfigValue<T> value) {
+    private static <T> void reset(ModConfigSpec.ConfigValue<T> value) {
         set(value, value.getDefault());
     }
 

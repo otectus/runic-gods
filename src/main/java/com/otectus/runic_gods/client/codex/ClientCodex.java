@@ -6,8 +6,8 @@ import com.otectus.runic_gods.codex.CodexService;
 import com.otectus.runic_gods.data.DisplaySnapshot;
 import com.otectus.runic_gods.network.ModNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;

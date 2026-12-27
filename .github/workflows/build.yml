@@ -1,10 +1,10 @@
-name: Build
+name: Build (NeoForge 1.21.1)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ neoforge/1.21.1 ]
   pull_request:
-    branches: [ main ]
+    branches: [ neoforge/1.21.1 ]
 
 jobs:
   build-linux:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -26,7 +26,7 @@ jobs:
       - name: Upload jar
         uses: actions/upload-artifact@v4
         with:
-          name: runic-gods-jar
+          name: runic-gods-neoforge-1.21.1-jar
           path: build/libs/*.jar
 
   build-macos:
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -53,12 +53,10 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Native invocation: bash on Windows runs JAVA_HOME through cygpath and
-      # hands ForgeGradle a POSIX path it cannot use.
       - name: Build
         shell: pwsh
         run: .\gradlew.bat build --no-daemon
@@ -72,7 +70,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -80,18 +78,16 @@ jobs:
         shell: bash
         run: ./gradlew runGameTestServer --no-daemon
 
-      # The task's exit code already fails on a required failure; the summary line is
-      # checked too, so a run that stopped early can never pass for a complete one.
       - name: Verify the GameTest summary
         shell: bash
-        run: grep -E "All [0-9]+ required tests passed" run/logs/latest.log
+        run: grep -E "All [0-9]+ required tests passed" run-gametest/logs/latest.log
 
       - name: Upload GameTest log
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: gametest-log
-          path: run/logs/latest.log
+          path: run-gametest/logs/latest.log
 
   assets:
     runs-on: ubuntu-latest
@@ -101,7 +97,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: actions/setup-python@v5
         with:
@@ -145,15 +141,14 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # Forge GameTest uses the dedicated SERVER distribution and fails on client class loading.
       - name: Dedicated server without optional playerAnimator
         shell: bash
         run: ./gradlew runGameTestServer -PwithoutPlayerAnimator --no-daemon
 
       - name: Verify the GameTest summary
         shell: bash
-        run: grep -E "All [0-9]+ required tests passed" run/logs/latest.log
+        run: grep -E "All [0-9]+ required tests passed" run-gametest/logs/latest.log

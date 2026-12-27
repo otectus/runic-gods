@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:umbriel",
+  "kind": "shrine",
+  "structure_id": "runic_gods:shrine_umbriel",
+  "radius": 10,
+  "pilgrimage_favor": 3.0,
+  "order_standing": 6,
+  "lore_key": "runic_gods.stele.umbriel.shrine",
+  "allow_avatar_summon": false
+}

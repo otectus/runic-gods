@@ -1,19 +1,21 @@
 package com.otectus.runic_gods.apostasy;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
 import com.otectus.runic_gods.time.GameClock;
 import com.otectus.runic_gods.time.ServerGameClock;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Handles server tick processing for latent curses.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class LatentCurseTickHandler {
 
     private static final int TICK_INTERVAL = 20; // Check every second
@@ -21,12 +23,10 @@ public class LatentCurseTickHandler {
     private static final GameClock CLOCK = ServerGameClock.get();
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        
 
-        if (!(event.player instanceof ServerPlayer player)) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
 

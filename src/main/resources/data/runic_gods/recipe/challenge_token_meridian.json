@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "MLM",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "M": {
+      "item": "minecraft:emerald"
+    },
+    "L": {
+      "item": "runic_gods:civic_seal"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "runic_gods:challenge_token",
+    "components": {
+      "runic_gods:god_id": "runic_gods:meridian"
+    }
+  }
+}

@@ -103,7 +103,7 @@ public class GodBossShieldLayer extends GeoRenderLayer<GodBossEntity> {
                                float nx, float ny, float nz, float red, float green, float blue) {
         pose.pose().transform(POSITION.set(x, y, z, 1f));
         pose.normal().transform(NORMAL.set(nx, ny, nz));
-        lines.vertex(POSITION.x(), POSITION.y(), POSITION.z()).color(red, green, blue, 1f)
-                .normal(NORMAL.x(), NORMAL.y(), NORMAL.z()).endVertex();
+        lines.addVertex(POSITION.x(), POSITION.y(), POSITION.z()).setColor(red, green, blue, 1f)
+                .setNormal(NORMAL.x(), NORMAL.y(), NORMAL.z());
     }
 }

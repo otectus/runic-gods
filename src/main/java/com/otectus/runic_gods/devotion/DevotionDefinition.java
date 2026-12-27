@@ -13,7 +13,7 @@ public record DevotionDefinition(
         @Nullable FeatSpec feat
 ) {
     public static final DevotionDefinition NONE = new DevotionDefinition(
-            new ResourceLocation("runic_gods", "none"), List.of(), null, null);
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "none"), List.of(), null, null);
 
     public DevotionDefinition {
         objectives = List.copyOf(objectives);

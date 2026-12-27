@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.compat;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodDefinition;
@@ -16,12 +18,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -46,7 +48,7 @@ import java.util.Optional;
  * avatar's defeat does the same through {@link #conquer} - without that the
  * golem chest stayed locked and the tower stood forever.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class BrassAmberBattletowersCompat {
     private BrassAmberBattletowersCompat() {}
 
@@ -98,7 +100,7 @@ public final class BrassAmberBattletowersCompat {
         if (!ModList.get().isLoaded(TowerType.BABT_MODID)) return;
 
         Entity entity = event.getEntity();
-        ResourceLocation typeId = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
+        ResourceLocation typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType());
         if (TowerType.fromGolemEntityId(typeId).isEmpty()) return;
 
         ServerLevel level = (ServerLevel) event.getLevel();
@@ -177,7 +179,7 @@ public final class BrassAmberBattletowersCompat {
     }
 
     public static Optional<TowerType> obeliskType(Entity entity) {
-        return TowerType.fromObeliskEntityId(ForgeRegistries.ENTITY_TYPES.getKey(entity.getType()));
+        return TowerType.fromObeliskEntityId(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
     }
 
     /**

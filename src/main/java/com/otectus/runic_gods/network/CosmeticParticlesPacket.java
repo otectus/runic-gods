@@ -1,31 +1,28 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
 import com.otectus.runic_gods.vfx.CosmeticCategory;
 import com.otectus.runic_gods.vfx.VfxBounds;
-import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleType;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Objects;
-import java.util.function.Supplier;
 
-/**
- * One decorative particle burst or ring, expanded on each client under that
- * client's own switches, particle tier and shared budget - where a vanilla
- * particle packet would bypass all three. {@code count} is the burst's
- * particles or the ring's points; {@code size} is the burst's spread or the
- * ring's radius.
- */
 public record CosmeticParticlesPacket(CosmeticCategory category, boolean ring, int owner, ParticleOptions particle,
-                                      Vec3 center, float size, float speed, int count) {
+                                      Vec3 center, float size, float speed, int count) implements CustomPacketPayload {
 
-    /** The most particles one burst or ring may ask for. */
+    public static final Type<CosmeticParticlesPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "cosmetic_particles"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, CosmeticParticlesPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), CosmeticParticlesPacket::decode);
+
     public static final int MAX_COUNT = 128;
 
     public CosmeticParticlesPacket {
@@ -38,42 +35,38 @@ public record CosmeticParticlesPacket(CosmeticCategory category, boolean ring, i
         }
     }
 
-    public static void encode(CosmeticParticlesPacket packet, FriendlyByteBuf buf) {
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void encode(CosmeticParticlesPacket packet, RegistryFriendlyByteBuf buf) {
         buf.writeEnum(packet.category);
         buf.writeBoolean(packet.ring);
         buf.writeVarInt(packet.owner);
-        buf.writeId(BuiltInRegistries.PARTICLE_TYPE, packet.particle.getType());
         buf.writeDouble(packet.center.x);
         buf.writeDouble(packet.center.y);
         buf.writeDouble(packet.center.z);
         buf.writeFloat(packet.size);
         buf.writeFloat(packet.speed);
         buf.writeVarInt(packet.count);
-        packet.particle.writeToNetwork(buf);
+        ParticleTypes.STREAM_CODEC.encode(buf, packet.particle);
     }
 
-    public static CosmeticParticlesPacket decode(FriendlyByteBuf buf) {
+    public static CosmeticParticlesPacket decode(RegistryFriendlyByteBuf buf) {
         CosmeticCategory category = buf.readEnum(CosmeticCategory.class);
         boolean ring = buf.readBoolean();
         int owner = buf.readVarInt();
-        ParticleType<?> type = buf.readById(BuiltInRegistries.PARTICLE_TYPE);
-        if (type == null) {
-            throw new DecoderException("Unknown particle type in a cosmetic burst");
-        }
         Vec3 center = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
         float size = buf.readFloat();
         float speed = buf.readFloat();
         int count = PacketLimits.count(buf.readVarInt(), MAX_COUNT, "cosmetic particle");
-        return new CosmeticParticlesPacket(category, ring, owner, read(type, buf), center, size, speed, count);
+        ParticleOptions particle = ParticleTypes.STREAM_CODEC.decode(buf);
+        return new CosmeticParticlesPacket(category, ring, owner, particle, center, size, speed, count);
     }
 
-    private static <T extends ParticleOptions> T read(ParticleType<T> type, FriendlyByteBuf buf) {
-        return type.getDeserializer().fromNetwork(type, buf);
-    }
-
-    public static void handle(CosmeticParticlesPacket packet, Supplier<NetworkEvent.Context> context) {
-        context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(CosmeticParticlesPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.vfx.CosmeticParticleHandler.accept(packet)));
-        context.get().setPacketHandled(true);
     }
 }

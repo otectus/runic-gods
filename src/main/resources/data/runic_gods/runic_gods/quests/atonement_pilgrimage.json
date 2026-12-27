@@ -1,0 +1,31 @@
+{
+  "title_key": "runic_gods.quest.atonement_pilgrimage.title",
+  "description_key": "runic_gods.quest.atonement_pilgrimage.desc",
+  "min_tier": 0,
+  "repeatable": true,
+  "cooldown_ticks": 72000,
+  "stages": [
+    {
+      "type": "visit_site",
+      "target": "",
+      "count": 1,
+      "description_key": "runic_gods.quest.atonement_pilgrimage.stage.1"
+    },
+    {
+      "type": "atone",
+      "target": "",
+      "count": 1,
+      "description_key": "runic_gods.quest.atonement_pilgrimage.stage.2"
+    }
+  ],
+  "rewards": {
+    "favor": 5.0,
+    "order_standing": 15,
+    "items": [
+      {
+        "item": "runic_gods:ceremonial_incense",
+        "count": 3
+      }
+    ]
+  }
+}

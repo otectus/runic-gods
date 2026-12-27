@@ -48,10 +48,10 @@ class BuiltInDefinitionsValidateTest {
     );
 
     private static final Set<ResourceLocation> ARCHETYPES = Set.of(
-            new ResourceLocation("runic_gods", "melee"),
-            new ResourceLocation("runic_gods", "ranged_bow"),
-            new ResourceLocation("runic_gods", "ranged_crossbow"),
-            new ResourceLocation("runic_gods", "caster")
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "melee"),
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "ranged_bow"),
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "ranged_crossbow"),
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "caster")
     );
 
     /** The action names each domain profile registers, mirrored from the profile classes. */
@@ -101,28 +101,28 @@ class BuiltInDefinitionsValidateTest {
         try {
             Matcher matcher = REGISTERED_ITEM.matcher(Files.readString(MOD_ITEMS, StandardCharsets.UTF_8));
             while (matcher.find()) {
-                ids.add(new ResourceLocation("runic_gods", matcher.group(1)));
+                ids.add(ResourceLocation.fromNamespaceAndPath("runic_gods", matcher.group(1)));
             }
         } catch (IOException e) {
             fail("could not read " + MOD_ITEMS + ": " + e.getMessage());
         }
         assertFalse(ids.isEmpty(), "no registered items found in " + MOD_ITEMS);
 
-        VANILLA_ITEMS.forEach(path -> ids.add(new ResourceLocation("minecraft", path)));
+        VANILLA_ITEMS.forEach(path -> ids.add(ResourceLocation.fromNamespaceAndPath("minecraft", path)));
         return ids;
     }
 
     private static Set<ResourceLocation> profiles() {
         Set<ResourceLocation> ids = new HashSet<>();
-        ids.add(new ResourceLocation("runic_gods", "default"));
-        DOMAIN_ACTIONS.keySet().forEach(domain -> ids.add(new ResourceLocation("runic_gods", domain)));
+        ids.add(ResourceLocation.fromNamespaceAndPath("runic_gods", "default"));
+        DOMAIN_ACTIONS.keySet().forEach(domain -> ids.add(ResourceLocation.fromNamespaceAndPath("runic_gods", domain)));
         return ids;
     }
 
     private static Set<ResourceLocation> actions() {
         Set<ResourceLocation> ids = new HashSet<>();
         DOMAIN_ACTIONS.forEach((domain, names) ->
-                names.forEach(name -> ids.add(new ResourceLocation("runic_gods", domain + "/" + name))));
+                names.forEach(name -> ids.add(ResourceLocation.fromNamespaceAndPath("runic_gods", domain + "/" + name))));
         return ids;
     }
 
@@ -135,7 +135,7 @@ class BuiltInDefinitionsValidateTest {
         try (Stream<Path> files = Files.list(GODS_DIR)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
-                ResourceLocation location = new ResourceLocation("runic_gods", name);
+                ResourceLocation location = ResourceLocation.fromNamespaceAndPath("runic_gods", name);
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                     Optional<GodDefinition> parsed = GodDefinition.fromJson(location, json);

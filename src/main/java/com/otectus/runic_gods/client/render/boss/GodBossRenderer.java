@@ -79,12 +79,12 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
     }
 
     @Override
-    public int getPackedOverlay(GodBossEntity entity, float u) {
+    public int getPackedOverlay(GodBossEntity entity, float u, float partialTick) {
         if (entity.hurtTime > 0) {
             return OverlayTexture.pack(
                     OverlayTexture.u(u), OverlayTexture.v(true));
         }
-        return super.getPackedOverlay(entity, u);
+        return super.getPackedOverlay(entity, u, partialTick);
     }
 
     @Override
@@ -98,12 +98,11 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
     public void preRender(PoseStack poseStack, GodBossEntity entity, BakedGeoModel model,
                           MultiBufferSource bufferSource, VertexConsumer buffer,
                           boolean isReRender, float partialTick, int packedLight,
-                          int packedOverlay, float red, float green, float blue, float alpha) {
+                          int packedOverlay, int colour) {
         hideAccessoryBones(entity, model);
 
         super.preRender(poseStack, entity, model, bufferSource, buffer,
-                isReRender, partialTick, packedLight, packedOverlay,
-                red, green, blue, alpha);
+                isReRender, partialTick, packedLight, packedOverlay, colour);
     }
 
     @Override
@@ -111,9 +110,9 @@ public class GodBossRenderer extends GeoEntityRenderer<GodBossEntity> {
                                 net.minecraft.client.renderer.RenderType renderType,
                                 MultiBufferSource bufferSource, VertexConsumer buffer,
                                 boolean isReRender, float partialTick, int packedLight,
-                                int packedOverlay, float red, float green, float blue, float alpha) {
+                                int packedOverlay, int colour) {
         super.actuallyRender(poseStack, entity, model, renderType, bufferSource, buffer,
-                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+                isReRender, partialTick, packedLight, packedOverlay, colour);
     }
 
     private void hideAccessoryBones(GodBossEntity entity, BakedGeoModel model) {

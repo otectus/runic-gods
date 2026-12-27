@@ -32,12 +32,12 @@ import java.util.List;
  */
 public class ArcanaProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "arcana");
-    public static final ResourceLocation MAGIC_BOLT = new ResourceLocation(RunicGodsMod.MODID, "arcana/magic_bolt");
-    public static final ResourceLocation DISPLACE = new ResourceLocation(RunicGodsMod.MODID, "arcana/displace");
-    public static final ResourceLocation BOLT = new ResourceLocation(RunicGodsMod.MODID, "arcana/bolt");
-    public static final ResourceLocation ORB = new ResourceLocation(RunicGodsMod.MODID, "arcana/orb");
-    public static final ResourceLocation RIFT = new ResourceLocation(RunicGodsMod.MODID, "arcana/rift");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana");
+    public static final ResourceLocation MAGIC_BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana/magic_bolt");
+    public static final ResourceLocation DISPLACE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana/displace");
+    public static final ResourceLocation BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana/bolt");
+    public static final ResourceLocation ORB = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana/orb");
+    public static final ResourceLocation RIFT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "arcana/rift");
 
     private static final double BOLT_DAMAGE_FRACTION = 1.0;
     private static final double DISPLACE_DISTANCE = 6.0;
@@ -180,15 +180,19 @@ public class ArcanaProfile implements BossAbilityProfile {
     private BossAction actionFor(EncounterContext ctx, ServerLevel level, String school) {
         if (ArcanaSequenceTable.ORB.equals(school)) return orb;
         if (ArcanaSequenceTable.RIFT.equals(school)) {
-            Vec3 spot = riftSpot(level, ctx.target());
-            if (spot != null) {
-                // The marker is the counterplay: it says where Nyxara will land
-                DivineGlyphs.spawn(level, spot.add(0.0, 0.3, 0.0),
-                        new DivineGlyphOptions(RIFT_GLYPH,
-                                DomainColors.getVfxShadeRGB(domain(ctx))), 6, 0.3);
+            Vec3 spot = riftSpot(ctx, level, ctx.target());
+            if (spot == null) {
+                return bolt;
             }
-            return new BossAction(RIFT,
-                    ProfileSupport.encounterInt(ctx, "rift_telegraph_ticks", 20), 0,
+            // The marker is the counterplay: it says where Nyxara will land
+            DivineGlyphs.spawn(level, spot.add(0.0, 0.3, 0.0),
+                    new DivineGlyphOptions(RIFT_GLYPH,
+                            DomainColors.getVfxShadeRGB(domain(ctx))), 6, 0.3);
+            int telegraph = ProfileSupport.encounterInt(ctx, "rift_telegraph_ticks", 20);
+            com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                    com.otectus.runic_gods.vfx.VfxEvent.TELEGRAPH, com.otectus.runic_gods.vfx.VfxShape.RING,
+                    "arcana/rift_landing", spot, spot, RIFT_SLASH_RANGE, telegraph, false);
+            return new BossAction(RIFT, telegraph, 0,
                     GodDefinition.SpellEntry.TRACKING_LOCKED_POSITION, false, false,
                     action -> castRift(action, spot), "nyxara_glyph_rift");
         }
@@ -202,9 +206,9 @@ public class ArcanaProfile implements BossAbilityProfile {
         return BOLT_GLYPH;
     }
 
-    /** The floor spot two blocks behind the target, along its own look vector. */
+    /** The floor spot two blocks behind the target, along its own look vector, verified inside arena and clear. */
     @Nullable
-    private static Vec3 riftSpot(ServerLevel level, @Nullable LivingEntity target) {
+    private static Vec3 riftSpot(EncounterContext ctx, ServerLevel level, @Nullable LivingEntity target) {
         if (target == null) return null;
         Vec3 look = target.getLookAngle();
         Vec3 flat = new Vec3(look.x, 0.0, look.z);
@@ -212,16 +216,12 @@ public class ArcanaProfile implements BossAbilityProfile {
 
         Vec3 behind = target.position().subtract(flat.normalize().scale(RIFT_BEHIND_DISTANCE));
         Vec3 safe = ProfileSupport.findSafeSpot(level, behind.x, target.getY(), behind.z);
+        if (safe == null || !ctx.boss().getEncounterController().targeting().inside(safe)
+                || !level.hasChunkAt(net.minecraft.core.BlockPos.containing(safe))
+                || !level.noCollision(ctx.boss(), ctx.boss().getBoundingBox().move(safe.subtract(ctx.boss().position())))) {
+            return null;
+        }
         return safe;
-    }
-
-    /** Sends an orb after the target from Nyxara's own hands. */
-    private static void launchOrb(EncounterContext ctx, ServerLevel level, EncounterMemory memory) {
-        int lifetime = ProfileSupport.encounterInt(ctx, "orb_lifetime_ticks", 120);
-        memory.marks(EncounterMemory.ORBS).add(new EncounterMemory.TimedMark(
-                ctx.boss().getEyePosition(), level.getGameTime() + lifetime));
-        level.playSound(null, ctx.boss().blockPosition(), ModSounds.telegraph(godId(ctx)),
-                SoundSource.HOSTILE, 0.8F, 1.6F);
     }
 
     /**
@@ -288,7 +288,7 @@ public class ArcanaProfile implements BossAbilityProfile {
     @Nullable
     private static ResourceLocation godId(EncounterContext ctx) {
         String id = ctx.boss().getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** The bolt school: a straight arcane line, glyph and chime and all. */
@@ -363,18 +363,27 @@ public class ArcanaProfile implements BossAbilityProfile {
                 SoundEvents.ILLUSIONER_CAST_SPELL, SoundSource.HOSTILE, 0.9F, 1.3F);
     }
 
-    /** Throws the target six blocks sideways, if there is anywhere safe to put it. */
+    /** Throws the target six blocks sideways, strictly inside the arena and into a clear standing spot. */
     private static void castDisplace(ActionContext ctx) {
         LivingEntity target = ctx.target();
         if (target == null) return;
 
         ServerLevel level = ctx.level();
         RandomSource random = level.getRandom();
-        double angle = random.nextDouble() * Math.PI * 2;
-        double x = target.getX() + Math.cos(angle) * DISPLACE_DISTANCE;
-        double z = target.getZ() + Math.sin(angle) * DISPLACE_DISTANCE;
-
-        Vec3 destination = ProfileSupport.findSafeSpot(level, x, target.getY(), z);
+        var targeting = ctx.boss().getEncounterController().targeting();
+        Vec3 destination = null;
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double x = target.getX() + Math.cos(angle) * DISPLACE_DISTANCE;
+            double z = target.getZ() + Math.sin(angle) * DISPLACE_DISTANCE;
+            Vec3 candidate = ProfileSupport.findSafeSpot(level, x, target.getY(), z);
+            if (candidate != null && targeting.inside(candidate)
+                    && level.hasChunkAt(net.minecraft.core.BlockPos.containing(candidate))
+                    && level.noCollision(target, target.getBoundingBox().move(candidate.subtract(target.position())))) {
+                destination = candidate;
+                break;
+            }
+        }
         if (destination == null) return;
 
         ProfileSupport.burst(ctx, target.position(), ParticleTypes.PORTAL, 24);

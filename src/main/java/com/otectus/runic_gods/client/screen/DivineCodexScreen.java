@@ -37,10 +37,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.crafting.IShapedRecipe;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.neoforged.neoforge.registries.DeferredItem;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -77,7 +77,7 @@ import java.util.Set;
 @OnlyIn(Dist.CLIENT)
 public class DivineCodexScreen extends Screen {
 
-    public static final ResourceLocation TEXTURE = new ResourceLocation(RunicGodsMod.MODID, "textures/gui/codex.png");
+    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "textures/gui/codex.png");
 
     // Atlas regions in textures/gui/codex.png (256 x 256).
     private static final int COVER_U = 0;
@@ -649,7 +649,7 @@ public class DivineCodexScreen extends Screen {
     /** A god's locator where it has one; otherwise a sigil bound to it. */
     private ItemStack patronIcon(ResourceLocation godId) {
         if (patronIcons.isEmpty()) {
-            for (RegistryObject<Item> locator : ModItems.getAllLocators()) {
+            for (DeferredItem<Item> locator : ModItems.getAllLocators()) {
                 if (locator.get() instanceof GodLocatorItem item) {
                     patronIcons.put(item.getGodId(), new ItemStack(item));
                 }
@@ -747,9 +747,8 @@ public class DivineCodexScreen extends Screen {
     // --- Rendering -----------------------------------------------------------------------------
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        hoveredStack = null;
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
         drawBook(graphics);
         for (int slot = 0; slot < pagesPerSpread(); slot++) {
             int index = spread * pagesPerSpread() + slot;
@@ -758,6 +757,11 @@ public class DivineCodexScreen extends Screen {
             }
             drawFooter(graphics, slot, index);
         }
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        hoveredStack = null;
         super.render(graphics, mouseX, mouseY, partialTick);
         if (hoveredStack != null && !hoveredStack.isEmpty()) {
             graphics.renderTooltip(this.font, hoveredStack, mouseX, mouseY);
@@ -840,7 +844,7 @@ public class DivineCodexScreen extends Screen {
         List<Recipe<?>> recipes = new ArrayList<>();
         if (level != null) {
             for (ResourceLocation id : art.recipes()) {
-                level.getRecipeManager().byKey(id).ifPresent(recipes::add);
+                level.getRecipeManager().byKey(id).ifPresent(holder -> recipes.add(holder.value()));
             }
         }
         return recipes;
@@ -883,8 +887,8 @@ public class DivineCodexScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        turn(delta < 0 ? 1 : -1);
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        turn(scrollY < 0 ? 1 : -1);
         return true;
     }
 
@@ -1133,9 +1137,9 @@ public class DivineCodexScreen extends Screen {
 
         /** The recipe slot drawn at grid cell (row, column), or -1. */
         int slotAt(Recipe<?> recipe, int row, int column) {
-            if (recipe instanceof IShapedRecipe<?> shaped) {
-                int columns = Math.max(1, shaped.getRecipeWidth());
-                int rows = Math.max(1, shaped.getRecipeHeight());
+            if (recipe instanceof ShapedRecipe shaped) {
+                int columns = Math.max(1, shaped.getWidth());
+                int rows = Math.max(1, shaped.getHeight());
                 return row < rows && column < columns ? row * columns + column : -1;
             }
             return row * 3 + column;
@@ -1340,9 +1344,9 @@ public class DivineCodexScreen extends Screen {
         }
 
         private void describeGrid(MutableComponent out, Recipe<?> recipe) {
-            boolean shaped = recipe instanceof IShapedRecipe<?>;
-            int rows = shaped ? Math.max(1, ((IShapedRecipe<?>) recipe).getRecipeHeight()) : 3;
-            int columns = shaped ? Math.max(1, ((IShapedRecipe<?>) recipe).getRecipeWidth()) : 3;
+            boolean shaped = recipe instanceof ShapedRecipe;
+            int rows = shaped ? Math.max(1, ((ShapedRecipe) recipe).getHeight()) : 3;
+            int columns = shaped ? Math.max(1, ((ShapedRecipe) recipe).getWidth()) : 3;
             out.append(" ").append(shaped ? Component.translatable("runic_gods.codex.art.shaped", columns, rows)
                     : Component.translatable("runic_gods.codex.art.shapeless"));
             List<ItemStack> leftovers = new ArrayList<>();
@@ -1434,9 +1438,7 @@ public class DivineCodexScreen extends Screen {
             return font.plainSubstrByWidth(value.substring(scroll), room);
         }
 
-        @Override
         public void tick() {
-            super.tick();
             blink++;
         }
 
@@ -1490,7 +1492,7 @@ public class DivineCodexScreen extends Screen {
         public void onClick(double mouseX, double mouseY) {
             String shown = shown();
             int offset = Math.max(0, Mth.floor(mouseX) - textX());
-            moveCursorTo(scroll + DivineCodexScreen.this.font.plainSubstrByWidth(shown, offset).length());
+            moveCursorTo(scroll + DivineCodexScreen.this.font.plainSubstrByWidth(shown, offset).length(), false);
         }
     }
 

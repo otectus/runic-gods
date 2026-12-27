@@ -33,10 +33,10 @@ import java.util.List;
  */
 public class TimeProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "time");
-    public static final ResourceLocation SLOW_BOLT = new ResourceLocation(RunicGodsMod.MODID, "time/slow_bolt");
-    public static final ResourceLocation SLOW_ZONE = new ResourceLocation(RunicGodsMod.MODID, "time/slow_zone");
-    public static final ResourceLocation CHRONO_ZONE = new ResourceLocation(RunicGodsMod.MODID, "time/chrono_zone");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "time");
+    public static final ResourceLocation SLOW_BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "time/slow_bolt");
+    public static final ResourceLocation SLOW_ZONE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "time/slow_zone");
+    public static final ResourceLocation CHRONO_ZONE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "time/chrono_zone");
 
     private static final double BOLT_DAMAGE_FRACTION = 0.8;
     private static final int BOLT_SLOW_TICKS = 100;
@@ -170,6 +170,11 @@ public class TimeProfile implements BossAbilityProfile {
             if (remaining > tell) continue;
 
             if (remaining > 0) {
+                if (remaining == tell) {
+                    com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
+                            com.otectus.runic_gods.vfx.VfxEvent.TELEGRAPH, com.otectus.runic_gods.vfx.VfxShape.RING,
+                            "time/echo", echo.pos(), echo.pos(), radius, tell, false);
+                }
                 // The ring is the whole counterplay: it says where, and when
                 if (remaining % TELL_RING_INTERVAL == 0) {
                     ProfileSupport.ring(ctx, echo.pos(), radius,
@@ -190,7 +195,7 @@ public class TimeProfile implements BossAbilityProfile {
                                  double radius, float damage) {
         AABB area = new AABB(center, center).inflate(radius);
         for (Player player : level.getEntitiesOfClass(Player.class, area,
-                p -> p.isAlive() && !p.isSpectator()
+                p -> p.isAlive() && !p.isSpectator() && !p.isCreative()
                         && p.position().distanceToSqr(center) <= radius * radius)) {
             player.hurt(ctx.boss().damageSources().magic(), damage);
         }
@@ -275,7 +280,7 @@ public class TimeProfile implements BossAbilityProfile {
     @Nullable
     private static ResourceLocation godId(EncounterContext ctx) {
         String id = ctx.boss().getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** Hit-scan that chills whoever it strikes down to a crawl. */

@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.effect;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -21,7 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
@@ -62,12 +63,12 @@ public final class BlessingCompiler {
             return new Registries() {
                 @Override
                 public Attribute attribute(ResourceLocation id) {
-                    return ForgeRegistries.ATTRIBUTES.getValue(id);
+                    return BuiltInRegistries.ATTRIBUTE.get(id);
                 }
 
                 @Override
                 public MobEffect effect(ResourceLocation id) {
-                    return ForgeRegistries.MOB_EFFECTS.containsKey(id) ? ForgeRegistries.MOB_EFFECTS.getValue(id) : null;
+                    return BuiltInRegistries.MOB_EFFECT.containsKey(id) ? BuiltInRegistries.MOB_EFFECT.get(id) : null;
                 }
             };
         }
@@ -386,9 +387,9 @@ public final class BlessingCompiler {
         double amount = number(obj, amountKey, 0.0, -1024.0, 1024.0, godId, where, diagnostics);
         String opRaw = string(obj, "operation");
         AttributeModifier.Operation operation = switch (opRaw == null ? "addition" : opRaw.toLowerCase(Locale.ROOT)) {
-            case "addition", "add" -> AttributeModifier.Operation.ADDITION;
-            case "multiply_base" -> AttributeModifier.Operation.MULTIPLY_BASE;
-            case "multiply_total" -> AttributeModifier.Operation.MULTIPLY_TOTAL;
+            case "addition", "add" -> AttributeModifier.Operation.ADD_VALUE;
+            case "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+            case "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
             default -> null;
         };
         if (operation == null) {
@@ -400,7 +401,7 @@ public final class BlessingCompiler {
         String name = string(obj, "name");
         AttributeTierEffect effect = new AttributeTierEffect(attribute, uuid,
                 name != null ? name : "runic_gods:" + id.getPath(), amount, operation);
-        String shown = operation == AttributeModifier.Operation.ADDITION ? signed(amount) : signed(amount * 100) + "%";
+        String shown = operation == AttributeModifier.Operation.ADD_VALUE ? signed(amount) : signed(amount * 100) + "%";
         return new CompiledEffect(id, "attribute_modifier", alwaysOn, additive, effect,
                 "runic_gods.effect.summary.attribute", List.of(attribute.getDescriptionId(), shown));
     }
@@ -611,7 +612,7 @@ public final class BlessingCompiler {
         String path = godId.getPath() + "/" + type
                 + (target == null ? "" : "/" + target.replace(':', '/'));
         ResourceLocation built = ResourceLocation.tryBuild(godId.getNamespace(), path.toLowerCase(Locale.ROOT));
-        return built != null ? built : new ResourceLocation(godId.getNamespace(), godId.getPath() + "/" + type);
+        return built != null ? built : ResourceLocation.fromNamespaceAndPath(godId.getNamespace(), godId.getPath() + "/" + type);
     }
 
     @Nullable

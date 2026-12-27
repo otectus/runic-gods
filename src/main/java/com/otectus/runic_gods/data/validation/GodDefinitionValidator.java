@@ -1,13 +1,14 @@
 package com.otectus.runic_gods.data.validation;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.boss.ability.BossAbilityRegistry;
 import com.otectus.runic_gods.boss.archetype.BossArchetypeRegistry;
 import com.otectus.runic_gods.compat.IronsSpellsCompat;
 import com.otectus.runic_gods.compat.ModCompatHandler;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -105,7 +106,7 @@ public final class GodDefinitionValidator {
     /** The validator used at data-load time, backed by the live registries. */
     public static GodDefinitionValidator production() {
         return new GodDefinitionValidator(
-                ForgeRegistries.ITEMS::containsKey,
+                BuiltInRegistries.ITEM::containsKey,
                 modId -> ModList.get().isLoaded(modId),
                 ModCompatHandler.IRONS_SPELLS_LOADED ? IronsSpellsCompat::spellExists : null,
                 BossArchetypeRegistry.ids(),

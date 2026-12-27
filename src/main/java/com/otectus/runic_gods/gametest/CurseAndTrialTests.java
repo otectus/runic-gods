@@ -15,8 +15,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The two lifecycle failures a live server keeps to itself: a latent curse that
@@ -45,7 +45,7 @@ public class CurseAndTrialTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "curse_expiry")
     public static void aCurseExpiresOnceAndStaysExpired(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
         long now = System.currentTimeMillis();
@@ -70,12 +70,10 @@ public class CurseAndTrialTests {
         helper.assertFalse(LatentCurseManager.isCurseExpired(data, now),
                 "a second tick would lift the same curse again");
 
-        // A restart: the capability is what persists.
-        PlayerDivinityCapability capability = new PlayerDivinityCapability();
+        // A restart: the attachment is what persists.
         CompoundTag saved = data.save();
-        capability.deserializeNBT(saved);
-        PlayerDivinityData reloaded = capability.getCapability(PlayerDivinityCapability.DIVINITY, null)
-                .orElseThrow(() -> new IllegalStateException("the capability lost its data"));
+        PlayerDivinityData reloaded = new PlayerDivinityData();
+        reloaded.load(saved);
 
         helper.assertFalse(LatentCurseManager.hasCurseMetadata(reloaded),
                 "the lifted curse came back after a restart");
@@ -92,11 +90,11 @@ public class CurseAndTrialTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "orphan_trial")
     public static void anOrphanedTrialIsClearedAndCostsNothing(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
 
         GodDefinition aurex = RunicGodsDataManager.getGods()
-                .get(new ResourceLocation(RunicGodsMod.MODID, "aurex"));
+                .get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex"));
         helper.assertTrue(aurex != null, "no definition loaded for aurex");
 
         // A 0.2.0 save of a player who logged out mid-trial: the flag persisted,

@@ -1,28 +1,28 @@
 package com.otectus.runic_gods.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
 public final class RunicGodsConfig {
-    public static final ForgeConfigSpec COMMON_SPEC;
-    public static final ForgeConfigSpec SERVER_SPEC;
-    public static final ForgeConfigSpec CLIENT_SPEC;
+    public static final ModConfigSpec COMMON_SPEC;
+    public static final ModConfigSpec SERVER_SPEC;
+    public static final ModConfigSpec CLIENT_SPEC;
 
     public static final Common COMMON;
     public static final Server SERVER;
     public static final Client CLIENT;
 
     static {
-        var commonBuilder = new ForgeConfigSpec.Builder();
+        var commonBuilder = new ModConfigSpec.Builder();
         COMMON = new Common(commonBuilder);
         COMMON_SPEC = commonBuilder.build();
 
-        var serverBuilder = new ForgeConfigSpec.Builder();
+        var serverBuilder = new ModConfigSpec.Builder();
         SERVER = new Server(serverBuilder);
         SERVER_SPEC = serverBuilder.build();
 
-        var clientBuilder = new ForgeConfigSpec.Builder();
+        var clientBuilder = new ModConfigSpec.Builder();
         CLIENT = new Client(clientBuilder);
         CLIENT_SPEC = clientBuilder.build();
     }
@@ -32,68 +32,73 @@ public final class RunicGodsConfig {
 
     public static final class Common {
         // --- Divinity ---
-        public final ForgeConfigSpec.BooleanValue allowApostasy;
-        public final ForgeConfigSpec.IntValue apostasyCooldownDays;
+        public final ModConfigSpec.BooleanValue allowApostasy;
+        public final ModConfigSpec.IntValue apostasyCooldownDays;
 
         // --- Worship ---
-        public final ForgeConfigSpec.BooleanValue favorDecayPausedWhilePraying;
-        public final ForgeConfigSpec.IntValue prayerReconcileIntervalTicks;
-        public final ForgeConfigSpec.IntValue favorOfflineCatchUpHours;
+        public final ModConfigSpec.BooleanValue favorDecayPausedWhilePraying;
+        public final ModConfigSpec.IntValue prayerReconcileIntervalTicks;
+        public final ModConfigSpec.IntValue favorOfflineCatchUpHours;
 
         // --- Rivalry ---
-        public final ForgeConfigSpec.DoubleValue primaryRivalPressureMultiplier;
-        public final ForgeConfigSpec.DoubleValue secondaryRivalPressureMultiplier;
-        public final ForgeConfigSpec.BooleanValue rivalPressureEnabled;
+        public final ModConfigSpec.DoubleValue primaryRivalPressureMultiplier;
+        public final ModConfigSpec.DoubleValue secondaryRivalPressureMultiplier;
+        public final ModConfigSpec.BooleanValue rivalPressureEnabled;
 
         // --- Monument ---
-        public final ForgeConfigSpec.BooleanValue allowMonumentBreaking;
+        public final ModConfigSpec.BooleanValue allowMonumentBreaking;
 
         // --- Difficulty ---
-        public final ForgeConfigSpec.DoubleValue bossDifficultyMultiplier;
-        public final ForgeConfigSpec.DoubleValue bossSpawnTriggerRange;
-        public final ForgeConfigSpec.BooleanValue bossSpawnAnimationEnabled;
+        public final ModConfigSpec.DoubleValue bossDifficultyMultiplier;
+        public final ModConfigSpec.DoubleValue bossSpawnTriggerRange;
+        public final ModConfigSpec.BooleanValue bossSpawnAnimationEnabled;
 
         // --- VFX ---
-        public final ForgeConfigSpec.BooleanValue bossScreenEffectsEnabled;
-        public final ForgeConfigSpec.BooleanValue worshipVfxEnabled;
-        public final ForgeConfigSpec.BooleanValue monumentAmbientParticles;
-        public final ForgeConfigSpec.BooleanValue playerAnimationsEnabled;
-        public final ForgeConfigSpec.BooleanValue bossAmbientParticlesEnabled;
+        public final ModConfigSpec.BooleanValue bossScreenEffectsEnabled;
+        public final ModConfigSpec.BooleanValue worshipVfxEnabled;
+        public final ModConfigSpec.BooleanValue monumentAmbientParticles;
+        public final ModConfigSpec.BooleanValue playerAnimationsEnabled;
+        public final ModConfigSpec.BooleanValue bossAmbientParticlesEnabled;
 
         // --- Boss ---
-        public final ForgeConfigSpec.BooleanValue bossesEnabled;
-        public final ForgeConfigSpec.DoubleValue bossRespawnDelayMultiplier;
-        public final ForgeConfigSpec.BooleanValue sigilSummonEnabled;
-        public final ForgeConfigSpec.IntValue maxArenasPerGod;
-        public final ForgeConfigSpec.IntValue resetAfterSeconds;
+        public final ModConfigSpec.BooleanValue bossesEnabled;
+        public final ModConfigSpec.DoubleValue bossRespawnDelayMultiplier;
+        public final ModConfigSpec.BooleanValue sigilSummonEnabled;
+        public final ModConfigSpec.IntValue maxArenasPerGod;
+        public final ModConfigSpec.IntValue resetAfterSeconds;
 
         // --- BABT Integration ---
-        public final ForgeConfigSpec.BooleanValue babtIntegrationEnabled;
-        public final ForgeConfigSpec.BooleanValue babtCollapseConqueredTowers;
-        public final ForgeConfigSpec.DoubleValue babtWildcardChance;
+        public final ModConfigSpec.BooleanValue babtIntegrationEnabled;
+        public final ModConfigSpec.BooleanValue babtCollapseConqueredTowers;
+        public final ModConfigSpec.DoubleValue babtWildcardChance;
 
         // --- Loot ---
-        public final ForgeConfigSpec.DoubleValue dropIronsScrollChance;
+        public final ModConfigSpec.DoubleValue dropIronsScrollChance;
 
         // --- Locator ---
-        public final ForgeConfigSpec.IntValue locatorCooldownTicks;
-        public final ForgeConfigSpec.BooleanValue locatorCraftingEnabled;
+        public final ModConfigSpec.IntValue locatorCooldownTicks;
+        public final ModConfigSpec.BooleanValue locatorCraftingEnabled;
 
         // --- Scaling ---
-        public final ForgeConfigSpec.BooleanValue multiplayerScalingEnabled;
-        public final ForgeConfigSpec.DoubleValue scalingHealthCoefficient;
-        public final ForgeConfigSpec.DoubleValue scalingHealthExponent;
-        public final ForgeConfigSpec.DoubleValue scalingDamageCoefficient;
+        public final ModConfigSpec.BooleanValue multiplayerScalingEnabled;
+        public final ModConfigSpec.DoubleValue scalingHealthCoefficient;
+        public final ModConfigSpec.DoubleValue scalingHealthExponent;
+        public final ModConfigSpec.DoubleValue scalingDamageCoefficient;
 
         // --- Debug ---
-        public final ForgeConfigSpec.BooleanValue debugBossSpawning;
-        public final ForgeConfigSpec.BooleanValue telemetryCsvEnabled;
-        public final ForgeConfigSpec.BooleanValue debugModCompat;
+        public final ModConfigSpec.BooleanValue debugBossSpawning;
+        public final ModConfigSpec.BooleanValue telemetryCsvEnabled;
+        public final ModConfigSpec.BooleanValue debugModCompat;
 
         // --- Data ---
-        public final ForgeConfigSpec.BooleanValue strictDataValidation;
+        public final ModConfigSpec.BooleanValue strictDataValidation;
 
-        private Common(ForgeConfigSpec.Builder builder) {
+        // --- Ecosystem Integrations ---
+        public final ModConfigSpec.BooleanValue mcaIntegrationEnabled;
+        public final ModConfigSpec.BooleanValue townsteadIntegrationEnabled;
+        public final ModConfigSpec.BooleanValue ecosystemIntegrationEnabled;
+
+        private Common(ModConfigSpec.Builder builder) {
             builder.push("divinity");
             allowApostasy = builder.define("allowApostasy", true);
             apostasyCooldownDays = builder.defineInRange("apostasyCooldownDays", 21, 0, 3650);
@@ -215,49 +220,58 @@ public final class RunicGodsConfig {
                     + "rather than loaded in a degraded state.");
             strictDataValidation = builder.define("strictDataValidation", true);
             builder.pop();
+
+            builder.push("integrations");
+            builder.comment("Optional MCA ecosystem add-on integrations (Conversations, Quests, Reputation, Kingdoms, Crime, Activities).");
+            mcaIntegrationEnabled = builder.define("mcaIntegrationEnabled", true);
+            builder.comment("Optional Townstead village patronage and chronicle integration.");
+            townsteadIntegrationEnabled = builder.define("townsteadIntegrationEnabled", true);
+            builder.comment("Optional Runic Suite, MagicNPCs, Ars 'n Spells, and Immersive integrations.");
+            ecosystemIntegrationEnabled = builder.define("ecosystemIntegrationEnabled", true);
+            builder.pop();
         }
     }
 
     public static final class Client {
-        public final ForgeConfigSpec.BooleanValue enableHud;
-        public final ForgeConfigSpec.BooleanValue hudFavor;
-        public final ForgeConfigSpec.BooleanValue hudPrayer;
-        public final ForgeConfigSpec.BooleanValue hudCurse;
-        public final ForgeConfigSpec.BooleanValue hudTrial;
-        public final ForgeConfigSpec.BooleanValue hudBoss;
-        public final ForgeConfigSpec.EnumValue<HudAnchor> hudAnchor;
-        public final ForgeConfigSpec.IntValue hudOffsetX;
-        public final ForgeConfigSpec.IntValue hudOffsetY;
-        public final ForgeConfigSpec.DoubleValue hudScale;
-        public final ForgeConfigSpec.DoubleValue hudBackgroundOpacity;
-        public final ForgeConfigSpec.IntValue prayerOffsetX;
-        public final ForgeConfigSpec.IntValue prayerOffsetY;
-        public final ForgeConfigSpec.IntValue hintOffsetX;
-        public final ForgeConfigSpec.IntValue hintOffsetY;
-        public final ForgeConfigSpec.BooleanValue codexAutoCycle;
-        public final ForgeConfigSpec.EnumValue<CodexLayoutMode> codexLayout;
-        public final ForgeConfigSpec.BooleanValue codexLargeText;
-        public final ForgeConfigSpec.IntValue codexLineSpacing;
-        public final ForgeConfigSpec.BooleanValue monumentHints;
-        public final ForgeConfigSpec.BooleanValue tutorialToasts;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> shownTutorials;
-        public final ForgeConfigSpec.BooleanValue monumentHalo;
-        public final ForgeConfigSpec.EnumValue<ParticleTier> particleTier;
-        public final ForgeConfigSpec.BooleanValue trailsEnabled;
-        public final ForgeConfigSpec.BooleanValue distortionEnabled;
-        public final ForgeConfigSpec.BooleanValue flashesEnabled;
-        public final ForgeConfigSpec.BooleanValue screenShakeEnabled;
-        public final ForgeConfigSpec.BooleanValue vignetteEnabled;
-        public final ForgeConfigSpec.BooleanValue ambientEffectsEnabled;
-        public final ForgeConfigSpec.BooleanValue persistentArenaEffectsEnabled;
-        public final ForgeConfigSpec.BooleanValue lodestoneParticlesEnabled;
-        public final ForgeConfigSpec.IntValue maxParticlesPerTick;
-        public final ForgeConfigSpec.IntValue maxEncounterParticlesPerTick;
-        public final ForgeConfigSpec.IntValue vfxDistance;
-        public final ForgeConfigSpec.DoubleValue emissiveIntensity;
-        public final ForgeConfigSpec.BooleanValue playerAnimations;
+        public final ModConfigSpec.BooleanValue enableHud;
+        public final ModConfigSpec.BooleanValue hudFavor;
+        public final ModConfigSpec.BooleanValue hudPrayer;
+        public final ModConfigSpec.BooleanValue hudCurse;
+        public final ModConfigSpec.BooleanValue hudTrial;
+        public final ModConfigSpec.BooleanValue hudBoss;
+        public final ModConfigSpec.EnumValue<HudAnchor> hudAnchor;
+        public final ModConfigSpec.IntValue hudOffsetX;
+        public final ModConfigSpec.IntValue hudOffsetY;
+        public final ModConfigSpec.DoubleValue hudScale;
+        public final ModConfigSpec.DoubleValue hudBackgroundOpacity;
+        public final ModConfigSpec.IntValue prayerOffsetX;
+        public final ModConfigSpec.IntValue prayerOffsetY;
+        public final ModConfigSpec.IntValue hintOffsetX;
+        public final ModConfigSpec.IntValue hintOffsetY;
+        public final ModConfigSpec.BooleanValue codexAutoCycle;
+        public final ModConfigSpec.EnumValue<CodexLayoutMode> codexLayout;
+        public final ModConfigSpec.BooleanValue codexLargeText;
+        public final ModConfigSpec.IntValue codexLineSpacing;
+        public final ModConfigSpec.BooleanValue monumentHints;
+        public final ModConfigSpec.BooleanValue tutorialToasts;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> shownTutorials;
+        public final ModConfigSpec.BooleanValue monumentHalo;
+        public final ModConfigSpec.EnumValue<ParticleTier> particleTier;
+        public final ModConfigSpec.BooleanValue trailsEnabled;
+        public final ModConfigSpec.BooleanValue distortionEnabled;
+        public final ModConfigSpec.BooleanValue flashesEnabled;
+        public final ModConfigSpec.BooleanValue screenShakeEnabled;
+        public final ModConfigSpec.BooleanValue vignetteEnabled;
+        public final ModConfigSpec.BooleanValue ambientEffectsEnabled;
+        public final ModConfigSpec.BooleanValue persistentArenaEffectsEnabled;
+        public final ModConfigSpec.BooleanValue lodestoneParticlesEnabled;
+        public final ModConfigSpec.IntValue maxParticlesPerTick;
+        public final ModConfigSpec.IntValue maxEncounterParticlesPerTick;
+        public final ModConfigSpec.IntValue vfxDistance;
+        public final ModConfigSpec.DoubleValue emissiveIntensity;
+        public final ModConfigSpec.BooleanValue playerAnimations;
 
-        private Client(ForgeConfigSpec.Builder builder) {
+        private Client(ModConfigSpec.Builder builder) {
             builder.push("ui");
             builder.comment("Draw this mod's HUD overlays at all. Read only by the client that draws them.");
             enableHud = builder.define("enableHud", true);
@@ -343,69 +357,79 @@ public final class RunicGodsConfig {
 
     public static final class Server {
         // enableHud lives in CLIENT: only the client that draws the overlay reads it.
-        public final ForgeConfigSpec.BooleanValue enableApostasyTrials;
-        public final ForgeConfigSpec.EnumValue<TrialLogoutPolicy> trialLogoutPolicy;
-        public final ForgeConfigSpec.BooleanValue atonementEnabled;
-        public final ForgeConfigSpec.IntValue atonementCompletions;
-        public final ForgeConfigSpec.BooleanValue returnEnabled;
-        public final ForgeConfigSpec.BooleanValue faithReleaseEnabled;
-        public final ForgeConfigSpec.IntValue curseRespawnGraceSeconds;
+        public final ModConfigSpec.BooleanValue enableApostasyTrials;
+        public final ModConfigSpec.EnumValue<TrialLogoutPolicy> trialLogoutPolicy;
+        public final ModConfigSpec.BooleanValue atonementEnabled;
+        public final ModConfigSpec.IntValue atonementCompletions;
+        public final ModConfigSpec.BooleanValue returnEnabled;
+        public final ModConfigSpec.BooleanValue faithReleaseEnabled;
+        public final ModConfigSpec.IntValue curseRespawnGraceSeconds;
 
         // --- Guide ---
-        public final ForgeConfigSpec.BooleanValue giveCodexOnFirstJoin;
+        public final ModConfigSpec.BooleanValue giveCodexOnFirstJoin;
 
         // --- Rivalry ---
-        public final ForgeConfigSpec.EnumValue<RivalryMode> rivalryMode;
-        public final ForgeConfigSpec.DoubleValue rivalContestFavor;
-        public final ForgeConfigSpec.DoubleValue rivalReconciliationFavor;
-        public final ForgeConfigSpec.IntValue rivalReconciliationRadius;
-        public final ForgeConfigSpec.BooleanValue legacyRaidOmen;
+        public final ModConfigSpec.EnumValue<RivalryMode> rivalryMode;
+        public final ModConfigSpec.DoubleValue rivalContestFavor;
+        public final ModConfigSpec.DoubleValue rivalReconciliationFavor;
+        public final ModConfigSpec.IntValue rivalReconciliationRadius;
+        public final ModConfigSpec.BooleanValue legacyRaidOmen;
 
         // --- Binding ---
-        public final ForgeConfigSpec.BooleanValue bindingEnabled;
-        public final ForgeConfigSpec.BooleanValue allowReplacementMonuments;
-        public final ForgeConfigSpec.BooleanValue allowOwnerRelocation;
+        public final ModConfigSpec.BooleanValue bindingEnabled;
+        public final ModConfigSpec.BooleanValue allowReplacementMonuments;
+        public final ModConfigSpec.BooleanValue allowOwnerRelocation;
 
         // --- Blessings ---
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> cooldownReducibleItems;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> cooldownReducibleItems;
 
         // --- Devotion ---
-        public final ForgeConfigSpec.BooleanValue devotionEnabled;
-        public final ForgeConfigSpec.BooleanValue vowsEnabled;
-        public final ForgeConfigSpec.DoubleValue timingLeniency;
-        public final ForgeConfigSpec.ConfigValue<List<? extends String>> disabledObjectives;
+        public final ModConfigSpec.BooleanValue devotionEnabled;
+        public final ModConfigSpec.BooleanValue vowsEnabled;
+        public final ModConfigSpec.DoubleValue timingLeniency;
+        public final ModConfigSpec.ConfigValue<List<? extends String>> disabledObjectives;
 
         // --- Challenge Rite and rewards ---
-        public final ForgeConfigSpec.BooleanValue challengeEnabled;
-        public final ForgeConfigSpec.IntValue challengeMinimumTier;
-        public final ForgeConfigSpec.IntValue challengeMaxConcurrent;
-        public final ForgeConfigSpec.EnumValue<RewardMode> rewardMode;
-        public final ForgeConfigSpec.DoubleValue participationDamageFraction;
-        public final ForgeConfigSpec.IntValue participationPresenceSeconds;
-        public final ForgeConfigSpec.IntValue reconnectGraceSeconds;
+        public final ModConfigSpec.BooleanValue challengeEnabled;
+        public final ModConfigSpec.IntValue challengeMinimumTier;
+        public final ModConfigSpec.IntValue challengeMaxConcurrent;
+        public final ModConfigSpec.EnumValue<RewardMode> rewardMode;
+        public final ModConfigSpec.DoubleValue participationDamageFraction;
+        public final ModConfigSpec.IntValue participationPresenceSeconds;
+        public final ModConfigSpec.IntValue reconnectGraceSeconds;
 
         // --- Offerings ---
-        public final ForgeConfigSpec.IntValue bulkOfferMaxUnits;
-        public final ForgeConfigSpec.BooleanValue protectValuables;
-        public final ForgeConfigSpec.IntValue adventurerHalfLifeMinutes;
-        public final ForgeConfigSpec.IntValue classicHalfLifeHours;
+        public final ModConfigSpec.IntValue bulkOfferMaxUnits;
+        public final ModConfigSpec.BooleanValue protectValuables;
+        public final ModConfigSpec.IntValue adventurerHalfLifeMinutes;
+        public final ModConfigSpec.IntValue classicHalfLifeHours;
 
         // --- Rituals ---
-        public final ForgeConfigSpec.BooleanValue ritualsEnabled;
-        public final ForgeConfigSpec.DoubleValue ritualCooldownMultiplier;
+        public final ModConfigSpec.BooleanValue ritualsEnabled;
+        public final ModConfigSpec.DoubleValue ritualCooldownMultiplier;
+        public final ModConfigSpec.IntValue ceremonyDurationTicks;
+
+        // --- Living Pantheon (Sacred Sites, Quests, Omens, Orders) ---
+        public final ModConfigSpec.BooleanValue sacredSitesEnabled;
+        public final ModConfigSpec.BooleanValue acolyteSpawnsEnabled;
+        public final ModConfigSpec.BooleanValue divineQuestsEnabled;
+        public final ModConfigSpec.BooleanValue omensEnabled;
+        public final ModConfigSpec.IntValue omenMinIntervalMinutes;
+        public final ModConfigSpec.IntValue worldOmenMinIntervalMinutes;
+        public final ModConfigSpec.BooleanValue settlementPatronageEnabled;
 
         // --- Progression ---
-        public final ForgeConfigSpec.EnumValue<ProgressionProfile> progressionProfile;
-        public final ForgeConfigSpec.DoubleValue favorGainMultiplier;
-        public final ForgeConfigSpec.EnumValue<MaintenanceClock> customMaintenanceClock;
-        public final ForgeConfigSpec.BooleanValue customOfflineDecay;
-        public final ForgeConfigSpec.BooleanValue customPrayerMaintains;
-        public final ForgeConfigSpec.IntValue customFaithCooldownMinutes;
-        public final ForgeConfigSpec.IntValue customCurseMinutes;
-        public final ForgeConfigSpec.BooleanValue customClassicRitualCooldowns;
-        public final ForgeConfigSpec.BooleanValue customClassicDepartures;
+        public final ModConfigSpec.EnumValue<ProgressionProfile> progressionProfile;
+        public final ModConfigSpec.DoubleValue favorGainMultiplier;
+        public final ModConfigSpec.EnumValue<MaintenanceClock> customMaintenanceClock;
+        public final ModConfigSpec.BooleanValue customOfflineDecay;
+        public final ModConfigSpec.BooleanValue customPrayerMaintains;
+        public final ModConfigSpec.IntValue customFaithCooldownMinutes;
+        public final ModConfigSpec.IntValue customCurseMinutes;
+        public final ModConfigSpec.BooleanValue customClassicRitualCooldowns;
+        public final ModConfigSpec.BooleanValue customClassicDepartures;
 
-        private Server(ForgeConfigSpec.Builder builder) {
+        private Server(ModConfigSpec.Builder builder) {
             builder.push("apostasy");
             builder.comment("Whether leaving a god runs the three-phase departure trial. Off, a departure",
                             "completes at once with its scar and curse. Owner: server. Applies to new departures.");
@@ -502,6 +526,25 @@ public final class RunicGodsConfig {
             ritualsEnabled = builder.define("enabled", true);
             builder.comment("Multiplies every ritual cooldown after the profile picked its adventurer or classic value.");
             ritualCooldownMultiplier = builder.defineInRange("cooldownMultiplier", 1.0, 0.0, 10.0);
+            builder.comment("Duration in ticks of staged in-world ceremonies at Sacred Altars (60 = 3s, 0 = instant).");
+            ceremonyDurationTicks = builder.defineInRange("ceremonyDurationTicks", 60, 0, 200);
+            builder.pop();
+
+            builder.push("livingPantheon");
+            builder.comment("Enable interactive Sacred Sites, pilgrimages, and Temple Sanctuary summoning.");
+            sacredSitesEnabled = builder.define("sacredSitesEnabled", true);
+            builder.comment("Allow Temple Sanctuaries to spawn a peaceful caretaker acolyte (at most one per temple).");
+            acolyteSpawnsEnabled = builder.define("acolyteSpawnsEnabled", true);
+            builder.comment("Enable data-driven Divine Quests and pilgrimage chains.");
+            divineQuestsEnabled = builder.define("divineQuestsEnabled", true);
+            builder.comment("Enable atmospheric Divine Omens and world manifestations.");
+            omensEnabled = builder.define("omensEnabled", true);
+            builder.comment("Minimum play minutes between personal divine omens for one player.");
+            omenMinIntervalMinutes = builder.defineInRange("omenMinIntervalMinutes", 25, 1, 240);
+            builder.comment("Minimum server minutes between server-wide divine manifestations.");
+            worldOmenMinIntervalMinutes = builder.defineInRange("worldOmenMinIntervalMinutes", 60, 5, 480);
+            builder.comment("Allow villages and settlements near Sacred Sites to register optional religious patronage.");
+            settlementPatronageEnabled = builder.define("settlementPatronageEnabled", true);
             builder.pop();
 
             builder.push("devotion");

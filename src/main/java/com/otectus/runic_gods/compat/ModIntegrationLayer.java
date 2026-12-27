@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.compat;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.boss.ability.ActionContext;
@@ -11,7 +13,6 @@ import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.ForgeRegistries;
 import org.jetbrains.annotations.Nullable;
 
 public class ModIntegrationLayer {
@@ -21,7 +22,7 @@ public class ModIntegrationLayer {
      */
     public static ItemStack getWeaponForGod(GodDefinition.BossDefinition bossDef) {
         // Try resolving weapon_id directly (supports runic_gods: and simplyswords: namespaces)
-        var item = ForgeRegistries.ITEMS.getValue(bossDef.weaponId());
+        var item = BuiltInRegistries.ITEM.get(bossDef.weaponId());
         if (item != null && item != Items.AIR) {
             RunicGodsMod.LOGGER.debug("Resolved weapon: {}", bossDef.weaponId());
             return new ItemStack(item);
@@ -30,7 +31,7 @@ public class ModIntegrationLayer {
                 bossDef.weaponId());
 
         // Fallback to configured fallback weapon
-        var fallbackItem = ForgeRegistries.ITEMS.getValue(bossDef.fallbackWeaponId());
+        var fallbackItem = BuiltInRegistries.ITEM.get(bossDef.fallbackWeaponId());
         if (fallbackItem != null && fallbackItem != Items.AIR) {
             RunicGodsMod.LOGGER.debug("Using fallback weapon: {}", bossDef.fallbackWeaponId());
             return new ItemStack(fallbackItem);
@@ -58,7 +59,7 @@ public class ModIntegrationLayer {
             return profile.resolveFallback(entry, boss);
         }
 
-        ResourceLocation actionId = new ResourceLocation(RunicGodsMod.MODID,
+        ResourceLocation actionId = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID,
                 "irons_spell_cast");
         return new BossAction(actionId, entry.telegraphTicks(), entry.recoveryTicks(),
                 entry.tracking(), entry.requiresLosAtRelease(), entry.interruptible(),

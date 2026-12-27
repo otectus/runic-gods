@@ -57,12 +57,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.*;
-import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.*;
+import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.ArrayList;
@@ -149,8 +149,10 @@ public class GodBossEntity extends Monster implements GeoEntity {
     private int moveTicks = 0;
     private boolean wasMoving = false;
     private static final int ACCEL_TICKS = 5;
-    private static final UUID ENRAGE_SPEED_UUID = UUID.fromString("c5e3a7b2-1d4f-4e8a-9b6c-3f2d1e0a5b7c");
-    private static final UUID ENRAGE_DAMAGE_UUID = UUID.fromString("d6f4b8c3-2e5a-4f9b-8c7d-4a3e2f1b6c8d");
+    private static final ResourceLocation ENRAGE_SPEED_ID =
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "enrage_speed_boost");
+    private static final ResourceLocation ENRAGE_DAMAGE_ID =
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "enrage_damage_boost");
 
     /** Version of the persisted stat block; bumped when save keys change meaning. */
     private static final int STATS_SCHEMA_VERSION = 1;
@@ -164,16 +166,16 @@ public class GodBossEntity extends Monster implements GeoEntity {
     // --- Entity Data ---
 
     @Override
-    protected void defineSynchedData() {
-        super.defineSynchedData();
-        this.entityData.define(DATA_GOD_ID, "");
-        this.entityData.define(DATA_EMERGING, false);
-        this.entityData.define(DATA_CASTING, false);
-        this.entityData.define(DATA_ENRAGED, false);
-        this.entityData.define(DATA_SHIELDING, false);
-        this.entityData.define(DATA_LEAPING, false);
-        this.entityData.define(DATA_PHASE, (byte) 0);
-        this.entityData.define(DATA_COMBO_STEP, (byte) -1);
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_GOD_ID, "");
+        builder.define(DATA_EMERGING, false);
+        builder.define(DATA_CASTING, false);
+        builder.define(DATA_ENRAGED, false);
+        builder.define(DATA_SHIELDING, false);
+        builder.define(DATA_LEAPING, false);
+        builder.define(DATA_PHASE, (byte) 0);
+        builder.define(DATA_COMBO_STEP, (byte) -1);
     }
 
     /** The arena this avatar belongs to; resolved from the world state for bosses saved before 0.3. */
@@ -325,8 +327,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         // Fall back to the synced client cache; only a client ever has one, and the
         // reference must stay behind DistExecutor so common code never loads the class.
         if (!this.level().isClientSide() || cachedGodLocation == null) return null;
-        return net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(
-                net.minecraftforge.api.distmarker.Dist.CLIENT,
+        return com.otectus.runic_gods.util.ClientDist.call(
                 () -> () -> com.otectus.runic_gods.client.ClientGodDataCache.get(cachedGodLocation));
     }
 
@@ -342,7 +343,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         if (god == null && this.level().isClientSide()) {
             ResourceLocation id = ResourceLocation.tryParse(getGodId());
             com.otectus.runic_gods.data.GodRenderData render = id == null ? null
-                    : net.minecraftforge.fml.DistExecutor.unsafeCallWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                    : com.otectus.runic_gods.util.ClientDist.call(
                     () -> () -> com.otectus.runic_gods.client.ClientGodDataCache.get(id));
             if (render != null) {
                 name = render.displayName();
@@ -803,6 +804,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
         if (currentPhase == BossPhase.ENRAGED || encounterController.phaseIndex() == 1
                 || pct <= enrageThreshold) {
             currentPhase = BossPhase.ENRAGED;
+            encounterController.syncPhaseAfterLoad(1);
             this.entityData.set(DATA_PHASE, (byte) BossPhase.ENRAGED.ordinal());
             this.entityData.set(DATA_ENRAGED, true);
             enrageAnnounced = true; // the enrage already happened before the save
@@ -833,18 +835,18 @@ public class GodBossEntity extends Monster implements GeoEntity {
         // datapacks that still raise damage or speed get a modifier at all.
         double speedMul = god.boss().enrageSpeedMultiplier() - 1.0; // Convert multiplier to bonus fraction
         var speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speedMul != 0.0 && speedAttr != null && speedAttr.getModifier(ENRAGE_SPEED_UUID) == null) {
+        if (speedMul != 0.0 && speedAttr != null && speedAttr.getModifier(ENRAGE_SPEED_ID) == null) {
             speedAttr.addTransientModifier(new AttributeModifier(
-                    ENRAGE_SPEED_UUID, "Enrage speed boost", speedMul,
-                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+                    ENRAGE_SPEED_ID, speedMul,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
 
         double dmgMul = god.boss().enrageDamageMultiplier() - 1.0;
         var atkAttr = this.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (dmgMul != 0.0 && atkAttr != null && atkAttr.getModifier(ENRAGE_DAMAGE_UUID) == null) {
+        if (dmgMul != 0.0 && atkAttr != null && atkAttr.getModifier(ENRAGE_DAMAGE_ID) == null) {
             atkAttr.addTransientModifier(new AttributeModifier(
-                    ENRAGE_DAMAGE_UUID, "Enrage damage boost", dmgMul,
-                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+                    ENRAGE_DAMAGE_ID, dmgMul,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
     }
 
@@ -867,9 +869,9 @@ public class GodBossEntity extends Monster implements GeoEntity {
         }
         encounterController.resetPhase();
         var speedAttr = this.getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speedAttr != null) speedAttr.removeModifier(ENRAGE_SPEED_UUID);
+        if (speedAttr != null) speedAttr.removeModifier(ENRAGE_SPEED_ID);
         var atkAttr = this.getAttribute(Attributes.ATTACK_DAMAGE);
-        if (atkAttr != null) atkAttr.removeModifier(ENRAGE_DAMAGE_UUID);
+        if (atkAttr != null) atkAttr.removeModifier(ENRAGE_DAMAGE_ID);
         enrageAnnounced = false;
         currentPhase = BossPhase.IDLE;
         this.entityData.set(DATA_PHASE, (byte) BossPhase.IDLE.ordinal());
@@ -882,12 +884,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
         RunicGodsMod.LOGGER.debug("Encounter for {} reset after its arena emptied", getGodId());
     }
 
-    public static UUID enrageDamageModifierId() {
-        return ENRAGE_DAMAGE_UUID;
+    public static ResourceLocation enrageDamageModifierId() {
+        return ENRAGE_DAMAGE_ID;
     }
 
-    public static UUID enrageSpeedModifierId() {
-        return ENRAGE_SPEED_UUID;
+    public static ResourceLocation enrageSpeedModifierId() {
+        return ENRAGE_SPEED_ID;
     }
 
     // --- Damage & Death ---
@@ -1019,7 +1021,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
 
                 // Only now, with the record written, does the outside world hear
                 ServerPlayer killer = resolveKiller(source) instanceof ServerPlayer sp ? sp : null;
-                MinecraftForge.EVENT_BUS.post(
+                NeoForge.EVENT_BUS.post(
                         new RunicGodsEvents.BossDefeatedEvent(getGodId(), killer, this.getUUID(), getArenaId(), lastVictors));
             }
         }
@@ -1030,23 +1032,17 @@ public class GodBossEntity extends Monster implements GeoEntity {
      * generic one so vanilla never resolves an empty table for us.
      */
     @Override
-    protected ResourceLocation getDefaultLootTable() {
+    protected net.minecraft.resources.ResourceKey<LootTable> getDefaultLootTable() {
         GodDefinition god = getGodDefinition();
-        return god != null
+        ResourceLocation id = god != null
                 ? god.boss().lootTable()
-                : new ResourceLocation(RunicGodsMod.MODID, "entities/god_boss");
+                : ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "entities/god_boss");
+        return net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, id);
     }
 
-    /**
-     * Everything the JSON table cannot express: the Iron's Spells scroll, and
-     * the unique rewards - each eligible victor's first-victory sigil and
-     * signature weapon - which are claims in the world's reward ledger rather
-     * than items dropped into the arena. Ordinary loot stays in the loot table,
-     * so loot modifiers can never duplicate a guaranteed reward.
-     */
     @Override
-    protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
-        super.dropCustomDeathLoot(source, looting, recentlyHit);
+    protected void dropCustomDeathLoot(ServerLevel serverLevel, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(serverLevel, source, recentlyHit);
         if (this.level().isClientSide() || this.getServer() == null) return;
 
         dropGuardianLoot(source, recentlyHit);
@@ -1077,13 +1073,14 @@ public class GodBossEntity extends Monster implements GeoEntity {
         var arena = GodWorldState.get(serverLevel.getServer()).getArena(getArenaId()).orElse(null);
         if (arena == null) return;
         BrassAmberBattletowersCompat.pendingGuardianLoot(serverLevel, arena).ifPresent(tableId -> {
-            LootTable table = serverLevel.getServer().getLootData().getLootTable(tableId);
+            LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, tableId));
             LootParams.Builder params = new LootParams.Builder(serverLevel)
                     .withParameter(LootContextParams.THIS_ENTITY, this)
                     .withParameter(LootContextParams.ORIGIN, this.position())
                     .withParameter(LootContextParams.DAMAGE_SOURCE, source)
-                    .withOptionalParameter(LootContextParams.KILLER_ENTITY, source.getEntity())
-                    .withOptionalParameter(LootContextParams.DIRECT_KILLER_ENTITY, source.getDirectEntity());
+                    .withOptionalParameter(LootContextParams.ATTACKING_ENTITY, source.getEntity())
+                    .withOptionalParameter(LootContextParams.DIRECT_ATTACKING_ENTITY, source.getDirectEntity());
             if (recentlyHit && this.lastHurtByPlayer != null) {
                 params = params.withParameter(LootContextParams.LAST_DAMAGE_PLAYER, this.lastHurtByPlayer)
                         .withLuck(this.lastHurtByPlayer.getLuck());
@@ -1309,9 +1306,12 @@ public class GodBossEntity extends Monster implements GeoEntity {
                 }
             }
         }
-        // Loaded owned objects are released even on chunk unload. Unloaded
-        // temporary blocks retain their scheduled expiry without loading chunks.
+        // Loaded owned objects are released on removal; clear transient shield absorption too so chunk
+        // unloads never persist the +20 shield barrier onto the boss permanently.
         if (!this.level().isClientSide() && reason != RemovalReason.KILLED) {
+            if (isShielding() && shieldGoal != null) {
+                shieldGoal.stop();
+            }
             encounterController.releaseOwnedObjects();
         }
         if (bossEvent != null) {
@@ -1343,8 +1343,8 @@ public class GodBossEntity extends Monster implements GeoEntity {
      * otherwise lose its fight to its air supply.
      */
     @Override
-    public boolean canBreatheUnderwater() {
-        return true;
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return false;
     }
 
     // --- Persistence ---
@@ -1447,7 +1447,7 @@ public class GodBossEntity extends Monster implements GeoEntity {
     @Nullable
     private ResourceLocation godResource() {
         String id = getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** The looping idle clip, which every rig defines under the shared clip namespace. */

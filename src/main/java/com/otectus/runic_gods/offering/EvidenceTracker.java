@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.offering;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.EvidenceLedger;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -10,19 +12,19 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.MobType;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
  * Smithing-table upgrades raise no craft event in Forge 1.20.1 and so earn no
  * craft credit; Aurex's rule excludes them for that reason.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class EvidenceTracker {
 
     private EvidenceTracker() {
@@ -76,7 +78,7 @@ public final class EvidenceTracker {
         if (player == null) {
             return;
         }
-        boolean undead = victim.getMobType() == MobType.UNDEAD;
+        boolean undead = victim.getType().is(EntityTypeTags.UNDEAD);
         for (ItemEntity drop : event.getDrops()) {
             ItemStack stack = drop.getItem();
             credit(player, EvidenceLedger.Kind.KILL, stack);
@@ -140,7 +142,7 @@ public final class EvidenceTracker {
         if (stack.isEmpty()) {
             return;
         }
-        var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key == null) {
             return;
         }

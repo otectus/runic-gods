@@ -15,7 +15,7 @@ import java.util.List;
 public final class PatronMarks {
 
     /** The model predicate, {@code runic_gods:patron}. */
-    public static final ResourceLocation PROPERTY = new ResourceLocation(RunicGodsMod.MODID, "patron");
+    public static final ResourceLocation PROPERTY = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "patron");
     /** Built-in gods in predicate order; models list their overrides in the same order. */
     public static final List<String> BUILT_IN = List.of(
             "aurex", "chronyx", "khelr", "meridian", "mortyss", "nyxara", "umbriel", "viren");

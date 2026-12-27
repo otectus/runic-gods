@@ -87,7 +87,7 @@ abstract class BossProjectileAttackGoal extends Goal {
         // Physical arrows hit cover. Stepping closer or breaking sight after
         // commitment never grants an instant replacement attack.
         if (boss.level() instanceof ServerLevel level) {
-            Arrow arrow = new Arrow(level, boss);
+            Arrow arrow = new Arrow(level, boss, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
             Vec3 direction = aim.subtract(arrow.position());
             double horizontal = direction.horizontalDistance();
             arrow.shoot(direction.x, direction.y + horizontal * 0.04, direction.z, crossbow ? 3.15f : 2.5f, 1.5f);

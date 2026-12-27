@@ -42,7 +42,7 @@ class ValidatorFailClosedTest {
         JsonObject json = JsonParser.parseString(
                 "{\"schema\":1,\"id\":\"bogus\",\"type\":\"action_rule\",\"rules\":{}}").getAsJsonObject();
         OfferingValidatorDefinition def = OfferingValidatorDefinition
-                .fromJson(new ResourceLocation("runic_gods", "bogus"), json).orElseThrow();
+                .fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", "bogus"), json).orElseThrow();
 
         assertFalse(OfferingValidatorRegistry.isSupportedType(def));
         assertThrows(IllegalArgumentException.class,
@@ -55,7 +55,7 @@ class ValidatorFailClosedTest {
         try (Stream<Path> files = Files.list(VALIDATORS_DIR)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
-                ResourceLocation id = new ResourceLocation("runic_gods", name);
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("runic_gods", name);
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                     OfferingValidatorDefinition def =

@@ -40,7 +40,7 @@ class CustomGodExampleTest {
 
     private static final Path EXAMPLE = Path.of("docs/examples/halvane-datapack/data/runic_example/runic_gods");
     private static final Path BUILT_IN = Path.of("src/main/resources/data/runic_gods/runic_gods");
-    private static final ResourceLocation HALVANE = new ResourceLocation("runic_example", "halvane");
+    private static final ResourceLocation HALVANE = ResourceLocation.fromNamespaceAndPath("runic_example", "halvane");
 
     @BeforeAll
     static void bootstrap() {
@@ -58,15 +58,15 @@ class CustomGodExampleTest {
                 BuiltInRegistries.ITEM::containsKey,
                 Set.of("minecraft", "runic_gods")::contains,
                 null,
-                Set.of(new ResourceLocation("runic_gods", "melee")),
-                Set.of(new ResourceLocation("runic_gods", "life")),
-                id -> Set.of(new ResourceLocation("runic_gods", "life/heal"),
-                        new ResourceLocation("runic_gods", "life/roots")).contains(id));
+                Set.of(ResourceLocation.fromNamespaceAndPath("runic_gods", "melee")),
+                Set.of(ResourceLocation.fromNamespaceAndPath("runic_gods", "life")),
+                id -> Set.of(ResourceLocation.fromNamespaceAndPath("runic_gods", "life/heal"),
+                        ResourceLocation.fromNamespaceAndPath("runic_gods", "life/roots")).contains(id));
         List<String> problems = validator.validate(HALVANE, god).stream().map(Diagnostic::format).toList();
         assertTrue(problems.isEmpty(), "the example raised diagnostics:\n" + String.join("\n", problems));
 
         // A datapack god with no resource pack still names a rig that exists.
-        assertEquals(new ResourceLocation("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "geo/god_boss.geo.json"), god.modelResource());
     }
 
     @Test
@@ -114,7 +114,7 @@ class CustomGodExampleTest {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                    out.put(new ResourceLocation(namespace, name), JsonParser.parseReader(reader).getAsJsonObject());
+                    out.put(ResourceLocation.fromNamespaceAndPath(namespace, name), JsonParser.parseReader(reader).getAsJsonObject());
                 }
             }
         }

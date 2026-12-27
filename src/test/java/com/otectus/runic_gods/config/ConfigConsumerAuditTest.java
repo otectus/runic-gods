@@ -26,7 +26,7 @@ class ConfigConsumerAuditTest {
     private static final Path SOURCE_ROOT = Path.of("src/main/java");
 
     private static final Pattern FIELD = Pattern.compile(
-            "ForgeConfigSpec\\.(?:Boolean|Int|Double|Long|Config|Enum)Value(?:<[^>]*>)?\\s+(\\w+)\\s*[;=]");
+            "ModConfigSpec\\.(?:Boolean|Int|Double|Long|Config|Enum)Value(?:<[^>]*>)?\\s+(\\w+)\\s*[;=]");
 
     /** Fields removed because god JSON owns the number or the feature never existed. */
     private static final List<String> RETIRED_FIELDS = List.of(

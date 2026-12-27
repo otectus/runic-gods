@@ -1,22 +1,25 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.status.StatusService;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
-/**
- * A client asking for its own status: the status key, or the screen's
- * refresh. Answered at most twice a second per player; anything faster is
- * dropped, so the request cannot be used to make the server rebuild status in
- * a loop. It carries nothing the server trusts but the sender.
- */
-public class StatusRequestPacket {
+public class StatusRequestPacket implements CustomPacketPayload {
+
+    public static final Type<StatusRequestPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "status_request"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, StatusRequestPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), StatusRequestPacket::decode);
 
     public static final long MIN_INTERVAL_TICKS = 10L;
     private static final Map<UUID, Long> LAST = new ConcurrentHashMap<>();
@@ -27,6 +30,11 @@ public class StatusRequestPacket {
         this.open = open;
     }
 
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     public static void encode(StatusRequestPacket msg, FriendlyByteBuf buf) {
         buf.writeBoolean(msg.open);
     }
@@ -35,14 +43,12 @@ public class StatusRequestPacket {
         return new StatusRequestPacket(buf.readBoolean());
     }
 
-    public static void handle(StatusRequestPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ServerPlayer player = ctx.get().getSender();
-        ctx.get().enqueueWork(() -> {
-            if (player != null && allowed(player)) {
+    public static void handle(StatusRequestPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer player && allowed(player)) {
                 ModNetwork.sendToPlayer(player, new StatusSnapshotPacket(StatusService.build(player), msg.open));
             }
         });
-        ctx.get().setPacketHandled(true);
     }
 
     static boolean allowed(ServerPlayer player) {
@@ -55,8 +61,11 @@ public class StatusRequestPacket {
         return true;
     }
 
-    /** Forgets a departed player. */
     public static void forget(UUID player) {
         LAST.remove(player);
+    }
+
+    public static void clearAll() {
+        LAST.clear();
     }
 }

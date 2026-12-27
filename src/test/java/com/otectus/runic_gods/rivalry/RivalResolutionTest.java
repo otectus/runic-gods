@@ -62,7 +62,7 @@ class RivalResolutionTest {
         try (Stream<Path> files = Files.list(GODS_DIR)) {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
-                ResourceLocation id = new ResourceLocation("runic_gods", name);
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("runic_gods", name);
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
                     GodDefinition.fromJson(id, json).ifPresent(def -> gods.put(id, def));

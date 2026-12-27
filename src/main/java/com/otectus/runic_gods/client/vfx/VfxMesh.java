@@ -20,13 +20,16 @@ final class VfxMesh {
         double radius = Math.max(.3, packet.radius());
         if (packet.shape() == VfxShape.LINE) {
             Vec3 end = packet.target().subtract(packet.origin());
-            Vec3 side = new Vec3(-end.z, 0, end.x).normalize().scale(radius);
+            Vec3 sideDir = new Vec3(-end.z, 0, end.x).normalize();
+            if (sideDir.lengthSqr() < .01) sideDir = new Vec3(1, 0, 0);
+            Vec3 side = sideDir.scale(radius);
             segment(vertices, side, end.add(side)); segment(vertices, end.add(side), end.subtract(side));
             segment(vertices, end.subtract(side), side.scale(-1)); segment(vertices, side.scale(-1), side);
             // Arrowhead always points to the committed target, even at MINIMAL.
-            Vec3 back = end.subtract(end.normalize().scale(Math.min(1, end.length() * .3)));
-            segment(vertices, back.add(side.normalize().scale(.4)), end);
-            segment(vertices, back.subtract(side.normalize().scale(.4)), end);
+            Vec3 endDir = end.lengthSqr() > 1.0e-6 ? end.normalize() : new Vec3(0, 0, 1);
+            Vec3 back = end.subtract(endDir.scale(Math.min(1, end.length() * .3)));
+            segment(vertices, back.add(sideDir.scale(.4)), end);
+            segment(vertices, back.subtract(sideDir.scale(.4)), end);
         } else {
             int segments = 48;
             for (int i = 0; i < segments; i++) {

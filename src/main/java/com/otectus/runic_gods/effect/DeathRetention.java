@@ -13,13 +13,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -47,7 +48,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * record is cleared on delivery so a later death or an XP purchase inherits
  * nothing.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class DeathRetention {
 
     private static final String TAG = "runic_gods:death_retention";
@@ -123,14 +124,14 @@ public final class DeathRetention {
             int hotbar = Math.min(9, items.size());
             for (int i = 0; i < hotbar; i++) {
                 ItemStack stack = items.get(i);
-                if (!stack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(stack)) {
+                if (!stack.isEmpty() && !hasVanishing(stack)) {
                     keep.add(stack);
                 }
             }
         }
         if (effect.shouldKeepArmor()) {
             for (ItemStack stack : player.getInventory().armor) {
-                if (!stack.isEmpty() && !EnchantmentHelper.hasVanishingCurse(stack)) {
+                if (!stack.isEmpty() && !hasVanishing(stack)) {
                     keep.add(stack);
                 }
             }
@@ -140,8 +141,12 @@ public final class DeathRetention {
         }
     }
 
+    private static boolean hasVanishing(ItemStack stack) {
+        return EnchantmentHelper.has(stack, net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP);
+    }
+
     static boolean shouldRetainDrop(ItemStack stack, @Nullable Set<ItemStack> guaranteed, float chance, float randomRoll) {
-        if (stack.isEmpty() || EnchantmentHelper.hasVanishingCurse(stack)) {
+        if (stack.isEmpty() || hasVanishing(stack)) {
             return false;
         }
         if (guaranteed != null && guaranteed.contains(stack)) {
@@ -173,7 +178,7 @@ public final class DeathRetention {
             if (!shouldRetainDrop(stack, guaranteed, chance, player.getRandom().nextFloat())) {
                 continue;
             }
-            retained.add(stack.save(new CompoundTag()));
+            retained.add(stack.save(player.registryAccess()));
             drops.remove();
         }
         if (!retained.isEmpty()) {
@@ -226,7 +231,7 @@ public final class DeathRetention {
         ListTag items = record.getList(ITEMS, Tag.TAG_COMPOUND).copy();
         items.addAll(record.getList(CARRIED_ITEMS, Tag.TAG_COMPOUND));
         for (int i = 0; i < items.size(); i++) {
-            ItemStack stack = ItemStack.of(items.getCompound(i));
+            ItemStack stack = ItemStack.parseOptional(player.registryAccess(), items.getCompound(i));
             if (!stack.isEmpty() && !player.getInventory().add(stack)) {
                 // Inventory full: at the player's feet, owned by them for pickup.
                 ItemEntity dropped = player.drop(stack, false);

@@ -17,11 +17,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,15 +52,16 @@ public class DeathRetentionTests {
         List<ItemEntity> drops = new ArrayList<>();
         for (int i = 0; i < STACKS; i++) {
             ItemStack stack = new ItemStack(Items.IRON_INGOT, 1 + i % 5);
-            stack.setHoverName(net.minecraft.network.chat.Component.literal("ingot " + i));
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    net.minecraft.network.chat.Component.literal("ingot " + i));
             drops.add(new ItemEntity(helper.getLevel(), player.getX(), player.getY(), player.getZ(), stack));
         }
         return drops;
     }
 
     private static int die(ServerPlayer player, List<ItemEntity> drops) {
-        LivingDropsEvent event = new LivingDropsEvent(player, player.damageSources().generic(), drops, 0, true);
-        MinecraftForge.EVENT_BUS.post(event);
+        LivingDropsEvent event = new LivingDropsEvent(player, player.damageSources().generic(), drops, true);
+        NeoForge.EVENT_BUS.post(event);
         return event.getDrops().size();
     }
 
@@ -99,12 +100,12 @@ public class DeathRetentionTests {
             helper.assertTrue(DeathRetention.pendingItems(reloaded) == pending, "the pending record did not survive a save");
 
             ServerPlayer back = respawned(helper, reloaded);
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(back, false));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(back, false));
             helper.assertTrue(inventoryIngots(back) == pending, "the respawn delivered " + inventoryIngots(back)
                     + " of " + pending + " retained stacks");
-            helper.assertTrue(back.getInventory().items.stream().anyMatch(stack -> stack.hasCustomHoverName()),
+            helper.assertTrue(back.getInventory().items.stream().anyMatch(stack -> stack.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)),
                     "the retained stacks lost their NBT");
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(back, false));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(back, false));
             helper.assertTrue(inventoryIngots(back) == pending, "the retained stacks were delivered twice");
             helper.assertTrue(DeathRetention.pendingItems(back) == 0, "a delivered record lingered for the next death");
             helper.succeed();
@@ -122,7 +123,7 @@ public class DeathRetentionTests {
             die(player, drops(helper, player));
             int first = DeathRetention.pendingItems(player);
 
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, true));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerRespawnEvent(player, true));
             helper.assertTrue(DeathRetention.pendingItems(player) == first && inventoryIngots(player) == 0,
                     "an End return delivered or dropped a death's retention");
 

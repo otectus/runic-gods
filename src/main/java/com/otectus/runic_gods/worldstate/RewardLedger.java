@@ -34,7 +34,7 @@ import java.util.UUID;
 public final class RewardLedger {
 
     public enum Kind {
-        SIGIL, WEAPON, TOKEN_REFUND;
+        SIGIL, WEAPON, TOKEN_REFUND, QUEST_REWARD;
 
         public String key() {
             return name().toLowerCase(Locale.ROOT);
@@ -46,7 +46,7 @@ public final class RewardLedger {
     public record Entry(String id, UUID player, String godId, Kind kind, CompoundTag item, State state,
                         long createdTick, long deliveredTick) {
         public ItemStack stack() {
-            return ItemStack.of(item);
+            return ItemStack.parseOptional(registries(), item);
         }
 
         Entry delivered(long now) {
@@ -83,6 +83,11 @@ public final class RewardLedger {
     public static final long RECEIPT_TICKS = 7L * 24_000L * 72L;
     public static final int MAX_ENTRIES = 4096;
 
+    private static net.minecraft.core.HolderLookup.Provider registries() {
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        return server != null ? server.registryAccess() : net.minecraft.core.RegistryAccess.EMPTY;
+    }
+
     private final LinkedHashMap<String, Entry> entries = new LinkedHashMap<>();
 
     public static String rewardId(UUID encounter, UUID player, String slot) {
@@ -104,7 +109,9 @@ public final class RewardLedger {
         if (existing != null) {
             return existing;
         }
-        Entry entry = new Entry(id, player, godId, kind, stack.save(new CompoundTag()), State.PENDING, now, 0L);
+        net.minecraft.nbt.Tag saved = stack.saveOptional(registries());
+        CompoundTag itemTag = saved instanceof CompoundTag ct ? ct : new CompoundTag();
+        Entry entry = new Entry(id, player, godId, kind, itemTag, State.PENDING, now, 0L);
         entries.put(id, entry);
         prune(now);
         return entry;

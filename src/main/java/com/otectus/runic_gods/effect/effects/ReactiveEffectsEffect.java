@@ -70,8 +70,9 @@ public class ReactiveEffectsEffect implements TierEffect {
         }
         LAST_TRIGGER.put(cooldownKey, now);
         for (Grant grant : grants) {
-            player.addEffect(new MobEffectInstance(grant.effect(), grant.durationTicks(), grant.amplifier(),
-                    false, true, true));
+            player.addEffect(new MobEffectInstance(
+                    net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(grant.effect()),
+                    grant.durationTicks(), grant.amplifier(), false, true, true));
         }
     }
 

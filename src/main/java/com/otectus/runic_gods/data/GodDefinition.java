@@ -115,12 +115,12 @@ public record GodDefinition(
      * pack resolves a rig that exists rather than one the client must fall back from.
      */
     public ResourceLocation modelResource() {
-        return new ResourceLocation(rigNamespace(), "geo/" + boss.rig() + ".geo.json");
+        return ResourceLocation.fromNamespaceAndPath(rigNamespace(), "geo/" + boss.rig() + ".geo.json");
     }
 
     /** The GeckoLib animation file paired with {@link #modelResource()}. */
     public ResourceLocation animationResource() {
-        return new ResourceLocation(rigNamespace(), "animations/" + boss.rig() + ".animation.json");
+        return ResourceLocation.fromNamespaceAndPath(rigNamespace(), "animations/" + boss.rig() + ".animation.json");
     }
 
     private String rigNamespace() {
@@ -293,9 +293,9 @@ public record GodDefinition(
         public static final String DEFAULT_RIG = "god_boss";
 
         /** Archetype applied when {@code combat_archetype} is absent. */
-        public static final ResourceLocation DEFAULT_ARCHETYPE = new ResourceLocation("runic_gods", "melee");
+        public static final ResourceLocation DEFAULT_ARCHETYPE = ResourceLocation.fromNamespaceAndPath("runic_gods", "melee");
         /** Ability profile applied when {@code ability_profile} is absent and the god has no domain. */
-        public static final ResourceLocation DEFAULT_ABILITY_PROFILE = new ResourceLocation("runic_gods", "default");
+        public static final ResourceLocation DEFAULT_ABILITY_PROFILE = ResourceLocation.fromNamespaceAndPath("runic_gods", "default");
 
         /** Odds the signature weapon drops on a kill after the first. */
         public static final double DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE = 0.25;
@@ -305,13 +305,13 @@ public record GodDefinition(
         public static BossDefinition defaultBoss() {
             return new BossDefinition(
                     300.0, 8.0, 10.0, 0.3, 0.5,
-                    new ResourceLocation("minecraft", "iron_sword"),
-                    new ResourceLocation("minecraft", "iron_sword"),
+                    ResourceLocation.fromNamespaceAndPath("minecraft", "iron_sword"),
+                    ResourceLocation.fromNamespaceAndPath("minecraft", "iron_sword"),
                     "purple", "progress",
-                    new ResourceLocation("runic_gods", "textures/entity/boss_default.png"),
+                    ResourceLocation.fromNamespaceAndPath("runic_gods", "textures/entity/boss_default.png"),
                     null, DEFAULT_RIG,
                     DEFAULT_ARCHETYPE, DEFAULT_ABILITY_PROFILE,
-                    new ResourceLocation("runic_gods", "entities/god_boss_default"),
+                    ResourceLocation.fromNamespaceAndPath("runic_gods", "entities/god_boss_default"),
                     DEFAULT_SIGNATURE_WEAPON_REPEAT_CHANCE, DEFAULT_SIGNATURE_WEAPON_PITY,
                     List.of(), 35, 32.0, 72000,
                     List.of(), new JsonObject(), new JsonObject(), DEFAULT_SPAWN_TAGS

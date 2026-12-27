@@ -1,16 +1,18 @@
 package com.otectus.runic_gods.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.network.PlayerAnimationPacket;
 import net.minecraft.client.Minecraft;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 import java.util.UUID;
 
@@ -26,7 +28,7 @@ import java.util.UUID;
  * so turning them off can never leave a player kneeling.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public class PlayerAnimationHandler {
 
     private static boolean wasEnabled = true;
@@ -65,8 +67,7 @@ public class PlayerAnimationHandler {
     }
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(ClientTickEvent.Post event) {
         boolean enabled = enabled();
         if (wasEnabled && !enabled && Minecraft.getInstance().level != null && ModList.get().isLoaded("playeranimator")) {
             com.otectus.runic_gods.client.anim.PlayerAnimatorBridge.stopAll();

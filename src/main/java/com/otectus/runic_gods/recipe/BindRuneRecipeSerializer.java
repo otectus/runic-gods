@@ -1,67 +1,67 @@
 package com.otectus.runic_gods.recipe;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraftforge.common.crafting.CraftingHelper;
 
-/**
- * Reads a {@code runic_gods:bind_rune} recipe. The god id is carried as a plain
- * string field so a custom god ships its own recipe with no new schema key.
- */
+import java.util.List;
+
 public class BindRuneRecipeSerializer implements RecipeSerializer<BindRuneRecipe> {
 
-    @Override
-    public BindRuneRecipe fromJson(ResourceLocation id, JsonObject json) {
-        String group = GsonHelper.getAsString(json, "group", "");
-        String godId = GsonHelper.getAsString(json, "god");
+    public static final MapCodec<BindRuneRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.optionalFieldOf("group", "").forGetter(BindRuneRecipe::getGroup),
+            Codec.STRING.fieldOf("god").forGetter(BindRuneRecipe::godId),
+            Ingredient.CODEC_NONEMPTY.listOf().fieldOf("ingredients")
+                    .xmap(BindRuneRecipeSerializer::toNonNullList, List::copyOf)
+                    .forGetter(BindRuneRecipe::declaredIngredients),
+            ItemStack.STRICT_CODEC.fieldOf("result").forGetter(BindRuneRecipe::rawResult)
+    ).apply(instance, BindRuneRecipe::new));
 
-        NonNullList<Ingredient> ingredients = NonNullList.create();
-        JsonArray declared = GsonHelper.getAsJsonArray(json, "ingredients");
-        for (JsonElement element : declared) {
-            Ingredient ingredient = Ingredient.fromJson(element, false);
-            if (!ingredient.isEmpty()) {
-                ingredients.add(ingredient);
-            }
-        }
+    public static final StreamCodec<RegistryFriendlyByteBuf, BindRuneRecipe> STREAM_CODEC =
+            StreamCodec.of(BindRuneRecipeSerializer::toNetwork, BindRuneRecipeSerializer::fromNetwork);
 
-        ItemStack result = CraftingHelper.getItemStack(GsonHelper.getAsJsonObject(json, "result"), true, true);
-        return new BindRuneRecipe(id, group, godId, ingredients, result);
+    private static NonNullList<Ingredient> toNonNullList(List<Ingredient> list) {
+        NonNullList<Ingredient> out = NonNullList.create();
+        out.addAll(list);
+        return out;
     }
 
-    @Override
-    public BindRuneRecipe fromNetwork(ResourceLocation id, FriendlyByteBuf buf) {
+    private static BindRuneRecipe fromNetwork(RegistryFriendlyByteBuf buf) {
         String group = buf.readUtf();
         String godId = buf.readUtf();
-
         int size = buf.readVarInt();
         NonNullList<Ingredient> ingredients = NonNullList.withSize(size, Ingredient.EMPTY);
         for (int i = 0; i < size; i++) {
-            ingredients.set(i, Ingredient.fromNetwork(buf));
+            ingredients.set(i, Ingredient.CONTENTS_STREAM_CODEC.decode(buf));
         }
-
-        ItemStack result = buf.readItem();
-        return new BindRuneRecipe(id, group, godId, ingredients, result);
+        ItemStack result = ItemStack.STREAM_CODEC.decode(buf);
+        return new BindRuneRecipe(group, godId, ingredients, result);
     }
 
-    @Override
-    public void toNetwork(FriendlyByteBuf buf, BindRuneRecipe recipe) {
+    private static void toNetwork(RegistryFriendlyByteBuf buf, BindRuneRecipe recipe) {
         buf.writeUtf(recipe.getGroup());
         buf.writeUtf(recipe.godId());
-
         NonNullList<Ingredient> ingredients = recipe.declaredIngredients();
         buf.writeVarInt(ingredients.size());
         for (Ingredient ingredient : ingredients) {
-            ingredient.toNetwork(buf);
+            Ingredient.CONTENTS_STREAM_CODEC.encode(buf, ingredient);
         }
+        ItemStack.STREAM_CODEC.encode(buf, recipe.rawResult());
+    }
 
-        buf.writeItem(recipe.getResultItem(null));
+    @Override
+    public MapCodec<BindRuneRecipe> codec() {
+        return CODEC;
+    }
+
+    @Override
+    public StreamCodec<RegistryFriendlyByteBuf, BindRuneRecipe> streamCodec() {
+        return STREAM_CODEC;
     }
 }

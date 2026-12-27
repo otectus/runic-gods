@@ -9,6 +9,9 @@
   },
   "value_scoring": {
     "base_value": 0.6,
+    "tag_multipliers": {
+      "runic_gods:offerings/rare": 4.0
+    },
     "diminishing_factor": 0.8,
     "minimum_unit_value": 0.05
   }

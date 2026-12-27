@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TowerTypeTest {
 
     private static ResourceLocation babt(String path) {
-        return new ResourceLocation(TowerType.BABT_MODID, path);
+        return ResourceLocation.fromNamespaceAndPath(TowerType.BABT_MODID, path);
     }
 
     @Test
@@ -39,8 +39,8 @@ class TowerTypeTest {
 
     @Test
     void onlyTheBabtNamespaceCounts() {
-        assertTrue(TowerType.fromGolemEntityId(new ResourceLocation("minecraft", "land_golem")).isEmpty());
-        assertTrue(TowerType.fromObeliskEntityId(new ResourceLocation("other", "land_obelisk")).isEmpty());
+        assertTrue(TowerType.fromGolemEntityId(ResourceLocation.fromNamespaceAndPath("minecraft", "land_golem")).isEmpty());
+        assertTrue(TowerType.fromObeliskEntityId(ResourceLocation.fromNamespaceAndPath("other", "land_obelisk")).isEmpty());
         assertTrue(TowerType.fromGolemEntityId(null).isEmpty());
         assertTrue(TowerType.fromObeliskEntityId(null).isEmpty());
     }

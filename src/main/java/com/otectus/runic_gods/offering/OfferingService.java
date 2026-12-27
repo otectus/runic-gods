@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.offering;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import com.otectus.runic_gods.capability.DivineTier;
@@ -28,9 +30,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The one offering transaction: evaluate, preview, commit.
@@ -243,7 +244,7 @@ public final class OfferingService {
         // Listeners see a copy, so moving or editing it cannot touch the hand.
         RunicGodsEvents.OfferingEvent.Pre pre = new RunicGodsEvents.OfferingEvent.Pre(
                 player, god, evaluation.offered().copy(), evaluation.favor());
-        if (MinecraftForge.EVENT_BUS.post(pre)) {
+        if (NeoForge.EVENT_BUS.post(pre).isCanceled()) {
             return Result.fail(Component.translatable("runic_gods.offering.cancelled"));
         }
         float favor = pre.getFavorValue();
@@ -256,7 +257,7 @@ public final class OfferingService {
 
         // A listener may have changed the inventory: the live hand must still hold the units.
         ItemStack hand2 = player.getItemInHand(hand);
-        if (hand2.getCount() < accepted || !ItemStack.isSameItemSameTags(hand2, evaluation.offered())) {
+        if (hand2.getCount() < accepted || !ItemStack.isSameItemSameComponents(hand2, evaluation.offered())) {
             return Result.fail(Component.translatable("runic_gods.offering.changed"));
         }
 
@@ -285,7 +286,7 @@ public final class OfferingService {
 
         // Posted only after the commit succeeded, so a listener never sees an
         // offering that never happened.
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.OfferingEvent.Post(player, god, taken.copy(), favor));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.OfferingEvent.Post(player, god, taken.copy(), favor));
 
         RunicGodsMod.LOGGER.info("Player {} offered {} x{} (of {} held) to {}: {} favor submitted, favor now {}",
                 player.getName().getString(), originalId, accepted, originalCount, god.id(),
@@ -397,7 +398,7 @@ public final class OfferingService {
      * Any change to the held stack or to what the god would take starts over.
      */
     private static String detail(ItemStack held, OfferingEvaluation evaluation) {
-        return itemId(held) + "#" + (held.getTag() == null ? 0 : held.getTag().hashCode())
+        return itemId(held) + "#" + held.getComponentsPatch().hashCode()
                 + "x" + evaluation.accepted() + "/" + evaluation.requested();
     }
 
@@ -420,7 +421,7 @@ public final class OfferingService {
     }
 
     static String itemId(ItemStack stack) {
-        return String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        return String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
     private static boolean protectValuables() {

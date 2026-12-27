@@ -2,11 +2,12 @@ package com.otectus.runic_gods.monument;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.content.MonumentBlock;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Makes sneaking gestures reach the monument at all.
@@ -19,7 +20,7 @@ import net.minecraftforge.fml.common.Mod;
  * controls; the block itself passes on a sneak with a plain block in hand, so
  * building against a monument still places blocks.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class MonumentInteractionHandler {
 
     private MonumentInteractionHandler() {
@@ -27,11 +28,11 @@ public final class MonumentInteractionHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (event.getUseBlock() == Event.Result.DENY) {
+        if (event.getUseBlock() == TriState.FALSE) {
             return;
         }
         if (event.getLevel().getBlockState(event.getPos()).getBlock() instanceof MonumentBlock) {
-            event.setUseBlock(Event.Result.ALLOW);
+            event.setUseBlock(TriState.TRUE);
         }
     }
 }

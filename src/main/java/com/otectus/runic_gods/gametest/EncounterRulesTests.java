@@ -23,8 +23,8 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -128,7 +128,8 @@ public class EncounterRulesTests {
             BlockPos impact = boss.blockPosition().offset(5, 0, 0);
             BlockHitResult hit = new BlockHitResult(
                     Vec3.atCenterOf(impact), Direction.UP, impact, false);
-            profile.onProjectileImpact(controller.context(), new Arrow(level, boss), hit);
+            profile.onProjectileImpact(controller.context(),
+                    new Arrow(level, boss, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null), hit);
 
             helper.assertTrue(!standing(level, controller, ModBlocks.LIFEWOOD_ROOTS.get()).isEmpty(),
                     "the arrow seeded no roots where it landed");
@@ -221,7 +222,7 @@ public class EncounterRulesTests {
     // --- helpers ---
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss, double distance) {
-        Player player = helper.makeMockSurvivalPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         seat(player, boss, distance);
         return player;
     }

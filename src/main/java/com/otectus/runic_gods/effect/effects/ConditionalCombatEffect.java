@@ -81,10 +81,10 @@ public class ConditionalCombatEffect implements TierEffect {
 
     /** Biomes Viren counts as wild. Defaults to every overworld biome; packs extend or narrow it. */
     public static final TagKey<Biome> NATURAL_BIOMES = TagKey.create(Registries.BIOME,
-            new ResourceLocation("runic_gods", "natural_biomes"));
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "natural_biomes"));
     /** Ground that counts as living soil indoors or underground: grass, dirt, moss, leaves, logs and similar. */
     public static final TagKey<Block> NATURAL_GROUND = TagKey.create(Registries.BLOCK,
-            new ResourceLocation("runic_gods", "natural_ground"));
+            ResourceLocation.fromNamespaceAndPath("runic_gods", "natural_ground"));
 
     /** Short-lived answers for the two spatial conditions, so a burst of hits does one query. */
     private static final Map<UUID, long[]> CACHE = new ConcurrentHashMap<>();

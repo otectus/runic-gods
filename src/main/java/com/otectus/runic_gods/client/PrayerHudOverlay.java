@@ -17,12 +17,13 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Renders a prayer progress bar on the HUD when the player is actively praying:
@@ -31,7 +32,7 @@ import net.minecraftforge.fml.common.Mod;
  * default), narrows on small screens and never leaves the viewport.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public class PrayerHudOverlay {
 
     private static final int BAR_WIDTH = 182;
@@ -47,8 +48,8 @@ public class PrayerHudOverlay {
     private static final int DEFAULT_TEXT_COLOR = 0xFFF0D77A;
 
     @SubscribeEvent
-    public static void onRenderGuiOverlay(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.EXPERIENCE_BAR.type()) return;
+    public static void onRenderGuiOverlay(RenderGuiLayerEvent.Post event) {
+        if (!event.getName().equals(VanillaGuiLayers.EXPERIENCE_BAR)) return;
         if (!RunicGodsConfig.CLIENT.enableHud.get() || !RunicGodsConfig.CLIENT.hudPrayer.get()) return;
         // The settings screen's placement preview shows the bar part-way through a prayer.
         boolean preview = com.otectus.runic_gods.client.screen.PresentationSettingsScreen.isPreviewing();
@@ -136,7 +137,7 @@ public class PrayerHudOverlay {
     private static Vector3f getPlayerSchoolColor(Minecraft mc) {
         if (mc.player == null) return null;
         // LazyOptional.map refuses a null result, so the lookup is done outside it.
-        var data = mc.player.getCapability(PlayerDivinityCapability.DIVINITY).orElse(null);
+        var data = com.otectus.runic_gods.capability.PlayerDivinityCapability.get(mc.player).orElse(null);
         if (data == null || data.getChosenGodId() == null) return null;
         ResourceLocation godId = ResourceLocation.tryParse(data.getChosenGodId());
         var render = godId == null ? null : ClientGodDataCache.get(godId);

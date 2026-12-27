@@ -55,7 +55,7 @@ class VirenAscendantParseTest {
                 String name = file.getFileName().toString().replace(".json", "");
                 JsonObject json = read(name);
 
-                assertTrue(GodDefinition.fromJson(new ResourceLocation("runic_gods", name), json).isPresent(),
+                assertTrue(GodDefinition.fromJson(ResourceLocation.fromNamespaceAndPath("runic_gods", name), json).isPresent(),
                         name + " failed to parse");
 
                 // A value that falls back is exactly the RG-008 shape: the enum

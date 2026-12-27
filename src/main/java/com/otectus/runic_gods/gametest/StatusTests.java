@@ -28,8 +28,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -44,7 +44,7 @@ import java.util.UUID;
 public class StatusTests {
 
     private static final BlockPos AT = new BlockPos(12, 2, 12);
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
 
     private static ServerPlayer worshipper(GameTestHelper helper, float favor) {
         ServerPlayer player = GameTestSupport.mockServerPlayer(helper, AT);
@@ -147,7 +147,7 @@ public class StatusTests {
                 "the earned Ascendant title could not be chosen");
         MonumentHalo.refresh(player);
         helper.assertTrue(monument.hasHalo(), "the feat did not crown the monument");
-        helper.assertTrue(monument.getUpdateTag().getBoolean("Halo"), "the halo is not sent to clients");
+        helper.assertTrue(monument.getUpdateTag(helper.getLevel().registryAccess()).getBoolean("Halo"), "the halo is not sent to clients");
         helper.getLevel().removeBlock(at, false);
         helper.succeed();
     }

@@ -38,7 +38,16 @@ class DeathRetentionSlotsTest {
     @Test
     void vanishingCurseAndEmptyStacksAreNeverRetained() {
         ItemStack cursed = new ItemStack(Items.NETHERITE_HELMET);
-        cursed.enchant(Enchantments.VANISHING_CURSE, 1);
+        net.minecraft.world.item.enchantment.Enchantment vanishing =
+                net.minecraft.world.item.enchantment.Enchantment.enchantment(
+                        net.minecraft.world.item.enchantment.Enchantment.definition(
+                                net.minecraft.core.HolderSet.empty(), 1, 1,
+                                net.minecraft.world.item.enchantment.Enchantment.constantCost(25),
+                                net.minecraft.world.item.enchantment.Enchantment.constantCost(50),
+                                8, net.minecraft.world.entity.EquipmentSlotGroup.ANY))
+                        .withEffect(net.minecraft.world.item.enchantment.EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)
+                        .build(net.minecraft.resources.ResourceLocation.withDefaultNamespace("vanishing_curse"));
+        cursed.enchant(net.minecraft.core.Holder.direct(vanishing), 1);
         Set<ItemStack> guaranteed = Collections.newSetFromMap(new IdentityHashMap<>());
         guaranteed.add(cursed);
 

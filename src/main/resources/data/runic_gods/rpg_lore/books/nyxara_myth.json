@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:nyxara_myth",
+  "title": "Chronicle of Nyxara",
+  "author": "Scholars of the Veil",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 6,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Nyxara, patron of Arcana. \"Knowledge hoarded rots; knowledge tested illuminates.\"",
+    "Nyxara rewards curiosity disciplined by craft. Study unfamiliar magic and leave the veil wiser than you found it.",
+    "Inside the Veil Observatory, runes answer only true mastery. Offer a Challenge Token at this altar to test your arcane wit against Nyxara."
+  ]
+}

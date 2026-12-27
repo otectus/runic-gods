@@ -28,7 +28,7 @@ class SettingsCoverageTest {
     /** Bookkeeping, not a preference: which one-time tips were already shown. */
     private static final Set<String> NOT_SETTINGS = Set.of("shownTutorials");
 
-    private static final Pattern FIELD = Pattern.compile("public final ForgeConfigSpec\\.\\w+(?:<[^>]*>)?\\s+(\\w+);");
+    private static final Pattern FIELD = Pattern.compile("public final ModConfigSpec\\.\\w+(?:<[^>]*>)?\\s+(\\w+);");
     private static final Pattern OFFERED = Pattern.compile("(bool|choice|range|scaled)\\(\"(\\w+)\", c\\.(\\w+)");
 
     @Test

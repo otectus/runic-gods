@@ -14,8 +14,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -35,7 +35,7 @@ public class BossLootTests {
             "aurex", "chronyx", "khelr", "meridian",
             "mortyss", "nyxara", "umbriel", "viren"
     };
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
     private static final BlockPos SPAWN = new BlockPos(12, 2, 12);
 
     private static GodWorldState freshState(GameTestHelper helper) {
@@ -48,20 +48,24 @@ public class BossLootTests {
             timeoutTicks = 400, batch = "boss_loot_dispatch")
     public static void lootTableDispatch(GameTestHelper helper) {
         freshState(helper);
-        var lootData = helper.getLevel().getServer().getLootData();
+        var registries = helper.getLevel().getServer().reloadableRegistries();
 
         for (String god : GODS) {
             GodBossEntity boss = GameTestSupport.spawnBoss(helper, RunicGodsMod.MODID + ":" + god, SPAWN);
-            ResourceLocation expected = new ResourceLocation(RunicGodsMod.MODID, "entities/god_boss_" + god);
+            var expected = net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "entities/god_boss_" + god));
             helper.assertTrue(expected.equals(boss.getLootTable()),
                     god + " resolved loot table " + boss.getLootTable() + ", expected " + expected);
-            helper.assertTrue(lootData.getLootTable(expected) != LootTable.EMPTY,
-                    "loot table " + expected + " did not load");
+            helper.assertTrue(registries.getLootTable(expected) != LootTable.EMPTY,
+                    "loot table " + expected.location() + " did not load");
             boss.discard();
         }
 
-        ResourceLocation generic = new ResourceLocation(RunicGodsMod.MODID, "entities/god_boss");
-        helper.assertTrue(lootData.getLootTable(generic) != LootTable.EMPTY,
+        var generic = net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.LOOT_TABLE,
+                ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "entities/god_boss"));
+        helper.assertTrue(registries.getLootTable(generic) != LootTable.EMPTY,
                 "generic fallback loot table did not load");
         helper.succeed();
     }
@@ -197,7 +201,7 @@ public class BossLootTests {
     }
 
     private static Player mockPlayerNear(GameTestHelper helper, GodBossEntity boss) {
-        Player player = helper.makeMockSurvivalPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         player.setPos(boss.getX() + 3.0, boss.getY(), boss.getZ());
         return player;
     }

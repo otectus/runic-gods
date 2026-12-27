@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -77,7 +77,7 @@ public final class GodBossSpawner {
         state.putArena(record.markAlive(bossUUID.get()));
         RunicGodsMod.LOGGER.info("[RunicGods] BABT: spawned {} for {} tower at {} in {}",
                 godIdKey, towerType, towerPos, dim);
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(godIdKey, towerPos));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(godIdKey, towerPos));
         return BossSpawnResult.SPAWNED;
     }
 }

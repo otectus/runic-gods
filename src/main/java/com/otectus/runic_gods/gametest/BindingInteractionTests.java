@@ -33,8 +33,8 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Binding through the route a real client takes.
@@ -51,8 +51,8 @@ public class BindingInteractionTests {
 
     private static final BlockPos STAND_POS = new BlockPos(3, 2, 3);
     private static final BlockPos PLAYER_POS = new BlockPos(4, 2, 3);
-    private static final ResourceLocation AUREX = new ResourceLocation(RunicGodsMod.MODID, "aurex");
-    private static final ResourceLocation VIREN = new ResourceLocation(RunicGodsMod.MODID, "viren");
+    private static final ResourceLocation AUREX = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "aurex");
+    private static final ResourceLocation VIREN = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "viren");
 
     /** The precise-hit packet binds, spends one rune and turns the stand into a monument. */
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",

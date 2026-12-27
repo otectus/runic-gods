@@ -1,7 +1,7 @@
 package com.otectus.runic_gods.time;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * The production clock. Ticks come from the overworld so every dimension reads

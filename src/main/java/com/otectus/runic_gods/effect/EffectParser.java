@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.effect;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.util.SafeEnums;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -14,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -147,7 +148,7 @@ public class EffectParser {
             return null;
         }
 
-        MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(effectLoc);
+        MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(effectLoc);
         if (effect == null) {
             RunicGodsMod.LOGGER.warn("Unknown mob effect: {}", effectId);
             return null;
@@ -178,16 +179,16 @@ public class EffectParser {
             return null;
         }
 
-        Attribute attribute = ForgeRegistries.ATTRIBUTES.getValue(attributeLoc);
+        Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(attributeLoc);
         if (attribute == null) {
             RunicGodsMod.LOGGER.warn("Unknown attribute: {}", attributeId);
             return null;
         }
 
         AttributeModifier.Operation operation = switch (opStr.toLowerCase()) {
-            case "multiply_base" -> AttributeModifier.Operation.MULTIPLY_BASE;
-            case "multiply_total" -> AttributeModifier.Operation.MULTIPLY_TOTAL;
-            default -> AttributeModifier.Operation.ADDITION;
+            case "multiply_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
+            case "multiply_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+            default -> AttributeModifier.Operation.ADD_VALUE;
         };
 
         return new AttributeTierEffect(attribute, name, value, operation);

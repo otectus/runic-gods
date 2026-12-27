@@ -8,18 +8,25 @@ import com.otectus.runic_gods.prayer.PrayerManager;
 import com.otectus.runic_gods.prayer.PrayerSession;
 import com.otectus.runic_gods.registry.ModBlockEntities;
 import com.otectus.runic_gods.registry.ModBlocks;
+import com.otectus.runic_gods.util.ClientDist;
+import com.otectus.runic_gods.util.ItemDataUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -43,16 +50,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * The altar. Every use is classified by {@link MonumentActionResolver} and run
- * by {@link MonumentGestures}; this class only translates vanilla's hooks.
- */
 public class MonumentBlock extends Block implements EntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<MonumentDeity> DEITY = EnumProperty.create("deity", MonumentDeity.class);
 
-    /** Plinth, pillar and capstone: a little narrower than a full block above the base. */
     private static final VoxelShape SHAPE = Shapes.or(
             Block.box(0, 0, 0, 16, 4, 16),
             Block.box(3, 4, 3, 13, 13, 13),
@@ -65,7 +67,6 @@ public class MonumentBlock extends Block implements EntityBlock {
                 .setValue(DEITY, MonumentDeity.NONE));
     }
 
-    /** The state a freshly raised monument for {@code godId} takes, facing its raiser. */
     public static BlockState stateFor(@Nullable ResourceLocation godId, Direction facing) {
         Direction horizontal = facing.getAxis().isHorizontal() ? facing : Direction.NORTH;
         return ModBlocks.MONUMENT.get().defaultBlockState()
@@ -80,9 +81,8 @@ public class MonumentBlock extends Block implements EntityBlock {
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // A relocated monument carries its god in the item's block-entity tag.
         String godId = null;
-        var beTag = net.minecraft.world.item.BlockItem.getBlockEntityData(context.getItemInHand());
+        CompoundTag beTag = ItemDataUtil.getBlockEntityTagCopy(context.getItemInHand());
         if (beTag != null && beTag.contains("GodId")) {
             godId = beTag.getString("GodId");
         }
@@ -118,13 +118,32 @@ public class MonumentBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                              Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof MonumentBlockEntity monument)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        MonumentActionResolver.Action action = MonumentGestures.classify(player, monument, hand);
+        if (action == MonumentActionResolver.Action.PASS || action == MonumentActionResolver.Action.DEFER) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level.isClientSide()) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        MonumentGestures.perform(serverPlayer, monument, hand, action);
+        return ItemInteractionResult.CONSUME;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof MonumentBlockEntity monument)) {
             return InteractionResult.PASS;
         }
-
-        MonumentActionResolver.Action action = MonumentGestures.classify(player, monument, hand);
+        MonumentActionResolver.Action action = MonumentGestures.classify(player, monument, InteractionHand.MAIN_HAND);
         if (action == MonumentActionResolver.Action.PASS || action == MonumentActionResolver.Action.DEFER) {
             return InteractionResult.PASS;
         }
@@ -134,29 +153,31 @@ public class MonumentBlock extends Block implements EntityBlock {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return InteractionResult.PASS;
         }
-        MonumentGestures.perform(serverPlayer, monument, hand, action);
+        MonumentGestures.perform(serverPlayer, monument, InteractionHand.MAIN_HAND, action);
         return InteractionResult.CONSUME;
     }
 
-    /**
-     * A relocated monument is the same altar: its item carried the exact block
-     * entity data (see the loot table's copy_nbt), so only the owner's home
-     * record needs to learn the new position. Cooldowns live on the player and
-     * are untouched either way.
-     */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer,
                             ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MonumentBlockEntity monument) {
+            // Loot table copy_custom_data stores relocated data under CUSTOM_DATA.BlockEntityTag
+            CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+            if (custom != null && !custom.isEmpty()) {
+                CompoundTag tag = custom.copyTag();
+                if (tag.contains("BlockEntityTag")) {
+                    monument.loadRelocatedTag(tag.getCompound("BlockEntityTag"), level.registryAccess());
+                }
+            }
             MonumentGestures.onRelocated((net.minecraft.server.level.ServerLevel) level, pos, monument);
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level,
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
                                 List<Component> tooltip, TooltipFlag flag) {
-        var beTag = net.minecraft.world.item.BlockItem.getBlockEntityData(stack);
+        CompoundTag beTag = ItemDataUtil.getBlockEntityTagCopy(stack);
         if (beTag != null && beTag.contains("GodId")) {
             tooltip.add(Component.translatable("runic_gods.monument.tooltip.relocated",
                     beTag.contains("OwnerName") ? beTag.getString("OwnerName") : "?")
@@ -176,19 +197,14 @@ public class MonumentBlock extends Block implements EntityBlock {
         String godId = monument.getGodId();
         if (godId == null || godId.isEmpty()) return;
         if (monument.hasHalo()) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () ->
+            ClientDist.run(() -> () ->
                     com.otectus.runic_gods.client.ClientPacketHooks.monumentHalo(godId, pos, random));
         }
         if (random.nextInt(12) != 0) return;
-        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () ->
+        ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.monumentAmbient(godId, pos));
     }
 
-    /**
-     * A destroyed monument takes its prayers and its previews with it. The break
-     * event only covers a player mining it; this also catches explosions, pistons
-     * and command replacement.
-     */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getServer() != null) {
@@ -200,6 +216,7 @@ public class MonumentBlock extends Block implements EntityBlock {
                 }
             }
             PendingConfirmation.clearForMonument(level, pos);
+            com.otectus.runic_gods.ceremony.CeremonyManager.cancelForAltar(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

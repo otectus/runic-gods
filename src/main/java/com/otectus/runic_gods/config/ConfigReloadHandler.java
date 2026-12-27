@@ -3,18 +3,19 @@ package com.otectus.runic_gods.config;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.apostasy.ScarEffectHandler;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.config.ModConfig;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * Re-derives what a configuration change affects on players who are already
  * online. Reloads arrive on the file-watcher thread, so the work is handed to
  * the server thread.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class ConfigReloadHandler {
 
     private ConfigReloadHandler() {

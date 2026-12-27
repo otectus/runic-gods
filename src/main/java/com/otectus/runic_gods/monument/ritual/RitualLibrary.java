@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.monument.ritual;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.devotion.DevotionEvents;
 import com.otectus.runic_gods.devotion.DevotionService;
 import com.otectus.runic_gods.devotion.DevotionState;
@@ -31,7 +33,10 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.IronGolem;
@@ -39,12 +44,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -70,7 +73,7 @@ final class RitualLibrary {
     private static final int MINUTE = 1200;
 
     /** One effect a ritual grants. */
-    record Fx(MobEffect effect, int amplifier, int ticks) {
+    record Fx(Holder<MobEffect> effect, int amplifier, int ticks) {
         MobEffectInstance instance() {
             return new MobEffectInstance(effect, ticks, amplifier, false, true, true);
         }
@@ -78,12 +81,12 @@ final class RitualLibrary {
         Component describe() {
             Component level = amplifier == 0 ? Component.empty()
                     : Component.literal(" ").append(Component.translatable("enchantment.level." + (amplifier + 1)));
-            return Component.translatable("runic_gods.ritual.effect_line", Component.translatable(effect.getDescriptionId()),
+            return Component.translatable("runic_gods.ritual.effect_line", Component.translatable(effect.value().getDescriptionId()),
                     level, FaithClock.describeTicks(ticks));
         }
     }
 
-    private static Fx fx(MobEffect effect, int amplifier, int ticks) {
+    private static Fx fx(Holder<MobEffect> effect, int amplifier, int ticks) {
         return new Fx(effect, amplifier, ticks);
     }
 
@@ -199,7 +202,7 @@ final class RitualLibrary {
                 List<Component> details = new ArrayList<>();
                 for (Fx effect : list) {
                     details.add(Component.translatable("runic_gods.ritual.aura_effect",
-                            Component.translatable(effect.effect().getDescriptionId()),
+                            Component.translatable(effect.effect().value().getDescriptionId()),
                             effect.amplifier() == 0 ? Component.empty()
                                     : Component.literal(" ").append(Component.translatable("enchantment.level." + (effect.amplifier() + 1)))));
                 }
@@ -239,8 +242,8 @@ final class RitualLibrary {
     }
 
     static String stackKey(ItemStack stack) {
-        return ForgeRegistries.ITEMS.getKey(stack.getItem()) + "x" + stack.getCount() + "#"
-                + (stack.getTag() == null ? 0 : stack.getTag().hashCode()) + "d" + stack.getDamageValue();
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()) + "x" + stack.getCount() + "#"
+                + stack.getComponentsPatch().hashCode() + "d" + stack.getDamageValue();
     }
 
     static boolean pay(ServerPlayer player, float favor) {
@@ -259,7 +262,7 @@ final class RitualLibrary {
         public RitualPlan plan(RitualContext context) {
             ItemStack work = context.workpiece();
             if (work.isEmpty() || !work.isDamageableItem() || !work.isDamaged()
-                    || (work.getTag() != null && work.getTag().getBoolean("Unbreakable"))) {
+                    || work.has(DataComponents.UNBREAKABLE)) {
                 return RitualPlan.refuse(Component.translatable("runic_gods.ritual.temper_item.no_workpiece"));
             }
             int slot = materialSlot(context.player(), work);
@@ -328,6 +331,19 @@ final class RitualLibrary {
                 return RitualPlan.refuse(Component.translatable("runic_gods.devotion.contract_active",
                         Component.literal(context.data().getDevotion().contract().objective)));
             }
+            long now = context.data().getClock().onlineTicks();
+            ObjectiveProgress progress = context.data().getDevotion().progress(spec.key());
+            progress.roll(now, spec);
+            ObjectiveProgress.Offer blocked = progress.blocked(now, spec);
+            if (blocked == ObjectiveProgress.Offer.COOLDOWN) {
+                return RitualPlan.refuse(Component.translatable("runic_gods.devotion.cooling",
+                        com.otectus.runic_gods.devotion.DevotionText.name(spec),
+                        FaithClock.describeTicks(progress.cooldownEnd() - now)));
+            }
+            if (blocked == ObjectiveProgress.Offer.LIMITED) {
+                return RitualPlan.refuse(Component.translatable("runic_gods.devotion.limited",
+                        com.otectus.runic_gods.devotion.DevotionText.name(spec)));
+            }
             return RitualPlan.of(spec.key(), List.of(
                     Component.translatable("runic_gods.ritual.contract.begins",
                             com.otectus.runic_gods.devotion.DevotionText.name(spec)),
@@ -337,9 +353,10 @@ final class RitualLibrary {
 
         @Override
         public boolean perform(RitualContext context, RitualPlan plan) {
-            DevotionService.begin(context.player(), objective(context), 1.5);
+            Component reply = DevotionService.begin(context.player(), objective(context), 1.5);
             DevotionState.Contract contract = context.data().getDevotion().contract();
             if (contract == null) {
+                context.player().sendSystemMessage(reply);
                 return false;
             }
             feedback(context, SoundEvents.AMETHYST_BLOCK_CHIME, ParticleTypes.ELECTRIC_SPARK);
@@ -637,7 +654,7 @@ final class RitualLibrary {
         public boolean perform(RitualContext context, RitualPlan plan) {
             List<LivingEntity> undead = context.level().getEntitiesOfClass(LivingEntity.class,
                     context.player().getBoundingBox().inflate(32),
-                    entity -> entity.isAlive() && entity.getMobType() == MobType.UNDEAD);
+                    entity -> entity.isAlive() && entity.getType().is(EntityTypeTags.UNDEAD));
             undead.forEach(entity -> entity.addEffect(new MobEffectInstance(MobEffects.GLOWING, MINUTE, 0, false, false), context.player()));
             context.player().sendSystemMessage(Component.translatable("runic_gods.ritual.soul_audit.result", undead.size())
                     .withStyle(ChatFormatting.DARK_AQUA));
@@ -664,7 +681,8 @@ final class RitualLibrary {
                 return RitualPlan.refuse(Component.translatable("runic_gods.monument.ability.arcane_study.no_xp", LEVELS));
             }
             boolean enchanted = work.isEnchanted() || work.is(Items.ENCHANTED_BOOK);
-            boolean potion = !PotionUtils.getMobEffects(work).isEmpty();
+            PotionContents contents = work.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+            boolean potion = contents.hasEffects();
             if (work.isEmpty() || (!enchanted && !potion)) {
                 return RitualPlan.refuse(Component.translatable("runic_gods.ritual.arcane_study.no_workpiece"));
             }
@@ -672,7 +690,7 @@ final class RitualLibrary {
             ObjectiveSpec spec = DevotionService.activeSpec(player, type);
             ObjectiveProgress progress = DevotionService.progressFor(player, type);
             String key = spec == null ? null : enchanted ? DevotionEvents.categoryOf(spec, work)
-                    : String.valueOf(ForgeRegistries.POTIONS.getKey(PotionUtils.getPotion(work)));
+                    : contents.potion().flatMap(h -> h.unwrapKey().map(k -> k.location().toString())).orElse("minecraft:empty");
             if (spec == null || progress == null || key == null) {
                 return RitualPlan.refuse(Component.translatable("runic_gods.ritual.arcane_study.not_research"));
             }
@@ -805,9 +823,9 @@ final class RitualLibrary {
 
     /** Wild Pact: two boons and one bane, drawn and shown before you accept, for a duration you choose. */
     static final class WildPact implements Ritual {
-        static final List<MobEffect> BOONS = List.of(MobEffects.LUCK, MobEffects.DAMAGE_BOOST,
+        static final List<Holder<MobEffect>> BOONS = List.of(MobEffects.LUCK, MobEffects.DAMAGE_BOOST,
                 MobEffects.MOVEMENT_SPEED, MobEffects.DAMAGE_RESISTANCE);
-        static final List<MobEffect> BANES = List.of(MobEffects.HUNGER, MobEffects.UNLUCK, MobEffects.WEAKNESS);
+        static final List<Holder<MobEffect>> BANES = List.of(MobEffects.HUNGER, MobEffects.UNLUCK, MobEffects.WEAKNESS);
         static final List<String> DURATIONS = List.of("5", "10", "15");
 
         static int minutes(RitualContext context) {
@@ -844,7 +862,7 @@ final class RitualLibrary {
             List<String> applied = new ArrayList<>();
             for (Fx effect : effects) {
                 context.player().addEffect(effect.instance());
-                applied.add(ForgeRegistries.MOB_EFFECTS.getKey(effect.effect()) + "@" + effect.amplifier());
+                applied.add(BuiltInRegistries.MOB_EFFECT.getKey(effect.effect().value()) + "@" + effect.amplifier());
             }
             context.state().drew(context.godKey(), "wild_pact");
             context.state().setPact(new RitualState.Pact(List.copyOf(applied),
@@ -938,20 +956,25 @@ final class RitualLibrary {
         private static final int RADIUS = 8;
         private static final int MAX_PLOTS = 32;
         private static final long PLOT_COOLDOWN = 24_000L;
-        private static final Map<String, Long> GROWN = new ConcurrentHashMap<>();
+        private static final Map<String, Long> GROWN_FALLBACK = new ConcurrentHashMap<>();
 
         static List<BlockPos> plots(RitualContext context) {
             List<BlockPos> plots = new ArrayList<>();
             ServerLevel level = context.level();
             BlockPos center = context.monument().getBlockPos();
             long now = context.gameTime();
+            com.otectus.runic_gods.worldstate.GodWorldState worldState =
+                    level.getServer() == null ? null : com.otectus.runic_gods.worldstate.GodWorldState.get(level.getServer());
             for (BlockPos pos : BlockPos.betweenClosed(center.offset(-RADIUS, -2, -RADIUS), center.offset(RADIUS, 2, RADIUS))) {
                 if (plots.size() >= MAX_PLOTS) break;
                 if (!level.isLoaded(pos) || !level.mayInteract(context.player(), pos)) continue;
                 BlockState state = level.getBlockState(pos);
                 if (!(state.getBlock() instanceof CropBlock crop) || crop.isMaxAge(state)) continue;
-                Long last = GROWN.get(key(level, pos));
-                if (last != null && now - last < PLOT_COOLDOWN) continue;
+                String plotKey = key(level, pos);
+                long last = worldState != null
+                        ? worldState.seasonalPlotLastTick(plotKey)
+                        : GROWN_FALLBACK.getOrDefault(plotKey, -1L);
+                if (last >= 0L && now >= last && now - last < PLOT_COOLDOWN) continue;
                 plots.add(pos.immutable());
             }
             return plots;
@@ -979,8 +1002,10 @@ final class RitualLibrary {
             }
             ServerLevel level = context.level();
             long now = context.gameTime();
-            if (GROWN.size() > 4096) {
-                GROWN.entrySet().removeIf(entry -> now - entry.getValue() >= PLOT_COOLDOWN);
+            com.otectus.runic_gods.worldstate.GodWorldState worldState =
+                    level.getServer() == null ? null : com.otectus.runic_gods.worldstate.GodWorldState.get(level.getServer());
+            if (worldState == null && GROWN_FALLBACK.size() > 4096) {
+                GROWN_FALLBACK.entrySet().removeIf(entry -> now - entry.getValue() >= PLOT_COOLDOWN);
             }
             for (BlockPos pos : plots) {
                 BlockState state = level.getBlockState(pos);
@@ -989,15 +1014,20 @@ final class RitualLibrary {
                     com.otectus.runic_gods.vfx.CosmeticBursts.burst(level, com.otectus.runic_gods.vfx.CosmeticCategory.RITUAL,
                             context.monument().getBlockPos().hashCode(), ParticleTypes.HAPPY_VILLAGER,
                             Vec3.atCenterOf(pos), 3, 0.3, 0);
-                    GROWN.put(key(level, pos), now);
+                    String plotKey = key(level, pos);
+                    if (worldState != null) {
+                        worldState.recordSeasonalPlot(plotKey, now, PLOT_COOLDOWN);
+                    } else {
+                        GROWN_FALLBACK.put(plotKey, now);
+                    }
                 }
             }
             feedback(context, SoundEvents.AMETHYST_BLOCK_CHIME, ParticleTypes.SPORE_BLOSSOM_AIR);
             return true;
         }
 
-        static void clearForTests() {
-            GROWN.clear();
+        public static void clearForTests() {
+            GROWN_FALLBACK.clear();
         }
     }
 

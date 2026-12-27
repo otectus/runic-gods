@@ -2,17 +2,16 @@ package com.otectus.runic_gods.compat.jei;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.compat.IntegrationRegistry;
-import com.otectus.runic_gods.content.RuneItem;
-import com.otectus.runic_gods.item.ChallengeTokenItem;
-import com.otectus.runic_gods.item.DeitySigilItem;
 import com.otectus.runic_gods.recipe.BindRuneRecipe;
 import com.otectus.runic_gods.registry.ModItems;
+import com.otectus.runic_gods.util.ItemDataUtil;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.ICraftingGridHelper;
-import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.extensions.vanilla.crafting.ICraftingCategoryExtension;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -21,28 +20,34 @@ import mezz.jei.api.registration.IVanillaCategoryExtensionRegistration;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * JEI: each god's rune, sigil and challenge token is its own entry; the rune
- * binding recipe shows the unbound rune it needs, which vanilla matching
- * cannot express; and the items whose use is a gesture rather than a recipe
- * carry a short note. Discovered by JEI's own scan, so it never loads without JEI.
- */
 @JeiPlugin
 public final class RunicGodsJeiPlugin implements IModPlugin {
 
-    private static final ResourceLocation UID = new ResourceLocation(RunicGodsMod.MODID, "jei");
+    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "jei");
 
-    /** The god an item is bound to, as JEI's subtype key. */
-    private static final IIngredientSubtypeInterpreter<ItemStack> BY_GOD = (stack, context) ->
-            stack.hasTag() && stack.getTag().contains(RuneItem.TAG_GOD_ID)
-                    ? stack.getTag().getString(RuneItem.TAG_GOD_ID) : IIngredientSubtypeInterpreter.NONE;
+    private static final ISubtypeInterpreter<ItemStack> BY_GOD = new ISubtypeInterpreter<>() {
+        @Override
+        public @Nullable Object getSubtypeData(ItemStack ingredient, UidContext context) {
+            return ItemDataUtil.getGodIdRaw(ingredient);
+        }
+
+        @Override
+        public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context) {
+            String raw = ItemDataUtil.getGodIdRaw(ingredient);
+            return raw != null ? raw : "";
+        }
+    };
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -60,7 +65,7 @@ public final class RunicGodsJeiPlugin implements IModPlugin {
     @Override
     public void registerVanillaCategoryExtensions(IVanillaCategoryExtensionRegistration registration) {
         if (!IntegrationRegistry.mayHook(IntegrationRegistry.Integration.JEI)) return;
-        registration.getCraftingCategory().addCategoryExtension(BindRuneRecipe.class, BindRune::new);
+        registration.getCraftingCategory().addExtension(BindRuneRecipe.class, new BindRuneExtension());
     }
 
     @Override
@@ -74,20 +79,21 @@ public final class RunicGodsJeiPlugin implements IModPlugin {
         registration.addIngredientInfo(ModItems.DEITY_SIGIL.get(), Component.translatable("runic_gods.jei.sigil"));
         registration.addIngredientInfo(ModItems.RUINED_IDOL.get(), Component.translatable("runic_gods.jei.idol"));
         List<ItemStack> locators = new ArrayList<>();
-        for (RegistryObject<net.minecraft.world.item.Item> locator : ModItems.getAllLocators()) {
+        for (DeferredItem<Item> locator : ModItems.getAllLocators()) {
             locators.add(new ItemStack(locator.get()));
         }
         registration.addItemStackInfo(locators, Component.translatable("runic_gods.jei.locator"));
         IntegrationRegistry.markHooked(IntegrationRegistry.Integration.JEI, "rune binding, subtypes and item notes");
     }
 
-    /** The binding recipe in the crafting grid: the unbound rune first, then the god's extras. */
-    private record BindRune(BindRuneRecipe recipe) implements ICraftingCategoryExtension {
+    private static final class BindRuneExtension implements ICraftingCategoryExtension<BindRuneRecipe> {
         @Override
-        public void setRecipe(IRecipeLayoutBuilder builder, ICraftingGridHelper grid, IFocusGroup focuses) {
+        public void setRecipe(RecipeHolder<BindRuneRecipe> holder, IRecipeLayoutBuilder builder,
+                              ICraftingGridHelper grid, IFocusGroup focuses) {
+            BindRuneRecipe recipe = holder.value();
             List<List<ItemStack>> inputs = new ArrayList<>();
             inputs.add(List.of(new ItemStack(ModItems.RUNE.get())));
-            for (Ingredient ingredient : recipe.getIngredients()) {
+            for (Ingredient ingredient : recipe.declaredIngredients()) {
                 inputs.add(List.of(ingredient.getItems()));
             }
             ItemStack result = recipe.getResultItem(RegistryAccess.EMPTY);
@@ -96,8 +102,8 @@ public final class RunicGodsJeiPlugin implements IModPlugin {
         }
 
         @Override
-        public ResourceLocation getRegistryName() {
-            return recipe.getId();
+        public Optional<ResourceLocation> getRegistryName(RecipeHolder<BindRuneRecipe> holder) {
+            return Optional.of(holder.id());
         }
     }
 }

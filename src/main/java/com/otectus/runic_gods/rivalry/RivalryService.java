@@ -19,11 +19,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -44,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * nothing. OFF runs nothing at all. LEGACY keeps the 0.2 follower-count
  * scheduler for packs that want harsher pressure (see {@link EventScheduler}).
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class RivalryService {
 
     /** A reconciliation needs the second prayer within this many ticks of the first. */
@@ -194,7 +195,7 @@ public final class RivalryService {
                             : favor > 0f ? "runic_gods.rivalry.victory.contest" : "runic_gods.rivalry.victory",
                     own == null ? patron : own.displayName(), rival == null ? avatarGod.toString() : rival.displayName(),
                     Math.round(favor)).withStyle(ChatFormatting.GOLD));
-            MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.RivalContestEvent(victor, canonical(patron),
+            NeoForge.EVENT_BUS.post(new RunicGodsEvents.RivalContestEvent(victor, canonical(patron),
                     avatarGod.toString(), contestant, counted));
         }
         state.setDirty();
@@ -256,7 +257,7 @@ public final class RivalryService {
                     first == null ? godA : first.displayName(), second == null ? godB : second.displayName(),
                     Math.round(favor)).withStyle(ChatFormatting.AQUA));
         }
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.ReconciliationEvent(a, b, godA, godB));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.ReconciliationEvent(a, b, godA, godB));
         RunicGodsMod.LOGGER.info("{} ({}) and {} ({}) reconciled", a.getName().getString(), godA,
                 b.getName().getString(), godB);
         return true;

@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.content;
 
+import com.otectus.runic_gods.util.ClientDist;
+
 import com.otectus.runic_gods.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -45,8 +47,22 @@ public class RuinedIdolBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                  InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
+                                               BlockHitResult hit) {
+        return handleUse(level, pos, player, InteractionHand.MAIN_HAND);
+    }
+
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level,
+                                                                  BlockPos pos, Player player, InteractionHand hand,
+                                                                  BlockHitResult hit) {
+        handleUse(level, pos, player, hand);
+        return level.isClientSide()
+                ? net.minecraft.world.ItemInteractionResult.SUCCESS
+                : net.minecraft.world.ItemInteractionResult.CONSUME;
+    }
+
+    private InteractionResult handleUse(Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
@@ -83,8 +99,7 @@ public class RuinedIdolBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable BlockGetter level,
-                                 List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("runic_gods.ruined_idol.tooltip")
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("runic_gods.ruined_idol.tooltip2")
@@ -94,7 +109,7 @@ public class RuinedIdolBlock extends Block implements EntityBlock {
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
         // Ambience: the client hook applies the monument-ambience and ambient switches, the tier and the budget.
-        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT, () -> () ->
+        ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.idolAmbient(pos, random));
     }
 }

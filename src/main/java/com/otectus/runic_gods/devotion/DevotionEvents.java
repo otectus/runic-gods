@@ -1,5 +1,9 @@
 package com.otectus.runic_gods.devotion;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
@@ -25,7 +29,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.entity.animal.Animal;
@@ -38,7 +47,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MilkBucketItem;
 import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CocoaBlock;
@@ -46,28 +54,25 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.brewing.PlayerBrewedPotionEvent;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.AnvilRepairEvent;
-import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
-import net.minecraftforge.event.entity.player.PlayerDestroyItemEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.TradeWithVillagerEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.brewing.PlayerBrewedPotionEvent;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.AnvilRepairEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerDestroyItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -85,7 +90,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * state - a harvest waiting for its replant, an open enchanting table, who
  * last healed whom - is bounded and cleared on logout and server stop.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class DevotionEvents {
 
     private record PendingPlot(String dimension, BlockPos pos, long gameTime) {
@@ -104,9 +109,9 @@ public final class DevotionEvents {
     private static final Map<UUID, String> LAST_ENCHANT_CREDIT = new ConcurrentHashMap<>();
 
     private static final TagKey<net.minecraft.world.level.block.Block> NATURAL_GROUND = TagKey.create(
-            Registries.BLOCK, new ResourceLocation(RunicGodsMod.MODID, "natural_ground"));
+            Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "natural_ground"));
     private static final TagKey<net.minecraft.world.item.Item> TRADE_CURRENCY = TagKey.create(
-            Registries.ITEM, new ResourceLocation(RunicGodsMod.MODID, "trade_currency"));
+            Registries.ITEM, ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "trade_currency"));
 
     private DevotionEvents() {
     }
@@ -121,7 +126,7 @@ public final class DevotionEvents {
     }
 
     private static String itemId(ItemStack stack) {
-        return String.valueOf(ForgeRegistries.ITEMS.getKey(stack.getItem()));
+        return String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
     /** The first of the objective's category tags the stack carries, or null. */
@@ -183,14 +188,16 @@ public final class DevotionEvents {
 
     /** Shared brewing progression for vanilla stands and Immersive Brewing vessels. */
     public static void creditBrewed(ServerPlayer player, ItemStack stack, @Nullable String fallbackKey) {
-        if (player instanceof FakePlayer || stack.isEmpty() || PotionUtils.getMobEffects(stack).isEmpty()) {
+        if (player instanceof FakePlayer || stack.isEmpty()) {
             return;
         }
-        var rawPotion = PotionUtils.getPotion(stack);
-        var potion = ForgeRegistries.POTIONS.getKey(rawPotion);
-        String key = rawPotion != net.minecraft.world.item.alchemy.Potions.EMPTY && potion != null
-                ? potion.toString()
-                : fallbackKey;
+        PotionContents contents = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        if (!contents.hasEffects()) {
+            return;
+        }
+        String key = contents.potion()
+                .map(holder -> holder.unwrapKey().map(k -> k.location().toString()).orElse(null))
+                .orElse(fallbackKey);
         if (key != null && !key.isBlank()) {
             DevotionService.progress(player, ObjectiveType.BREW_DISTINCT, key, 1, spec -> true);
         }
@@ -210,7 +217,8 @@ public final class DevotionEvents {
                 && output.getDamageValue() < left.getDamageValue()) {
             DevotionService.progress(player, ObjectiveType.REPAIR, itemId(left), 1, spec -> true);
         }
-        if (EnchantmentHelper.getEnchantments(output).size() > EnchantmentHelper.getEnchantments(left).size()) {
+        if (output.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).size()
+                > left.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).size()) {
             DevotionService.progress(player, ObjectiveType.ENCHANT_CATEGORY, spec -> categoryOf(spec, left), 1);
         }
     }
@@ -224,11 +232,9 @@ public final class DevotionEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) {
-            return;
-        }
-        ServerPlayer player = real(event.player);
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        
+        ServerPlayer player = real(event.getEntity());
         if (player == null) {
             return;
         }
@@ -271,7 +277,7 @@ public final class DevotionEvents {
             return;
         }
         ServerLevel level = player.serverLevel();
-        String type = String.valueOf(ForgeRegistries.ENTITY_TYPES.getKey(victim.getType()));
+        String type = String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()));
 
         DevotionService.progress(player, ObjectiveType.DISTINCT_KILLS, spec -> killCounts(spec, victim, level) ? type : null, 1);
         DevotionService.progress(player, ObjectiveType.SETTLEMENT_DEFENSE, spec -> nearMeetingPoint(level, victim.blockPosition(),
@@ -289,8 +295,8 @@ public final class DevotionEvents {
         DevotionService.contractProgress(player, ObjectiveType.PROTECT_WARD, 1, contract -> threatenedWard(contract, victim, level));
         DevotionService.contractProgress(player, ObjectiveType.WAGER, 1, contract -> true);
         DevotionService.contractProgress(player, ObjectiveType.MARKED_HUNT, 1, contract -> {
-            MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(contract.data.getString("Mark")));
-            return mark != null && player.hasEffect(mark);
+            ResourceLocation markId = ResourceLocation.tryParse(contract.data.getString("Mark"));
+            return markId != null && BuiltInRegistries.MOB_EFFECT.getHolder(markId).map(player::hasEffect).orElse(false);
         });
     }
 
@@ -304,14 +310,14 @@ public final class DevotionEvents {
         }
         String mobType = spec.stringParam("mob_type");
         if (mobType != null) {
-            MobType wanted = switch (mobType) {
-                case "undead" -> MobType.UNDEAD;
-                case "arthropod" -> MobType.ARTHROPOD;
-                case "illager" -> MobType.ILLAGER;
-                case "water" -> MobType.WATER;
-                default -> null;
+            boolean matchesType = switch (mobType) {
+                case "undead" -> victim.getType().is(EntityTypeTags.UNDEAD);
+                case "arthropod" -> victim.getType().is(EntityTypeTags.ARTHROPOD);
+                case "illager" -> victim.getType().is(EntityTypeTags.ILLAGER);
+                case "water" -> victim.getType().is(EntityTypeTags.AQUATIC);
+                default -> false;
             };
-            if (wanted == null || victim.getMobType() != wanted) {
+            if (!matchesType) {
                 return false;
             }
         }
@@ -363,11 +369,13 @@ public final class DevotionEvents {
             return true;
         }
         long now = level.getServer().overworld().getGameTime();
+        long memoryTicks = contract.data.contains("AttackerMemoryTicks")
+                ? Math.max(20L, contract.data.getLong("AttackerMemoryTicks")) : 200L;
         ListTag attackers = contract.data.getList("Attackers", Tag.TAG_STRING);
         for (int i = 0; i < attackers.size(); i++) {
             String[] parts = attackers.getString(i).split("@");
             if (parts.length == 2 && parts[0].equals(victim.getUUID().toString())
-                    && now - Long.parseLong(parts[1]) <= 200L) {
+                    && now - Long.parseLong(parts[1]) <= memoryTicks) {
                 return true;
             }
         }
@@ -399,9 +407,9 @@ public final class DevotionEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
-        if (target.level().isClientSide() || event.getAmount() <= 0f) {
+        if (target.level().isClientSide() || event.getNewDamage() <= 0f) {
             return;
         }
         Entity attacker = event.getSource().getEntity();
@@ -409,6 +417,10 @@ public final class DevotionEvents {
         // Remember who struck a ward, so killing its attacker counts as defending it.
         if (attacker != null && server != null && !(target instanceof Enemy)) {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                PlayerDivinityData div = PlayerDivinityCapability.get(player).orElse(null);
+                if (div == null || div.getDevotion().contract() == null) {
+                    continue;
+                }
                 DevotionState.Contract contract = DevotionService.activeContract(player, ObjectiveType.PROTECT_WARD);
                 if (contract != null && contract.data.hasUUID("Ward") && contract.data.getUUID("Ward").equals(target.getUUID())) {
                     ListTag attackers = contract.data.getList("Attackers", Tag.TAG_STRING);
@@ -550,7 +562,7 @@ public final class DevotionEvents {
         if (habitat != null && inTags(habitat, "blocks", placed, "#minecraft:saplings", "#minecraft:flowers")
                 && player.level().getBlockState(pos.below()).is(groundTag(habitat))) {
             ObjectiveProgress progress = DevotionService.progressFor(player, ObjectiveType.PLANT_HABITAT);
-            String block = String.valueOf(ForgeRegistries.BLOCKS.getKey(placed.getBlock()));
+            String block = String.valueOf(BuiltInRegistries.BLOCK.getKey(placed.getBlock()));
             if (progress != null && !progress.seen().contains("pos:" + dimension + ":" + pos.toShortString())) {
                 progress.addKind(block);
             }
@@ -619,15 +631,20 @@ public final class DevotionEvents {
         if (player == null || target == player || instance == null) {
             return;
         }
-        MobEffect effect = instance.getEffect();
+        var effectHolder = instance.getEffect();
+        MobEffect effect = effectHolder.value();
         if (target instanceof Enemy && effect.getCategory() == MobEffectCategory.HARMFUL) {
-            var id = ForgeRegistries.MOB_EFFECTS.getKey(effect);
+            var id = BuiltInRegistries.MOB_EFFECT.getKey(effect);
             if (id != null) {
                 DevotionService.progress(player, ObjectiveType.AFFLICT_DISTINCT, id.toString(), 1, spec -> true);
             }
         }
-        if (effect == MobEffects.REGENERATION && DevotionService.isLegitimateAlly(target)) {
-            HEAL_MARKS.put(target.getUUID(), new HealMark(player.getUUID(), gameTime(player) + instance.getDuration()));
+        if (effectHolder.is(MobEffects.REGENERATION) && DevotionService.isLegitimateAlly(target)) {
+            long now = gameTime(player);
+            if (HEAL_MARKS.size() > 256) {
+                HEAL_MARKS.values().removeIf(mark -> now > mark.untilTick());
+            }
+            HEAL_MARKS.put(target.getUUID(), new HealMark(player.getUUID(), now + instance.getDuration()));
         }
     }
 
@@ -642,8 +659,13 @@ public final class DevotionEvents {
             return;
         }
         if (projectile instanceof ThrownPotion potion) {
-            boolean heals = PotionUtils.getMobEffects(potion.getItem()).stream()
-                    .anyMatch(effect -> effect.getEffect() == MobEffects.HEAL);
+            boolean heals = false;
+            for (MobEffectInstance eff : potion.getItem().getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects()) {
+                if (eff.getEffect().is(MobEffects.HEAL)) {
+                    heals = true;
+                    break;
+                }
+            }
             if (heals) {
                 long until = gameTime(owner) + 2L;
                 for (LivingEntity ally : projectile.level().getEntitiesOfClass(LivingEntity.class,
@@ -738,9 +760,9 @@ public final class DevotionEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onPickup(EntityItemPickupEvent event) {
-        ServerPlayer player = real(event.getEntity());
-        if (player == null || event.isCanceled()) {
+    public static void onPickup(ItemEntityPickupEvent.Post event) {
+        ServerPlayer player = real(event.getPlayer());
+        if (player == null) {
             return;
         }
         ObjectiveProgress progress = DevotionService.progressFor(player, ObjectiveType.RECOVER_BELONGINGS);
@@ -753,7 +775,7 @@ public final class DevotionEvents {
             return;
         }
         ListTag drops = progress.scratch().getList("Drops", Tag.TAG_STRING);
-        String picked = event.getItem().getUUID().toString();
+        String picked = event.getItemEntity().getUUID().toString();
         for (int i = 0; i < drops.size(); i++) {
             if (drops.getString(i).equals(picked)) {
                 drops.remove(i);
@@ -829,6 +851,8 @@ public final class DevotionEvents {
         UUID id = event.getEntity().getUUID();
         ENCHANT_SEEDS.remove(id);
         HARVESTS.remove(id);
+        HEAL_MARKS.values().removeIf(mark -> mark.healer().equals(id));
+        RECENT_DROPS.remove(id);
         LAST_CRAFT_CREDIT.remove(id);
         LAST_ENCHANT_CREDIT.remove(id);
     }

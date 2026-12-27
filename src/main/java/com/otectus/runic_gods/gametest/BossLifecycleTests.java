@@ -16,8 +16,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -27,7 +27,7 @@ import java.util.UUID;
  *
  * The reward test works on the participation ledger rather than on the loot
  * drop itself. A mock {@code ServerPlayer} cannot log in under GameTest (its
- * connection has no channel) and {@code makeMockPlayer()} is not in the level,
+ * connection has no channel) and {@code makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE)} is not in the level,
  * so {@code collectParticipants} could never resolve one; the ledger and its
  * gate are the layer directly below that lookup and are what decides the
  * answer. Each state-mutating test owns its batch.
@@ -45,9 +45,9 @@ public class BossLifecycleTests {
         GodBossEntity boss = GameTestSupport.spawnBoss(helper, AUREX, SPAWN);
 
         helper.runAfterDelay(2, () -> {
-            Player fighter = helper.makeMockSurvivalPlayer();
+            Player fighter = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             fighter.setPos(boss.getX() + 2, boss.getY(), boss.getZ());
-            Player bystander = helper.makeMockSurvivalPlayer();
+            Player bystander = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
             bystander.setPos(boss.getX() + 3, boss.getY(), boss.getZ());
 
             float maxHealth = boss.getMaxHealth();

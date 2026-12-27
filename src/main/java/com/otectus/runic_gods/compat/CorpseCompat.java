@@ -3,7 +3,7 @@ package com.otectus.runic_gods.compat;
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;

@@ -8,7 +8,7 @@ import java.util.Optional;
  * Single place where a raw id string becomes a ResourceLocation.
  *
  * Ids reach us from NBT, datapack JSON and commands, so a bare {@code "umbriel"}
- * is common and {@code new ResourceLocation(...)} would throw on anything
+ * is common and {@code ResourceLocation.parse(...)} would throw on anything
  * malformed. {@code ResourceLocation.tryParse} alone is not enough either: it
  * silently defaults a bare string to the {@code minecraft} namespace, which is
  * never what this mod means.
@@ -33,7 +33,7 @@ public final class RunicIds {
             }
             return qualified;
         }
-        return new ResourceLocation(ownerNamespace, raw);
+        return ResourceLocation.fromNamespaceAndPath(ownerNamespace, raw);
     }
 
     /** Same resolution, but empty instead of throwing. Safe on a render thread. */

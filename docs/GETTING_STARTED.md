@@ -1,26 +1,27 @@
 # Getting Started
 
-Runic Gods is a datapack-first divine progression mod for Minecraft **1.20.1** (Forge). You bind yourself to a patron god at a monument you consecrate, earn favor through prayer, offerings, and devotion objectives, unlock four tiers of blessings and monument rituals, and confront divine avatars for signature weapons and deity sigils.
+Runic Gods **0.4.0: The Living Pantheon** is a datapack-first divine progression and religious worldbuilding mod supporting both **Minecraft 1.20.1 (Forge)** and **Minecraft 1.21.1 (NeoForge)** with full core feature parity. You can explore biome-specific shrines and temples, interact with Temple Acolytes, bind yourself to a patron god at a monument you consecrate, earn favor through prayer, offerings, ceremonies, quests, and devotion objectives, unlock four tiers of blessings and monument rituals, and confront divine avatars for signature weapons and deity sigils.
 
 Everything in the pantheon is data-driven, and the built-in **Divine Codex** book updates its patron and world-rules pages directly from the server's loaded definitions and configuration.
 
 ## Requirements
 
-Install Runic Gods (`0.3.4`) and its required libraries on both the client and the server. Client and server must run the same Runic Gods version (network protocol `7`).
+Install Runic Gods (`0.4.0`) and its required libraries on both the client and the server. Client and server must run the same Runic Gods version (network protocol `8`).
 
-| Mod / Dependency | Version | Requirement | Side | Notes |
-|---|---|---|---|---|
-| Minecraft | `1.20.1` | Required | Client & Server | Targets `1.20.1` (`[1.20.1,1.20.2)`) |
-| Minecraft Forge | `47.2.0` – `47.x` | Required | Client & Server | Java `17` required |
-| GeckoLib | `4.8.3` – `4.x` | Required | Client & Server | Boss entity models and animations |
-| Lodestone | `1.20.1-1.6.4.1` | Required | Client & Server | Pinned to CurseForge file `6213794` (`1.20.1-1.6.4.1`) |
-| Curios API | `5.9.1+1.20.1` (5.x) | Required | Client & Server | Required by Lodestone; Runic Gods adds no Curios slots |
-| BrassAmber Battletowers (`ba_bt`) | `1.0`+ (3.0 beta tested) | Optional | Client & Server | Replaces tower golems with god avatars |
-| Iron's Spells 'n Spellbooks | `1.20.1` (3.16.4 tested) | Optional | Client & Server | Avatars cast spells and drop scrolls; built-in fallbacks run if absent |
-| Simply Swords | `1.20.1` | Optional | Client & Server | Datapacks/gods may reference Simply Swords weapon IDs |
-| JEI (`jei`) | `15.x` (`15.20+`) | Optional | Client | Recipe previews, bind-rune handling, and per-god item subtypes |
-| Jade (`jade`) | `11.x` (`11.13+`) | Optional | Client (discovered on server) | Monument and ruined idol inspection tooltips |
-| playerAnimator | `1.0.2-rc1+1.20` | Optional | Client | Player kneeling and ritual body animations |
+| Mod / Dependency | Forge 1.20.1 | NeoForge 1.21.1 | Requirement | Side | Notes |
+|---|---|---|---|---|---|
+| Minecraft | `1.20.1` (`[1.20.1,1.20.2)`) | `1.21.1` (`[1.21.1,1.22)`) | Required | Client & Server | Java `17` (1.20.1) / Java `21` (1.21.1) |
+| Mod Loader | Forge `47.2.0` – `47.x` | NeoForge `21.1.150` – `21.1.x` | Required | Client & Server | Tested on Forge `47.4.23` and NeoForge `21.1.250` / `21.1.268` |
+| GeckoLib | `4.8.3` – `4.x` (`4.8.6` tested) | `4.8.3` – `4.x` (`4.9.6` tested) | Required | Client & Server | Boss entity models and animations |
+| Lodestone | `1.20.1-1.6.4.1` (file `6213794`) | Optional (`1.8.2` tested absent & present; native VFX) | Required (Forge only) | Client & Server | Client semantic VFX ribbons on Forge; NeoForge uses native vanilla VFX emitters |
+| Curios API | `5.9.1+1.20.1` (`5.14.1` tested) | Optional (`9.6.1+1.21.1` tested absent & present) | Required by Lodestone (Forge only) | Client & Server | Runic Gods adds no Curios slots |
+| BrassAmber Battletowers (`ba_bt`) | `1.0`+ (`3.0.0-beta3.2.1` tested) | Not available on 1.21.1 (standalone Temples & Challenge Rite active) | Optional | Client & Server | Replaces tower golems with god avatars on Forge 1.20.1 |
+| Iron's Spells 'n Spellbooks | `1.20.1` (`3.16.5` tested) | `1.21.1` (`3.16.4` tested) | Optional | Client & Server | Avatars cast spells and drop scrolls; built-in fallbacks run if absent |
+| Simply Swords | `1.20.1` | `1.21.1` | Optional | Client & Server | Datapacks/gods may reference Simply Swords weapon IDs |
+| JEI (`jei`) | `15.x` (`15.20+`) | `19.x` (`19.44+`) | Optional | Client | Recipe previews, bind-rune handling, and per-god item subtypes |
+| Jade (`jade`) | `11.x` (`11.13+`) | `15.x` | Optional | Client (discovered on server) | Monument and ruined idol inspection tooltips |
+| playerAnimator | `1.0.2-rc1+1.20` | `2.0.0+` | Optional | Client | Player kneeling and ritual body animations |
+| MCA Reborn & Add-ons / Townstead | Optional (reflection) | Optional (reflection) | Optional | Client & Server | Contextual dialogue, quests, reputation, kingdoms, crime, activities, and Townstead settlement patronage |
 
 ## Keybinds and controls
 
@@ -36,7 +37,9 @@ Install Runic Gods (`0.3.4`) and its required libraries on both the client and t
 | **Right-click** | Use Item | Holding Divine Codex | Opens the Divine Codex |
 | **Right-click** | Use Item | Holding a melee Divine Weapon | Activates the weapon's divine ability |
 | **Sneak + Right-click** | Sneak + Use Item | Holding Lifewood Bow or loaded Lifewood Crossbow | Fires **Stormstrike** (bow) or **Ensnaring Shot** (crossbow) |
-| **Right-click** | Use Item | Holding a God Locator (in air) | Points toward the nearest recorded arena of that god (distance, direction, coordinates, status) |
+| **Right-click** | Use Item | Holding a God Locator (in air) | Points toward the nearest recorded arena of that god, or falls back to that deity's nearest **Temple Sanctuary** or **Roadside Shrine** |
+| **Right-click** | Use Item | Holding a **Pilgrim's Lantern** or **Sanctuary Scroll** | Guides you toward the nearest Sacred Site (or charts a shrine/temple location) |
+| **Right-click** | Use Item | At a **Sacred Altar** or **Inscribed Stele** | Performs a staged pilgrimage/ceremony (or reads deity lore & advances pilgrimage quests); sneak-use a Temple Sanctuary Altar with a Challenge Token to summon that god's Avatar |
 | **Sneak + Right-click** | Sneak + Use Item | Holding a Deity Sigil or Locator (in air) | Completes a pending **Timeline Swap** / **Ledger Mark** return, or ends an active **Wild Pact** early |
 | **Right-click** | Use Item | Holding a Deity Sigil near a dead respawning tower arena | Summons a rematch at that tower (`48`-block range or inside arena bounds) |
 

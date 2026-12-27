@@ -59,6 +59,11 @@ public final class RitualService {
         return RITUALS.keySet();
     }
 
+    /** Clears transient in-memory ritual tracking on server stop. */
+    public static void clearTransientState() {
+        RitualLibrary.SeasonalRite.clearForTests();
+    }
+
     // --- Selection ------------------------------------------------------------------
 
     /** The rituals this player has unlocked with their god, lowest tier first. */

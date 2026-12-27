@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** A devotion file the compiler cannot vouch for is a diagnostic, never a silent no-op objective. */
 class DevotionCompilerTest {
 
-    private static final ResourceLocation GOD = new ResourceLocation("mypack", "sun");
+    private static final ResourceLocation GOD = ResourceLocation.fromNamespaceAndPath("mypack", "sun");
     private final DevotionCompiler compiler = new DevotionCompiler(DevotionCompiler.Lookups.permissive());
 
     private List<Diagnostic> compile(String json) {

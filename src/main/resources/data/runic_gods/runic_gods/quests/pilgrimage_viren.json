@@ -1,0 +1,43 @@
+{
+  "god_id": "runic_gods:viren",
+  "title_key": "runic_gods.quest.pilgrimage_viren.title",
+  "description_key": "runic_gods.quest.pilgrimage_viren.desc",
+  "min_tier": 0,
+  "repeatable": true,
+  "cooldown_ticks": 48000,
+  "stages": [
+    {
+      "type": "visit_site",
+      "target": "runic_gods:viren",
+      "count": 1,
+      "description_key": "runic_gods.quest.pilgrimage_viren.stage.1"
+    },
+    {
+      "type": "read_stele",
+      "target": "runic_gods:viren",
+      "count": 1,
+      "description_key": "runic_gods.quest.pilgrimage_viren.stage.2"
+    },
+    {
+      "type": "perform_ritual",
+      "target": "runic_gods:viren",
+      "count": 1,
+      "description_key": "runic_gods.quest.pilgrimage_viren.stage.3"
+    }
+  ],
+  "rewards": {
+    "favor": 8.0,
+    "order_standing": 20,
+    "items": [
+      {
+        "item": "runic_gods:ceremonial_incense",
+        "count": 2
+      },
+      {
+        "item": "runic_gods:sanctuary_scroll",
+        "count": 1,
+        "god_id": "runic_gods:viren"
+      }
+    ]
+  }
+}

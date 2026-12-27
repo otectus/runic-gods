@@ -84,7 +84,7 @@
           "type": "potion_effect",
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
-          "ambient": false
+          "ambient": true
         },
         {
           "type": "reactive_effects",
@@ -138,7 +138,7 @@
           "type": "potion_effect",
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
-          "ambient": false
+          "ambient": true
         },
         {
           "type": "reactive_effects",
@@ -192,7 +192,7 @@
           "type": "potion_effect",
           "effect_id": "minecraft:night_vision",
           "amplifier": 0,
-          "ambient": false
+          "ambient": true
         },
         {
           "type": "reactive_effects",

@@ -13,7 +13,7 @@ class RunicIdsTest {
 
     @Test
     void bareIdResolvesToOwnerNamespace() {
-        assertEquals(new ResourceLocation("runic_gods", "umbriel"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("runic_gods", "umbriel"),
                 RunicIds.resolve("umbriel", "runic_gods"));
     }
 
@@ -24,7 +24,7 @@ class RunicIdsTest {
 
     @Test
     void qualifiedIdIsUnchanged() {
-        assertEquals(new ResourceLocation("mypack", "zeus"),
+        assertEquals(ResourceLocation.fromNamespaceAndPath("mypack", "zeus"),
                 RunicIds.resolve("mypack:zeus", "runic_gods"));
     }
 

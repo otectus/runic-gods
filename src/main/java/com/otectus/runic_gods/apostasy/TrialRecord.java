@@ -207,7 +207,13 @@ public final class TrialRecord {
         if (!tag.hasUUID("Id") || tag.getString("God").isEmpty()) {
             return null;
         }
-        BlockPos pos = tag.contains("MonumentPos") ? NbtUtils.readBlockPos(tag.getCompound("MonumentPos")) : null;
+        BlockPos pos = null;
+        if (tag.contains("MonumentPos", Tag.TAG_INT_ARRAY)) {
+            pos = NbtUtils.readBlockPos(tag, "MonumentPos").orElse(null);
+        } else if (tag.contains("MonumentPos", Tag.TAG_COMPOUND)) {
+            CompoundTag legacy = tag.getCompound("MonumentPos");
+            pos = new BlockPos(legacy.getInt("X"), legacy.getInt("Y"), legacy.getInt("Z"));
+        }
         TrialFinale finale = TrialFinale.parse(tag.getString("Finale"));
         TrialRecord record = new TrialRecord(tag.getUUID("Id"), tag.getString("God"),
                 tag.contains("MonumentDim") ? tag.getString("MonumentDim") : null, pos, tag.getLong("Revision"),

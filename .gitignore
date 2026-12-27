@@ -26,6 +26,9 @@ desktop.ini
 
 # Runtime
 run/
+run-server/
+run-gametest/
+run-data/
 logs/
 
 # Claude Code

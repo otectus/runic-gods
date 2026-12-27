@@ -55,7 +55,7 @@ public class GodBossEmissiveLayer extends GeoRenderLayer<GodBossEntity> {
         } else {
             path = path + SUFFIX;
         }
-        return new ResourceLocation(skin.getNamespace(), path);
+        return ResourceLocation.fromNamespaceAndPath(skin.getNamespace(), path);
     }
 
     @Override
@@ -76,9 +76,9 @@ public class GodBossEmissiveLayer extends GeoRenderLayer<GodBossEntity> {
 
         // The eyes type adds its colour to what is behind it, so scaling the vertex colour scales the
         // glow's brightness in proportion, through the usual tint path shader packs also honour.
+        int colour = net.minecraft.util.FastColor.ARGB32.colorFromFloat(1.0f, intensity, intensity, intensity);
         getRenderer().actuallyRender(poseStack, entity, bakedModel, glowType,
                 bufferSource, glowBuffer, true, partialTick,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
-                intensity, intensity, intensity, 1.0f);
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colour);
     }
 }

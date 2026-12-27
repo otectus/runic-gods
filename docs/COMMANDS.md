@@ -21,7 +21,7 @@ God arguments accept either a bare path (`aurex`, resolved under `runic_gods:`) 
 | `/runic_gods rewards` | Everyone | Lists pending victory rewards waiting in the world's `RewardLedger`. |
 | `/runic_gods rewards claim` | Everyone | Delivers waiting rewards that fit in your inventory. |
 | `/runic_gods codex` | Everyone | Gives you a **Divine Codex** if you do not already carry one in your inventory. |
-| `/runic_gods ritual select <ritual>` | Everyone | Selects one of your unlocked monument rituals by ID (e.g., `temper_item`, `edict`). |
+| `/runic_gods ritual select <ritual>` | Everyone | Selects one of your unlocked monument rituals by ID (e.g., `temper_item`, `edict`) or tier name (`initiate`, `devout`, `exalted`, `ascendant`). |
 | `/runic_gods ritual option <ritual> <value>` | Everyone | Configures parameterized rituals: `edict` (`shelter`, `vigil`, `sanctuary`) or `wild_pact` (`5`, `10`, `15`). |
 | `/runic_gods devotion` | Everyone | Shows your Devotion tab: objectives, active contract, vow, Ascendant feat roads, and mastery. |
 | `/runic_gods devotion begin <objective>` | Everyone | Starts a contract objective (such as `commission`, `civic_tithe`, `route_runner`, `shield_bearer`, `hold_the_line`, `umbriels_wager`, `marked_hunt`). |
@@ -36,6 +36,18 @@ God arguments accept either a bare path (`aurex`, resolved under `runic_gods:`) 
 | `/runic_gods monument access <private\|faith\|party>` | Everyone | Sets who may pray, offer, and perform rituals at your targeted monument (within `6` blocks) or your loaded home monument. |
 | `/runic_gods monument party add <player>` | Everyone | Adds a player to your monument's party access list (max `16` members). |
 | `/runic_gods monument party remove <player>` | Everyone | Removes a player from your monument's party access list. |
+| `/runic_gods site list` | Everyone | Lists up to `16` registered Sacred Sites in the world (`shrine`, `temple`, `sanctuary`, `custom`) with coordinates and dimensions. |
+| `/runic_gods site locate [god]` | Everyone | Points toward the nearest Shrine or Temple Sanctuary (optionally filtered to `<god>`). |
+| `/runic_gods site register <god> <kind>` | OP (`2`) | Registers your current position as a persistent Sacred Site (`shrine`, `temple`, `sanctuary`, or `custom`) in existing worlds. |
+| `/runic_gods quest` | Everyone | Displays your active Divine Quest stage, description, and progress. |
+| `/runic_gods quest list` | Everyone | Lists Divine Quests currently available for your standing and patron. |
+| `/runic_gods quest accept <quest>` | Everyone | Accepts a data-driven Divine Quest (e.g., `runic_gods:pilgrimage_aurex`). |
+| `/runic_gods quest abandon` | Everyone | Abandons your currently active Divine Quest cleanly. |
+| `/runic_gods order` | Everyone | Displays your Religious Order standings and local settlement patronage (Rivalry & Orders status tab). |
+| `/runic_gods order list` | Everyone | Lists all loaded Religious Orders. |
+| `/runic_gods order join <order>` | Everyone | Joins a Religious Order as your active Order. |
+| `/runic_gods order insignia` | Everyone | Claims your Religious Order's **Order Insignia** once you reach **Acolyte** rank (`35+` standing). |
+| `/runic_gods attune` | Everyone | Attunes the held Divine Weapon to your patron devotion tier (Tier I Devoted, Tier II Exalted, Tier III Ascendant). |
 
 ---
 
@@ -65,6 +77,7 @@ All `/runic_gods admin` subcommands require permission level `2`, route mutation
 | `/runic_gods admin dump <god>` | OP (`2`) | Prints a god's compiled blessings (with resolved numbers), rituals, devotion objectives, vow, and feat roads. |
 | `/runic_gods admin config effective` | OP (`2`) | Prints the concrete `FaithPolicy` rules expanded from the active `progression.profile` and server config. |
 | `/runic_gods admin integrations` | OP (`2`) | Reports `IntegrationRegistry` states (`ACTIVE`, `PARTIAL`, `AVAILABLE`, `UNSUPPORTED_VERSION`, `DISABLED`, `FAILED`) for all detected dependencies and adapters. |
+| `/runic_gods admin omen trigger <omen>` | OP (`2`) | Triggers any loaded Divine Omen definition on yourself (bypassing normal cooldowns for server events or testing). |
 
 ---
 

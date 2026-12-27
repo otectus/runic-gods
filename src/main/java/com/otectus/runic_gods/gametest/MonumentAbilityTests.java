@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -36,8 +38,8 @@ import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * RG-19: monument rituals do what their preview says, spend only when they
@@ -86,8 +88,11 @@ public class MonumentAbilityTests {
                 "Arcane Study ran with nothing to study");
         helper.assertTrue(player.experienceLevel == 5, "a refused study still charged levels");
 
+        var sharpness = helper.getLevel().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOrThrow(Enchantments.SHARPNESS);
         player.setItemInHand(InteractionHand.OFF_HAND,
-                EnchantedBookItem.createForEnchantment(new EnchantmentInstance(Enchantments.SHARPNESS, 1)));
+                EnchantedBookItem.createForEnchantment(new EnchantmentInstance(sharpness, 1)));
         helper.assertTrue(MonumentAbilityExecutor.tryExecute(player, monument), "Arcane Study refused an enchanted book");
         helper.assertTrue(player.experienceLevel == 2, "Arcane Study charges three levels, left " + player.experienceLevel);
         helper.assertFalse(player.getOffhandItem().isEmpty(), "the studied book was consumed");
@@ -122,7 +127,7 @@ public class MonumentAbilityTests {
 
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
         helper.assertTrue(MonumentAbilityExecutor.tryExecute(player, monument), "Temper refused a pickaxe with iron at hand");
-        helper.assertTrue(player.getOffhandItem().getDamageValue() == 100 - Items.IRON_PICKAXE.getMaxDamage() / 4,
+        helper.assertTrue(player.getOffhandItem().getDamageValue() == 100 - player.getOffhandItem().getMaxDamage() / 4,
                 "Temper should mend a quarter of the durability, damage is " + player.getOffhandItem().getDamageValue());
         helper.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 2, "Temper should spend exactly one ingot");
         helper.assertTrue(player.getMainHandItem().is(ModItems.FORGE_COMPASS.get()), "the relic was treated as the workpiece");
@@ -173,7 +178,7 @@ public class MonumentAbilityTests {
         // Devout unlocks two rituals; the highest is selected until the player chooses.
         helper.assertTrue("seal_item".equals(RitualService.selected(data(player),
                 com.otectus.runic_gods.data.RunicGodsDataManager.getGods().get(
-                        new net.minecraft.resources.ResourceLocation("runic_gods:aurex"))).type()),
+                        net.minecraft.resources.ResourceLocation.parse("runic_gods:aurex"))).type()),
                 "the highest unlocked ritual was not the default");
         RitualService.cycle(player, monument);
         helper.assertTrue("temper_item".equals(data(player).getRituals().selected("runic_gods:aurex")),
@@ -276,9 +281,9 @@ public class MonumentAbilityTests {
         helper.assertTrue(player.hasEffect(MobEffects.FIRE_RESISTANCE), "ending the pact removed an unrelated effect");
         for (String entry : applied) {
             String[] parts = entry.split("@");
-            var effect = net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(
-                    new net.minecraft.resources.ResourceLocation(parts[0]));
-            MobEffectInstance left = player.getEffect(effect);
+            var effectOpt = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getHolder(
+                    net.minecraft.resources.ResourceLocation.parse(parts[0]));
+            MobEffectInstance left = effectOpt.map(player::getEffect).orElse(null);
             helper.assertTrue(left == null || left.getAmplifier() != Integer.parseInt(parts[1]),
                     "ending the pact left " + entry + " behind");
         }

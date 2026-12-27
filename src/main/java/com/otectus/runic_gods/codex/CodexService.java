@@ -437,7 +437,8 @@ public final class CodexService {
     /** "an unbound Rune, a Forge Compass, ..." from the binding recipe the server loaded. */
     @Nullable
     static Component bindingRecipe(MinecraftServer server, ResourceLocation godId) {
-        for (CraftingRecipe recipe : server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+        for (var holder : server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            CraftingRecipe recipe = holder.value();
             if (recipe instanceof BindRuneRecipe bind && godId.toString().equals(bind.godId())) {
                 MutableComponent parts = tr("runic_gods.codex.patron.unbound_rune");
                 for (Ingredient ingredient : bind.declaredIngredients()) {
@@ -453,7 +454,8 @@ public final class CodexService {
     @Nullable
     static Component godRecipe(MinecraftServer server, ResourceLocation godId,
                                Function<ItemStack, ResourceLocation> godOf) {
-        for (CraftingRecipe recipe : server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+        for (var holder : server.getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
+            CraftingRecipe recipe = holder.value();
             if (recipe instanceof BindRuneRecipe) continue;
             ItemStack result = recipe.getResultItem(server.registryAccess());
             if (result.isEmpty() || !godId.equals(godOf.apply(result))) continue;

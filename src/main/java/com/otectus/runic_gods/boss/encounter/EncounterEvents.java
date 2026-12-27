@@ -4,10 +4,11 @@ import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.entity.ProjectileImpactEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -15,19 +16,19 @@ import org.jetbrains.annotations.Nullable;
  * hit, and where its arrows landed. The rules that hang off these live in the
  * domain profiles; this class only routes.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class EncounterEvents {
 
     private EncounterEvents() {
     }
 
     @SubscribeEvent
-    public static void onLivingHurt(LivingHurtEvent event) {
+    public static void onLivingHurt(LivingDamageEvent.Pre event) {
         if (event.getEntity().level().isClientSide()) return;
 
         GodBossEntity boss = bossBehind(event.getSource().getEntity());
         if (boss == null || boss == event.getEntity()) return;
-        boss.getEncounterController().onBossDealtDamage(event.getEntity(), event.getAmount());
+        boss.getEncounterController().onBossDealtDamage(event.getEntity(), event.getNewDamage());
     }
 
     @SubscribeEvent

@@ -1,195 +1,191 @@
-buildscript {
-    repositories {
-        maven { url = 'https://maven.minecraftforge.net/' }
-        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
-    }
-    dependencies {
-        classpath 'org.spongepowered:mixingradle:0.7.38'
-    }
-}
-
 plugins {
-    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'java-library'
     id 'eclipse'
-    id 'maven-publish'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
-
-apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = mod_group
 
 base {
-    archivesName = mod_id
+    archivesName = "${mod_id}-neoforge-${minecraft_version}"
 }
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
-minecraft {
-    mappings channel: 'official', version: minecraft_version
-    copyIdeResources = true
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+    exclude '.cache/**'
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    addModdingDependenciesTo sourceSets.test
 
     runs {
         configureEach {
-            // Lodestone ships production SRG refmaps. ForgeGradle's named dev
-            // runtime needs the supported Mixin reference-map remapper.
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', file("${buildDir}/createSrgToMcp/output.srg").absolutePath
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
         }
+
         client {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'debug'
-            property 'forge.enabledGameTestNamespaces', mod_id
-            property 'forge.enableGameTest', 'true'
-            mods {
-                runic_gods {
-                    source sourceSets.main
-                }
-            }
+            client()
+            gameDirectory = project.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+
         server {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'debug'
-            property 'forge.enabledGameTestNamespaces', mod_id
-            property 'forge.enableGameTest', 'true'
-            mods {
-                runic_gods {
-                    source sourceSets.main
-                }
-            }
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+
         gameTestServer {
-            // The Battletowers lane gets its own world: BABT's registry ids and towers must not
-            // end up in the shared run/world the default lane reuses.
-            workingDirectory project.file(project.hasProperty('withBattletowers') ? 'run/babt' : 'run')
-            // Reproduce the original 200-sample encounter workload for paired profiling.
-            property 'runic_gods.profile_short', project.hasProperty('profileShort').toString()
-            if (project.hasProperty('profileJfr')) {
-                jvmArg "-XX:StartFlightRecording=filename=${file('build/encounter-profile.jfr').absolutePath},settings=profile,dumponexit=true"
-            }
-            property 'forge.logging.console.level', 'debug'
-            property 'forge.enabledGameTestNamespaces', mod_id
-            property 'forge.enableGameTest', 'true'
-            mods {
-                runic_gods {
-                    source sourceSets.main
-                }
-            }
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'runic_gods.profile_short', project.hasProperty('profileShort').toString()
         }
+
         data {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'debug'
-            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
-            mods {
-                runic_gods {
-                    source sourceSets.main
-                }
-            }
+            data()
+            gameDirectory = project.file('run-data')
+            programArguments.addAll(
+                    '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').absolutePath,
+                    '--existing', file('src/main/resources/').absolutePath
+            )
         }
     }
-}
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
 
-mixin {
-    add sourceSets.main, 'runic_gods.refmap.json'
-    config 'runic_gods.mixins.json'
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
 
 repositories {
     mavenCentral()
-    maven { url = "https://maven.blamejared.com" }  // JEI
-    maven { url = "https://www.cursemaven.com" }    // CurseForge mods
-    maven { url = "https://maven.theillusivec4.top/" }  // Curios
-    maven { url = "https://modmaven.dev" }  // Various mods
-    maven { url = "https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/" }  // GeckoLib
-    maven { url = "https://maven.kosmx.dev/" }  // playerAnimator
     maven {
-        name = "Iron's Spells Maven"
-        url = "https://code.redspace.io/releases"
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'software.bernie.geckolib' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
     }
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
 
-    // Test dependencies
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-
-    // GeckoLib - Entity animation framework (required at runtime for boss models)
-    // Must match the version in the modpack (4.8.3) to avoid runtime rendering issues
-    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
-
-    // Official Forge 1.20.1 release: https://www.curseforge.com/minecraft/mc-mods/lodestone/files/6213794
-    // Pin the file as upstream published two different jars with the same version string.
-    implementation fg.deobf("curse.maven:lodestone-616457:${lodestone_file_id}")
-    implementation fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
-
-    // playerAnimator - Player body animations (optional at runtime)
-    compileOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+    // Optional integrations (compileOnly; never bundled)
+    compileOnly "maven.modrinth:playeranimator:${playeranimator_modrinth_id}"
     if (!project.hasProperty('withoutPlayerAnimator')) {
-        runtimeOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:1.0.2-rc1+1.20")
+        runtimeOnly "maven.modrinth:playeranimator:${playeranimator_modrinth_id}"
     }
 
-    // Compiled against the verified 1.20.1 APIs of the two client integrations; neither is needed at
-    // runtime. Their plugin classes are found only by Jade's and JEI's own annotation scans, so an
-    // install without them never loads a line of this code.
-    // runGameTestServer -PwithBattletowers: BrassAmber Battletowers 3.0.0-beta3.2.1 (the Runecraft RPG
-    // build) on the runtime classpath, so BabtTowerTests drive a real tower obelisk and golem chest.
-    if (project.hasProperty('withBattletowers')) {
-        runtimeOnly fg.deobf("curse.maven:ba-bt-542294:7453586")
-    }
+    compileOnly "curse.maven:jade-324717:${jade_curse_file}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
 
-    compileOnly fg.deobf("curse.maven:jade-324717:6271651")
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-common-api:15.20.0.135")
-    compileOnly fg.deobf("mezz.jei:jei-1.20.1-forge-api:15.20.0.135")
-
-    // Optional mod integrations (compileOnly = doesn't require at runtime)
-    // Temporarily commented out - repos returning 404. These are compileOnly
-    // and all compat code uses ModList.isLoaded() guards with vanilla fallbacks.
-    // Uncomment when repos are reachable or replace with local jar references.
-    //
-    // compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:5.4.7+1.20.1")
-    // compileOnly fg.deobf("io.redspace.ironsspellbooks:irons_spellbooks-forge-1.20.1:3.1.5")
-    // compileOnly fg.deobf("curse.maven:simplyswords-659887:5245370")
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('processResources', ProcessResources).configure {
     var replaceProperties = [
-        mod_id: mod_id,
-        mod_name: mod_name,
-        mod_version: mod_version,
-        mod_group: mod_group,
-        minecraft_version: minecraft_version,
-        forge_version: forge_version,
-        geckolib_version: geckolib_version,
-        lodestone_version: lodestone_version,
-        curios_version: curios_version,
-        battletowers_mod_id: battletowers_mod_id,
-        battletowers_version_range: battletowers_version_range
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_version            : mod_version,
+            mod_group              : mod_group,
+            mod_license            : mod_license,
+            mod_authors            : mod_authors,
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            geckolib_version       : geckolib_version,
+            geckolib_version_range : geckolib_version_range
     ]
     inputs.properties replaceProperties
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+    filteringCharset = 'UTF-8'
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
         expand replaceProperties
     }
 }
 
 test {
     useJUnitPlatform()
+    systemProperty 'runic_gods.projectRoot', projectDir.absolutePath
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 tasks.named('jar', Jar).configure {
-    manifest.attributes('MixinConfigs': 'runic_gods.mixins.json')
+    manifest.attributes([
+            'Specification-Title'   : mod_id,
+            'Specification-Vendor'  : mod_authors,
+            'Specification-Version' : '1',
+            'Implementation-Title'  : project.name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor' : mod_authors,
+            'MixinConfigs'          : 'runic_gods.mixins.json'
+    ])
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '100000'])
 }
 
-// Generate dev refmap mappings before every Forge launch, including clean CI.
-tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer', 'runData'] }.configureEach {
-    dependsOn 'createSrgToMcp'
+afterEvaluate {
+    tasks.named('test') {
+        workingDir = projectDir
+        doLast {
+            delete(file('config'), file('defaultconfigs'), file('logs'), file('mods'))
+        }
+    }
+    tasks.named('runGameTestServer') {
+        def logFile = file('run-gametest/logs/latest.log')
+        doFirst { logFile.delete() }
+        doLast {
+            String log = logFile.exists() ? logFile.getText('UTF-8') : ''
+            if (!(log =~ /All \d+ required tests passed/)) {
+                def failed = (log =~ /(\d+) required tests failed/)
+                throw new GradleException(failed.find()
+                        ? "${failed.group(1)} required GameTest(s) failed; see ${logFile}"
+                        : "The GameTest server did not report a result (it probably failed to start); see ${logFile}")
+            }
+        }
+    }
 }

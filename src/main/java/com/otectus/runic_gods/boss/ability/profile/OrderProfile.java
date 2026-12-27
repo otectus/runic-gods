@@ -32,11 +32,11 @@ import java.util.List;
  */
 public class OrderProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "order");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "order");
     public static final ResourceLocation SUPPRESSION_ZONE =
-            new ResourceLocation(RunicGodsMod.MODID, "order/suppression_zone");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "order/suppression_zone");
     public static final ResourceLocation DECREE_BOLT =
-            new ResourceLocation(RunicGodsMod.MODID, "order/decree_bolt");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "order/decree_bolt");
 
     private static final float ZONE_RADIUS = 4.5F;
     private static final int ZONE_DURATION = 160;
@@ -191,9 +191,17 @@ public class OrderProfile implements BossAbilityProfile {
         memory.putLong(SUPPRESSION_EXPIRY, now
                 + ProfileSupport.encounterInt(ctx, "suppression_duration_ticks", 100));
 
-        attacker.displayClientMessage(Component.translatable(
+        Component suppressedMsg = Component.translatable(
                 "message.runic_gods.meridian.suppressed",
-                Component.translatable(category.nameKey())), true);
+                Component.translatable(category.nameKey()));
+        List<Player> fighters = ProfileSupport.arenaPlayers(ctx);
+        if (fighters.isEmpty()) {
+            attacker.displayClientMessage(suppressedMsg, true);
+        } else {
+            for (Player fighter : fighters) {
+                fighter.displayClientMessage(suppressedMsg, true);
+            }
+        }
         if (!ctx.boss().getEncounterController().hasCommittedAction()) ctx.boss().playAction("meridian_decree");
         ctx.boss().playSound(ModSounds.telegraph(godId(ctx)), 1.0F, 0.8F);
     }
@@ -225,16 +233,17 @@ public class OrderProfile implements BossAbilityProfile {
         if (interval <= 0 || now % interval != 0L) return;
 
         Vec3 center = arenaCenter(ctx, memory);
+        double boundaryLength = Math.max(BOUNDARY_LENGTH, Math.min(28.0, ProfileSupport.bossDef(ctx).leashRadius()));
         for (int quadrant : illegalQuadrants(ctx, memory)) {
             int signX = quadrant == 0 || quadrant == 1 ? 1 : -1;
             int signZ = quadrant == 0 || quadrant == 3 ? 1 : -1;
             com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
                     com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.LINE,
-                    "decree_boundary", center, center.add(signX * BOUNDARY_LENGTH, 0, 0), 0.15,
+                    "decree_boundary", center, center.add(signX * boundaryLength, 0, 0), 0.15,
                     Math.max(10, interval + 2), false);
             com.otectus.runic_gods.vfx.EncounterVfx.send(ctx.boss(),
                     com.otectus.runic_gods.vfx.VfxEvent.HAZARD, com.otectus.runic_gods.vfx.VfxShape.LINE,
-                    "decree_boundary", center, center.add(0, 0, signZ * BOUNDARY_LENGTH), 0.15,
+                    "decree_boundary", center, center.add(0, 0, signZ * boundaryLength), 0.15,
                     Math.max(10, interval + 2), false);
         }
     }
@@ -296,7 +305,7 @@ public class OrderProfile implements BossAbilityProfile {
     /** This boss's god id, or null when it is unbound. */
     private static ResourceLocation godId(EncounterContext ctx) {
         String id = ctx.boss().getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** Marks off a stretch of ground where nothing anyone does works properly. */

@@ -1,0 +1,18 @@
+{
+  "format_version": 1,
+  "id": "runic_gods:viren_myth",
+  "title": "Chronicle of Viren",
+  "author": "Circle of the Verdant Root",
+  "category": "Religion",
+  "series": "Living Pantheon",
+  "series_order": 8,
+  "discovery_hint": "Discovered at a Sacred Shrine, Temple Sanctuary, or Inscribed Stele.",
+  "drop_conditions": {
+    "base_chance": 0.0
+  },
+  "pages": [
+    "Viren, patron of Life. \"Take only what regrows; mend what bleeds.\"",
+    "Beneath root and canopy, Viren tends every seed. Replant what you harvest and shelter the living.",
+    "In the Verdant Sanctuary, stillness blooms into trial. Present a Challenge Token at this altar to face Viren's Avatar."
+  ]
+}

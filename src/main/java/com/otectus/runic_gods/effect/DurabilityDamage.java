@@ -6,14 +6,15 @@ import com.otectus.runic_gods.util.PersistentData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 /** Applies blessing and scar durability modifiers to positive wear on real server players. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class DurabilityDamage {
     private static final String CARRY_KEY = "runic_gods_durability_remainder";
     private DurabilityDamage() {}
@@ -38,6 +39,11 @@ public final class DurabilityDamage {
         DurabilityMath.Result scaled = DurabilityMath.scale(amount, factor, data.getDouble(CARRY_KEY));
         data.putDouble(CARRY_KEY, scaled.remainder());
         return capPositiveDamage(stack.getDamageValue(), scaled.damage());
+    }
+
+    /** Clamps positive durability wear so {@code stack.getDamageValue() + amount} never overflows {@code int}. */
+    public static int capForItem(ItemStack stack, int amount) {
+        return capPositiveDamage(stack.getDamageValue(), amount);
     }
 
     static int capPositiveDamage(int currentDamage, int scaledDamage) {

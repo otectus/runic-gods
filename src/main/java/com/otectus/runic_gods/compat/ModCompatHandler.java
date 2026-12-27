@@ -2,7 +2,7 @@ package com.otectus.runic_gods.compat;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * Handles optional mod compatibility integrations.

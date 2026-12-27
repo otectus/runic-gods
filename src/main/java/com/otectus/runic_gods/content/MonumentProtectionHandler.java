@@ -5,9 +5,10 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.monument.MonumentGestures;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Keeps monuments standing when the pack forbids breaking them. Creative and
@@ -15,7 +16,7 @@ import net.minecraftforge.fml.common.Mod;
  * cleaned up, and an owner who sneaks while breaking their own monument is
  * relocating it: the loot table hands the whole altar back as one item.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.GAME)
 public final class MonumentProtectionHandler {
 
     private MonumentProtectionHandler() {

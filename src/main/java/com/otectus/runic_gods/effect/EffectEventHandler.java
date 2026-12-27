@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.effect;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.effect.effects.ConditionalCombatEffect;
@@ -25,17 +27,16 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * The event-driven half of the blessing effects: everything a compiled profile
@@ -43,12 +44,12 @@ import net.minecraftforge.fml.common.Mod;
  * player's cached profile, which reconciliation rebuilds whenever tier, state or
  * content changes, so no handler re-derives a blessing from JSON.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class EffectEventHandler {
 
     /** Drops a bonus roll must never copy: boss rewards, relics and progression items. */
     public static final TagKey<Item> NEVER_DUPLICATE = TagKey.create(Registries.ITEM,
-            new ResourceLocation(RunicGodsMod.MODID, "never_duplicate"));
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "never_duplicate"));
 
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -103,8 +104,8 @@ public class EffectEventHandler {
     // ==================== COMBAT EFFECTS ====================
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onPlayerDamaged(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    public static void onPlayerDamaged(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);
@@ -114,9 +115,9 @@ public class EffectEventHandler {
         for (TierEffect effect : profile.getActiveEffects()) {
             if (effect instanceof ConditionalCombatEffect combatEffect && combatEffect.getDamageResistance() > 0
                     && combatEffect.isConditionMet(player)) {
-                event.setAmount(event.getAmount() * (1f - combatEffect.getDamageResistance()));
+                event.setNewDamage(event.getNewDamage() * (1f - combatEffect.getDamageResistance()));
             }
-            if (effect instanceof ReactiveEffectsEffect reactive && event.getAmount() > 0
+            if (effect instanceof ReactiveEffectsEffect reactive && event.getNewDamage() > 0
                     && reactive.trigger() == ReactiveEffectsEffect.Trigger.HURT) {
                 reactive.fire(player);
             }
@@ -124,9 +125,9 @@ public class EffectEventHandler {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onPlayerAttack(LivingDamageEvent event) {
+    public static void onPlayerAttack(LivingDamageEvent.Pre event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() == player) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getEntity() == player) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);
@@ -136,14 +137,14 @@ public class EffectEventHandler {
         for (TierEffect effect : profile.getActiveEffects()) {
             if (effect instanceof ConditionalCombatEffect combatEffect && combatEffect.getDamageBonus() > 0
                     && combatEffect.isConditionMet(player)) {
-                event.setAmount(event.getAmount() * (1f + combatEffect.getDamageBonus()));
+                event.setNewDamage(event.getNewDamage() * (1f + combatEffect.getDamageBonus()));
             }
             if (effect instanceof TransgressionEffect transgression) {
                 switch (transgression.getTransgressionType()) {
-                    case SOUL_LEECH -> player.heal(Math.min(event.getAmount(), event.getEntity().getHealth())
+                    case SOUL_LEECH -> player.heal(Math.min(event.getNewDamage(), event.getEntity().getHealth())
                             * 0.15f * (1 + transgression.getAmplifier()));
                     case VOID_TOUCH -> {
-                        event.setAmount(event.getAmount() * (1f + 0.2f * (1 + transgression.getAmplifier())));
+                        event.setNewDamage(event.getNewDamage() * (1f + 0.2f * (1 + transgression.getAmplifier())));
                         player.hurt(player.damageSources().magic(), transgression.getSideEffectIntensity());
                     }
                     default -> {
@@ -164,7 +165,7 @@ public class EffectEventHandler {
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onMobDrops(LivingDropsEvent event) {
         DamageSource source = event.getSource();
-        if (!(source.getEntity() instanceof ServerPlayer player) || event.getEntity() instanceof ServerPlayer) {
+        if (!(source.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getEntity() instanceof ServerPlayer) {
             return;
         }
         if (event.getEntity() instanceof GodBossEntity || isFarmedOrSummoned(event.getEntity())) {
@@ -206,7 +207,7 @@ public class EffectEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onHarvest(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || event.isCanceled()
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player instanceof FakePlayer || event.isCanceled()
                 || !(event.getState().getBlock() instanceof CropBlock crop) || !crop.isMaxAge(event.getState())) {
             return;
         }
@@ -223,11 +224,19 @@ public class EffectEventHandler {
         if (chance <= 0f || player.getRandom().nextFloat() >= chance) {
             return;
         }
-        var drops = Block.getDrops(event.getState(), player.serverLevel(), event.getPos(), null);
+        var drops = Block.getDrops(event.getState(), player.serverLevel(), event.getPos(), null, player, player.getMainHandItem());
         if (drops.isEmpty()) {
             return;
         }
-        ItemStack bonus = drops.get(0).copy();
+        ItemStack seedItem = crop.getCloneItemStack(player.serverLevel(), event.getPos(), event.getState());
+        ItemStack chosen = drops.get(0);
+        for (ItemStack candidate : drops) {
+            if (!candidate.isEmpty() && !ItemStack.isSameItem(candidate, seedItem)) {
+                chosen = candidate;
+                break;
+            }
+        }
+        ItemStack bonus = chosen.copy();
         bonus.setCount(1);
         Block.popResource(player.serverLevel(), event.getPos(), bonus);
     }
@@ -236,7 +245,7 @@ public class EffectEventHandler {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onXpGain(PlayerXpEvent.XpChange event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || event.getAmount() <= 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getAmount() <= 0) {
             return;
         }
         EffectProfile profile = EffectProfileCache.get(player);
@@ -257,10 +266,8 @@ public class EffectEventHandler {
     // ==================== TICKED EFFECTS ====================
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (event.side != LogicalSide.SERVER) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
 
         // Five-tick cadence, staggered by entity id so players do not all tick together.
         if ((player.tickCount + player.getId()) % PassiveRegenEffect.INTERVAL_TICKS != 0) return;

@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.otectus.runic_gods.RunicGodsMod;
@@ -8,15 +10,15 @@ import com.otectus.runic_gods.network.BossVisualEffectPacket;
 import com.otectus.runic_gods.util.DomainColors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /** Tick-timed, independent accessibility controls; draws once per HUD, never once per overlay. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class BossFightScreenEffects {
     private static int shakeTicks, shakeDuration, vignetteTicks;
     private static float shakeIntensity, red, green, blue;
@@ -58,8 +60,8 @@ public final class BossFightScreenEffects {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || Minecraft.getInstance().isPaused()) return;
+    public static void tick(ClientTickEvent.Post event) {
+        if (Minecraft.getInstance().isPaused()) return;
         if (Minecraft.getInstance().level == null) { reset(); return; }
         if (shakeTicks > 0) shakeTicks--;
         if (vignetteTicks > 0) vignetteTicks--;
@@ -88,21 +90,20 @@ public final class BossFightScreenEffects {
         float alpha = Math.max(0, Math.min(1, fade)) * (RunicGodsConfig.CLIENT.flashesEnabled.get() ? .15f : .08f);
         RenderSystem.enableBlend(); RenderSystem.defaultBlendFunc();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         edge(buffer, 0, 0, w, 0, w - inset, inset, inset, inset, alpha);
         edge(buffer, w, 0, w, h, w - inset, h - inset, w - inset, inset, alpha);
         edge(buffer, w, h, 0, h, inset, h - inset, w - inset, h - inset, alpha);
         edge(buffer, 0, h, 0, 0, inset, inset, inset, h - inset, alpha);
-        BufferUploader.drawWithShader(buffer.end());
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.disableBlend();
     }
 
     private static void edge(BufferBuilder buffer, float ax, float ay, float bx, float by,
                              float cx, float cy, float dx, float dy, float alpha) {
-        buffer.vertex(ax, ay, 0).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(bx, by, 0).color(red, green, blue, alpha).endVertex();
-        buffer.vertex(cx, cy, 0).color(red, green, blue, 0).endVertex();
-        buffer.vertex(dx, dy, 0).color(red, green, blue, 0).endVertex();
+        buffer.addVertex(ax, ay, 0).setColor(red, green, blue, alpha);
+        buffer.addVertex(bx, by, 0).setColor(red, green, blue, alpha);
+        buffer.addVertex(cx, cy, 0).setColor(red, green, blue, 0);
+        buffer.addVertex(dx, dy, 0).setColor(red, green, blue, 0);
     }
 }

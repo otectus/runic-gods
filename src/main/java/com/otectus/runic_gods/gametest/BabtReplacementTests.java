@@ -14,8 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,7 +36,7 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public class BabtReplacementTests {
 
-    private static final ResourceLocation LAND_GOLEM = new ResourceLocation("ba_bt", "land_golem");
+    private static final ResourceLocation LAND_GOLEM = ResourceLocation.fromNamespaceAndPath("ba_bt", "land_golem");
     private static final BlockPos SPAWN = new BlockPos(12, 2, 12);
     /** How far a freshly spawned boss may sit from the golem position it replaced. */
     private static final double MAX_SPAWN_OFFSET = 12.0;
@@ -108,7 +108,7 @@ public class BabtReplacementTests {
         int godCount = RunicGodsDataManager.getGods().size();
         helper.assertTrue(godCount == 8, "expected 8 built-in gods, found " + godCount);
         var templateSize = level.getStructureManager().getOrCreate(
-                new ResourceLocation(RunicGodsMod.MODID, "gametest_arena")).getSize();
+                ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "gametest_arena")).getSize();
 
         for (int i = 0; i < 9; i++) {
             // Four columns keep all bosses inside the actual 24-block template.

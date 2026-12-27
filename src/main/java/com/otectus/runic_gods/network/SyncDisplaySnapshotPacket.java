@@ -1,18 +1,21 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.data.DisplaySnapshot;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * The display snapshot - the sanitized view of the pantheon HUDs, tooltips,
@@ -20,7 +23,17 @@ import java.util.function.Supplier;
  * on login and after every reload; evidence rules and other server-only
  * content are never part of it.
  */
-public class SyncDisplaySnapshotPacket {
+public class SyncDisplaySnapshotPacket implements CustomPacketPayload {
+    public static final Type<SyncDisplaySnapshotPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "sync_display_snapshot"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SyncDisplaySnapshotPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), SyncDisplaySnapshotPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     private static final int LIST = 64;
     private static final int TEXT = 512;
@@ -105,9 +118,8 @@ public class SyncDisplaySnapshotPacket {
         return values;
     }
 
-    public static void handle(SyncDisplaySnapshotPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(SyncDisplaySnapshotPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleDisplaySnapshot(msg.session, msg.snapshot)));
-        ctx.get().setPacketHandled(true);
     }
 }

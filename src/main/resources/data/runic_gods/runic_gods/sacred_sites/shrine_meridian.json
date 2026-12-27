@@ -1,0 +1,10 @@
+{
+  "god_id": "runic_gods:meridian",
+  "kind": "shrine",
+  "structure_id": "runic_gods:shrine_meridian",
+  "radius": 10,
+  "pilgrimage_favor": 3.0,
+  "order_standing": 6,
+  "lore_key": "runic_gods.stele.meridian.shrine",
+  "allow_avatar_summon": false
+}

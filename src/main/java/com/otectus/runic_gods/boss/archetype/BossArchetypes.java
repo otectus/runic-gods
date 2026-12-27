@@ -29,10 +29,10 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
  */
 public final class BossArchetypes {
 
-    public static final ResourceLocation MELEE = new ResourceLocation(RunicGodsMod.MODID, "melee");
-    public static final ResourceLocation RANGED_BOW = new ResourceLocation(RunicGodsMod.MODID, "ranged_bow");
-    public static final ResourceLocation RANGED_CROSSBOW = new ResourceLocation(RunicGodsMod.MODID, "ranged_crossbow");
-    public static final ResourceLocation CASTER = new ResourceLocation(RunicGodsMod.MODID, "caster");
+    public static final ResourceLocation MELEE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "melee");
+    public static final ResourceLocation RANGED_BOW = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "ranged_bow");
+    public static final ResourceLocation RANGED_CROSSBOW = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "ranged_crossbow");
+    public static final ResourceLocation CASTER = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "caster");
 
     private BossArchetypes() {
     }

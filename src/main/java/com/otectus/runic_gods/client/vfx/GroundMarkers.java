@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.client.vfx;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.otectus.runic_gods.RunicGodsMod;
@@ -10,11 +12,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -35,7 +37,7 @@ import java.util.Map;
  *   as the headroom it needs, a crossed square on every floor gap and a tall
  *   box round every cell without enough air.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class GroundMarkers {
 
     /** How long an aura's ring stays after its last refresh; the server refreshes it every two seconds. */
@@ -103,8 +105,7 @@ public final class GroundMarkers {
     }
 
     @SubscribeEvent
-    public static void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void tick(ClientTickEvent.Post event) {
         ClientLevel level = level();
         if (level == null) return;
         long now = level.getGameTime();
@@ -211,9 +212,9 @@ public final class GroundMarkers {
         Vec3 normal = b.subtract(a).normalize();
         PoseStack.Pose last = pose.last();
         float red = ((color >> 16) & 0xFF) / 255f, green = ((color >> 8) & 0xFF) / 255f, blue = (color & 0xFF) / 255f;
-        lines.vertex(last.pose(), (float) a.x, (float) a.y, (float) a.z).color(red, green, blue, 1f)
-                .normal(last.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
-        lines.vertex(last.pose(), (float) b.x, (float) b.y, (float) b.z).color(red, green, blue, 1f)
-                .normal(last.normal(), (float) normal.x, (float) normal.y, (float) normal.z).endVertex();
+        lines.addVertex(last.pose(), (float) a.x, (float) a.y, (float) a.z).setColor(red, green, blue, 1f)
+                .setNormal(last, (float) normal.x, (float) normal.y, (float) normal.z);
+        lines.addVertex(last.pose(), (float) b.x, (float) b.y, (float) b.z).setColor(red, green, blue, 1f)
+                .setNormal(last, (float) normal.x, (float) normal.y, (float) normal.z);
     }
 }

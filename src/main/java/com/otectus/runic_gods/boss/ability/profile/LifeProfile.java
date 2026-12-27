@@ -40,11 +40,11 @@ import java.util.List;
  */
 public class LifeProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "life");
-    public static final ResourceLocation ROOTS = new ResourceLocation(RunicGodsMod.MODID, "life/roots");
-    public static final ResourceLocation HEAL = new ResourceLocation(RunicGodsMod.MODID, "life/heal");
-    public static final ResourceLocation SUMMON = new ResourceLocation(RunicGodsMod.MODID, "life/summon");
-    public static final ResourceLocation PLANT_BLOOM = new ResourceLocation(RunicGodsMod.MODID, "life/plant_bloom");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "life");
+    public static final ResourceLocation ROOTS = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "life/roots");
+    public static final ResourceLocation HEAL = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "life/heal");
+    public static final ResourceLocation SUMMON = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "life/summon");
+    public static final ResourceLocation PLANT_BLOOM = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "life/plant_bloom");
 
     private static final double ROOTS_RADIUS = 3.0;
     private static final double ROOTS_DAMAGE_FRACTION = 0.3;
@@ -132,6 +132,12 @@ public class LifeProfile implements BossAbilityProfile {
         EncounterMemory memory = ctx.boss().getEncounterController().memory();
         scheduleBloom(ctx, memory, level.getGameTime());
         if (ctx.boss().tickCount % 10 == 0) {
+            if (ctx.phaseIndex() == 1) {
+                BossStrafeGoal strafe = ctx.boss().getStrafeGoal();
+                if (strafe != null) {
+                    strafe.setPreferredDistance(ProfileSupport.encounterDouble(ctx, "phase2_strafe_distance", 9.0));
+                }
+            }
             slowPlayersInRoots(ctx, level);
             healFromBlooms(ctx, level, memory);
         }
@@ -179,7 +185,16 @@ public class LifeProfile implements BossAbilityProfile {
         if (standing == 0) return;
 
         double perSecond = ProfileSupport.encounterDouble(ctx, "bloom_heal_per_second", 2.0);
-        ctx.boss().heal((float) (perSecond * standing / 2.0));
+        int cap = ProfileSupport.encounterInt(ctx, "bloom_heal_phase_cap", 60);
+        String capKey = "bloom_healed_phase_" + ctx.phaseIndex();
+        int healedSoFar = memory.getInt(capKey);
+        if (cap > 0 && healedSoFar >= cap) return;
+        float amount = (float) (perSecond * standing / 2.0);
+        if (cap > 0) {
+            amount = Math.min(amount, cap - healedSoFar);
+            memory.putInt(capKey, healedSoFar + Math.max(1, Math.round(amount)));
+        }
+        ctx.boss().heal(amount);
     }
 
     /** Every bloom of this fight that is still standing. */
@@ -291,7 +306,9 @@ public class LifeProfile implements BossAbilityProfile {
 
             double x = ctx.boss().getX() + (random.nextDouble() - 0.5) * 4.0;
             double z = ctx.boss().getZ() + (random.nextDouble() - 0.5) * 4.0;
-            wolf.moveTo(x, ctx.boss().getY(), z, random.nextFloat() * 360.0F, 0.0F);
+            Vec3 safe = ProfileSupport.findSafeSpot(level, x, ctx.boss().getY(), z);
+            if (safe == null) safe = ctx.boss().position();
+            wolf.moveTo(safe.x, safe.y, safe.z, random.nextFloat() * 360.0F, 0.0F);
             wolf.setPersistenceRequired();
             SummonExpiryHandler.markSummon(wolf, ctx.boss(), SUMMON_LIFETIME_TICKS);
             if (ctx.target() != null) {

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " G ",
+    "GCG",
+    " G "
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "C": {
+      "item": "minecraft:ender_pearl"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "runic_gods:chaos_die"
+  },
+  "neoforge:conditions": [
+    {
+      "type": "runic_gods:config_flag",
+      "flag": "locator_crafting"
+    }
+  ]
+}

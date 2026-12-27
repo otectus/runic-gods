@@ -23,12 +23,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ import java.util.List;
  * {@link TextPalette}) that every line stays readable over snow or a cave.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public final class DivineHudOverlay {
 
     private static final int BAR_WIDTH = 80;
@@ -87,15 +88,15 @@ public final class DivineHudOverlay {
     }
 
     @SubscribeEvent
-    public static void onRender(RenderGuiOverlayEvent.Post event) {
-        if (event.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
+    public static void onRender(RenderGuiLayerEvent.Post event) {
+        if (!event.getName().equals(VanillaGuiLayers.HOTBAR)) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || !RunicGodsConfig.CLIENT.enableHud.get()) return;
         if (com.otectus.runic_gods.client.screen.PresentationSettingsScreen.isPreviewing()) {
             preview(event.getGuiGraphics(), mc.font);
             return;
         }
-        PlayerDivinityData data = mc.player.getCapability(PlayerDivinityCapability.DIVINITY).orElse(null);
+        PlayerDivinityData data = PlayerDivinityCapability.get(mc.player).orElse(null);
         if (data == null) return;
 
         HudState hud = ClientStatus.hud();
@@ -193,6 +194,28 @@ public final class DivineHudOverlay {
                     ? Component.translatable("runic_gods.hud.scars_atonement", hud.activeScars(), hud.atonement(),
                     hud.atonementNeeded())
                     : Component.translatable("runic_gods.hud.scars", hud.activeScars()), TextPalette.SCAR));
+        }
+        if (hud.sanguinePactTicks() > 0) {
+            long remMs = Math.max(0L, hud.sanguinePactTicks() * 50L - age);
+            if (remMs > 0L) {
+                lines.add(Component.translatable("runic_gods.hud.sanguine_pact",
+                        String.format(java.util.Locale.ROOT, "%.1fs", remMs / 1000.0)).withStyle(ChatFormatting.RED));
+            }
+        }
+        if (hud.questSummary() != null && !hud.questSummary().isEmpty()) {
+            String[] parts = hud.questSummary().split("\\|");
+            if (parts.length == 3) {
+                lines.add(Component.translatable("runic_gods.hud.quest",
+                        Component.translatableWithFallback("runic_gods.quest." + parts[0] + ".title", parts[0]),
+                        parts[1], parts[2]).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        if (hud.activeOmen() != null && !hud.activeOmen().isEmpty()) {
+            String path = hud.activeOmen().contains(":")
+                    ? hud.activeOmen().substring(hud.activeOmen().indexOf(':') + 1) : hud.activeOmen();
+            lines.add(Component.translatable("runic_gods.hud.omen",
+                    Component.translatableWithFallback("runic_gods.omen." + path + ".title", path))
+                    .withStyle(ChatFormatting.GOLD));
         }
         return bar;
     }

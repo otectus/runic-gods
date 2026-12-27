@@ -2,6 +2,7 @@ package com.otectus.runic_gods.item;
 
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
+import com.otectus.runic_gods.util.ItemDataUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -9,7 +10,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -22,24 +22,22 @@ public class RunicFragmentItem extends Item {
 
     public static ItemStack createForGod(String godId) {
         ItemStack stack = new ItemStack(com.otectus.runic_gods.registry.ModItems.RUNIC_FRAGMENT.get());
-        stack.getOrCreateTag().putString("SourceGod", godId);
+        ItemDataUtil.setSourceGod(stack, godId);
         return stack;
     }
 
     @Nullable
     public static String getSourceGod(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains("SourceGod")) {
-            return stack.getTag().getString("SourceGod");
-        }
-        return null;
+        return ItemDataUtil.getSourceGod(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level,
-                                 List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context,
+                                List<Component> tooltip, TooltipFlag flag) {
         String godId = getSourceGod(stack);
         if (godId != null) {
-            GodDefinition god = RunicGodsDataManager.getGods().get(new ResourceLocation(godId));
+            ResourceLocation parsed = ResourceLocation.tryParse(godId);
+            GodDefinition god = parsed != null ? RunicGodsDataManager.getGods().get(parsed) : null;
             if (god != null) {
                 tooltip.add(Component.translatable("runic_gods.fragment.source", god.displayName())
                         .withStyle(ChatFormatting.GOLD));

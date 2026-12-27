@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.DivineTier;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -29,13 +31,12 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.TradeWithVillagerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * RG-19: the devotion objectives, contracts, vows and the Ascendant feat
@@ -63,13 +64,13 @@ public class DevotionTests {
     }
 
     private static void craft(ServerPlayer player, ItemStack stack) {
-        MinecraftForge.EVENT_BUS.post(new PlayerEvent.ItemCraftedEvent(player, stack, new SimpleContainer(9)));
+        NeoForge.EVENT_BUS.post(new PlayerEvent.ItemCraftedEvent(player, stack, new SimpleContainer(9)));
     }
 
     private static Zombie zombie(GameTestHelper helper, MobSpawnType spawnType) {
         Zombie zombie = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 2, 5));
         zombie.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(zombie.blockPosition()),
-                spawnType, null, null);
+                spawnType, null);
         zombie.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
         return zombie;
     }
@@ -153,14 +154,14 @@ public class DevotionTests {
         ServerPlayer player = bound(helper, "meridian");
         String key = "runic_gods:meridian/fair_trader";
         Villager villager = EntityType.VILLAGER.create(helper.getLevel());
-        MinecraftForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
-                new MerchantOffer(new ItemStack(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 16, 2, 0.05f), villager));
+        NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
+                new MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.WHEAT, 20), new ItemStack(Items.EMERALD), 16, 2, 0.05f), villager));
         helper.assertTrue(progress(player, key).progress() == 1, "selling wheat for an emerald did not count");
-        MinecraftForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
-                new MerchantOffer(new ItemStack(Items.EMERALD), new ItemStack(Items.WHEAT, 20), 16, 2, 0.05f), villager));
+        NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
+                new MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD), new ItemStack(Items.WHEAT, 20), 16, 2, 0.05f), villager));
         helper.assertTrue(progress(player, key).progress() == 1, "buying back the wheat just sold counted as a trade");
-        MinecraftForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
-                new MerchantOffer(new ItemStack(Items.EMERALD), new ItemStack(Items.BREAD, 6), 16, 2, 0.05f), villager));
+        NeoForge.EVENT_BUS.post(new TradeWithVillagerEvent(player,
+                new MerchantOffer(new net.minecraft.world.item.trading.ItemCost(Items.EMERALD), new ItemStack(Items.BREAD, 6), 16, 2, 0.05f), villager));
         helper.assertTrue(progress(player, key).progress() == 2, "a new good did not count");
         helper.succeed();
     }
@@ -172,7 +173,7 @@ public class DevotionTests {
         WorshipService.submit(WorshipRequest.setFavor(player, WorshipCause.ADMIN_COMMAND, 10f));
         DevotionService.swear(player);
         helper.assertTrue(data(player).getDevotion().vow() != null, "the vow was not sworn");
-        MinecraftForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
+        NeoForge.EVENT_BUS.post(new LivingDeathEvent(player, player.damageSources().generic()));
         helper.assertTrue(data(player).getDevotion().vow() == null, "dying did not break the Vow of the Still Heart");
         helper.assertTrue(Math.abs(data(player).getFavor() - 9f) < 0.01f, "breaking the vow did not cost its stake");
         helper.assertTrue(data(player).getDevotion().mastery("runic_gods:mortyss").vowsBroken() == 1, "mastery missed the broken vow");
@@ -263,7 +264,7 @@ public class DevotionTests {
         DevotionService.begin(player, "civic_tithe");
         DevotionState.Contract contract = data(player).getDevotion().contract();
         helper.assertTrue(contract != null, "the tithe did not begin");
-        var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(contract.data.getString("Item")));
+        var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(contract.data.getString("Item")));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 64));
         helper.assertTrue(DevotionService.tryDeliver(player, InteractionHand.MAIN_HAND), "holding the tithe was not a delivery");
         helper.assertTrue(player.getMainHandItem().getCount() == 64 - contract.goal,

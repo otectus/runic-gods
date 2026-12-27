@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.data;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
@@ -91,7 +93,7 @@ public record DisplaySnapshot(long revision, Map<ResourceLocation, GodDisplay> g
                         net.minecraft.core.registries.Registries.ITEM, id))) return false;
             }
             if (acceptItems.isEmpty() && acceptTags.isEmpty()) return true;
-            ResourceLocation itemId = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem());
+            ResourceLocation itemId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
             for (String item : acceptItems) {
                 ResourceLocation id = item.indexOf(':') < 0 ? ResourceLocation.tryBuild("minecraft", item)
                         : ResourceLocation.tryParse(item);

@@ -1,11 +1,15 @@
 package com.otectus.runic_gods.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+
 
 /**
  * Tells the client to drop cached state it was given by this server.
@@ -16,7 +20,17 @@ import java.util.function.Supplier;
  * client cannot see for itself, such as a datapack reload replacing the
  * pantheon under a client that never left.
  */
-public class ClientSessionResetPacket {
+public class ClientSessionResetPacket implements CustomPacketPayload {
+    public static final Type<ClientSessionResetPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "client_session_reset"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClientSessionResetPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), ClientSessionResetPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     public enum Scope {
         /** Everything: caches, tracked entities and in-flight screen state. */
@@ -43,9 +57,8 @@ public class ClientSessionResetPacket {
         return new ClientSessionResetPacket(buf.readEnum(Scope.class));
     }
 
-    public static void handle(ClientSessionResetPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(ClientSessionResetPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleSessionReset(msg.scope)));
-        ctx.get().setPacketHandled(true);
     }
 }

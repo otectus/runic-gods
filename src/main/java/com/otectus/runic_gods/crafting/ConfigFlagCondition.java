@@ -1,12 +1,12 @@
 package com.otectus.runic_gods.crafting;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.GsonHelper;
-import net.minecraftforge.common.crafting.conditions.ICondition;
-import net.minecraftforge.common.crafting.conditions.IConditionSerializer;
+import net.neoforged.neoforge.common.conditions.ICondition;
 
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -17,15 +17,18 @@ import java.util.function.BooleanSupplier;
  */
 public record ConfigFlagCondition(String flag) implements ICondition {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "config_flag");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "config_flag");
 
-    /** Flag names usable from recipe JSON, mapped to the config value they read. */
+    public static final MapCodec<ConfigFlagCondition> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+            Codec.STRING.fieldOf("flag").forGetter(ConfigFlagCondition::flag)
+    ).apply(instance, ConfigFlagCondition::new));
+
     private static final Map<String, BooleanSupplier> FLAGS = Map.of(
             "locator_crafting", () -> RunicGodsConfig.COMMON.locatorCraftingEnabled.get());
 
     @Override
-    public ResourceLocation getID() {
-        return ID;
+    public MapCodec<? extends ICondition> codec() {
+        return CODEC;
     }
 
     @Override
@@ -36,27 +39,5 @@ public record ConfigFlagCondition(String flag) implements ICondition {
             return false;
         }
         return supplier.getAsBoolean();
-    }
-
-    public static final class Serializer implements IConditionSerializer<ConfigFlagCondition> {
-        public static final Serializer INSTANCE = new Serializer();
-
-        private Serializer() {
-        }
-
-        @Override
-        public void write(JsonObject json, ConfigFlagCondition condition) {
-            json.addProperty("flag", condition.flag());
-        }
-
-        @Override
-        public ConfigFlagCondition read(JsonObject json) {
-            return new ConfigFlagCondition(GsonHelper.getAsString(json, "flag"));
-        }
-
-        @Override
-        public ResourceLocation getID() {
-            return ConfigFlagCondition.ID;
-        }
     }
 }

@@ -38,12 +38,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.UUID;
 
@@ -84,7 +85,7 @@ public class DepartureTests {
     }
 
     private static GodDefinition god(String path) {
-        return RunicGodsDataManager.getGods().get(new ResourceLocation(RunicGodsMod.MODID, path));
+        return RunicGodsDataManager.getGods().get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, path));
     }
 
     private static ServerPlayer worshipper(GameTestHelper helper, String god, float favor) {
@@ -120,7 +121,7 @@ public class DepartureTests {
     }
 
     private static MonumentBlockEntity monument(GameTestHelper helper, ServerPlayer owner, String god) {
-        ResourceLocation id = new ResourceLocation(RunicGodsMod.MODID, god);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god);
         BlockPos at = helper.absolutePos(MONUMENT_POS);
         helper.getLevel().setBlock(at, MonumentBlock.stateFor(id, Direction.EAST), 3);
         MonumentBlockEntity monument = (MonumentBlockEntity) helper.getLevel().getBlockEntity(at);
@@ -317,7 +318,7 @@ public class DepartureTests {
             TrialRecord record = atFinale(player, start(helper, player, "meridian"));
             var pig = helper.spawn(EntityType.PIG, CENTER.east(2));
 
-            MinecraftForge.EVENT_BUS.post(new LivingAttackEvent(pig, player.damageSources().playerAttack(player), 1f));
+            NeoForge.EVENT_BUS.post(new LivingIncomingDamageEvent(pig, new DamageContainer(player.damageSources().playerAttack(player), 1f)));
             ApostasyTrialManager.tick(player);
             helper.assertTrue(record.phase() == 3 && record.warmupTicks() > 0, "breaking the edict did not restart it");
 
@@ -500,9 +501,9 @@ public class DepartureTests {
             float multiplier = LatentCurseManager.getDamageMultiplier(player);
             helper.assertTrue(multiplier > 1.0f && multiplier <= 1.15f + 1e-4f, "curse damage multiplier " + multiplier);
 
-            LivingHurtEvent hurt = new LivingHurtEvent(player, player.damageSources().generic(), 10f);
-            MinecraftForge.EVENT_BUS.post(hurt);
-            helper.assertTrue(Math.abs(hurt.getAmount() - 10f * multiplier) < 1e-3f, "the curse's extra damage was not applied");
+            LivingDamageEvent.Pre hurt = new LivingDamageEvent.Pre(player, new DamageContainer(player.damageSources().generic(), 10f));
+            NeoForge.EVENT_BUS.post(hurt);
+            helper.assertTrue(Math.abs(hurt.getNewDamage() - 10f * multiplier) < 1e-3f, "the curse's extra damage was not applied");
 
             LatentCurseManager.setGrace(player, helper.getLevel().getServer().overworld().getGameTime() + 200L);
             helper.assertTrue(LatentCurseManager.getDamageMultiplier(player) == 1.0f, "the respawn grace did not hold the curse off");
@@ -530,8 +531,8 @@ public class DepartureTests {
             helper.assertTrue(Math.abs(player.getMaxHealth() - 10f) < 1e-3f, "twenty scars left " + player.getMaxHealth() + " health");
 
             var health = player.getAttribute(Attributes.MAX_HEALTH);
-            UUID other = UUID.randomUUID();
-            health.addTransientModifier(new AttributeModifier(other, "another mod", -8, AttributeModifier.Operation.ADDITION));
+            ResourceLocation other = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "test_other_mod");
+            health.addTransientModifier(new AttributeModifier(other, -8, AttributeModifier.Operation.ADD_VALUE));
             ScarEffectHandler.recomputeScarEffects(player);
             helper.assertTrue(player.getMaxHealth() >= ScarEffectHandler.HEALTH_FLOOR - 1e-3f,
                     "scars took a lowered maximum to " + player.getMaxHealth());
@@ -562,7 +563,7 @@ public class DepartureTests {
             for (int i = 1; i < needed; i++) {
                 helper.assertTrue(Atonement.credit(player) == Atonement.Outcome.PROGRESS, "atonement step " + i + " did nothing");
             }
-            MinecraftForge.EVENT_BUS.post(new com.otectus.runic_gods.compat.RunicGodsEvents.DevotionCompletedEvent(
+            NeoForge.EVENT_BUS.post(new com.otectus.runic_gods.compat.RunicGodsEvents.DevotionCompletedEvent(
                     player, "runic_gods:aurex", "runic_gods:aurex/test", 1f, false));
             helper.assertFalse(data.hasCurseRecord(), "completed devotion did not lift the curse");
 
@@ -646,7 +647,7 @@ public class DepartureTests {
             ServerPlayer original = worshipper(helper, "aurex", 40f);
             ServerPlayer returned = GameTestSupport.mockServerPlayer(helper, CENTER);
 
-            MinecraftForge.EVENT_BUS.post(new PlayerEvent.Clone(returned, original, false));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.Clone(returned, original, false));
 
             PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(returned);
             helper.assertTrue("runic_gods:aurex".equals(data.getChosenGodId()) && Math.abs(data.getFavor() - 40f) < 0.5f,

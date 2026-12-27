@@ -12,8 +12,8 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,7 +77,7 @@ public class CodexTests {
             }
             helper.assertTrue(pages >= 8, "only " + pages + " patron pages were written");
             List<CodexLine> unknown = CodexService.compose(helper.getLevel().getServer(),
-                    CodexService.PATRON_PREFIX + new ResourceLocation("runic_gods", "nobody"));
+                    CodexService.PATRON_PREFIX + ResourceLocation.fromNamespaceAndPath("runic_gods", "nobody"));
             helper.assertTrue(unknown.size() == 1 && mentions(unknown, "runic_gods.codex.gen.unknown_god"),
                     "an unknown god's page does not say so");
             helper.succeed();

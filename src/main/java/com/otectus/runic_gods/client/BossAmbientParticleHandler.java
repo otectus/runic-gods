@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.client;
 
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.client.particle.DomainParticleEmitter;
@@ -7,25 +9,24 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.data.GodRenderData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Client-side tick handler that spawns domain-themed ambient particles
  * around nearby god boss entities. Purely cosmetic — no server packets.
  */
 @OnlyIn(Dist.CLIENT)
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, value = Dist.CLIENT)
 public class BossAmbientParticleHandler {
 
     private static final double MAX_RENDER_DIST_SQ = 48.0 * 48.0;
 
     @SubscribeEvent
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(ClientTickEvent.Post event) {
         if (!RunicGodsConfig.COMMON.bossAmbientParticlesEnabled.get()) return;
         if (!RunicGodsConfig.CLIENT.ambientEffectsEnabled.get()) return;
         if (!ParticleBudget.allowCosmetic()) return;

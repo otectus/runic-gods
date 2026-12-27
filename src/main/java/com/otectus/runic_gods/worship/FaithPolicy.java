@@ -5,7 +5,7 @@ import com.otectus.runic_gods.config.ProgressionProfile;
 import com.otectus.runic_gods.config.RunicGodsConfig;
 import com.otectus.runic_gods.worldstate.GodWorldState;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.server.ServerLifecycleHooks;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * The effective progression policy of the running world, expanded from the

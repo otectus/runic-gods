@@ -1,38 +1,24 @@
 package com.otectus.runic_gods.advancement;
 
-import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.otectus.runic_gods.RunicGodsMod;
-import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.DeserializationContext;
-import net.minecraft.advancements.critereon.SerializationContext;
+import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.GsonHelper;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * {@code runic_gods:milestone}: a moment on the faith path - a binding, a
- * tier reached, a first offering or prayer, a devotion completed, a vow kept,
- * the Ascendant feat, a departure, a Return, an atonement, a rival contest
- * won, a reconciliation. Datapacks and quest mods match it by
- * {@code milestone}, and optionally by {@code god} and {@code tier}.
- */
+import java.util.Optional;
+
 public class DivineMilestoneTrigger extends SimpleCriterionTrigger<DivineMilestoneTrigger.Instance> {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "milestone");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "milestone");
 
     @Override
-    public ResourceLocation getId() {
-        return ID;
-    }
-
-    @Override
-    protected Instance createInstance(JsonObject json, ContextAwarePredicate player, DeserializationContext context) {
-        return new Instance(player, GsonHelper.getAsString(json, "milestone"),
-                json.has("god") ? new ResourceLocation(GsonHelper.getAsString(json, "god")) : null,
-                json.has("tier") ? GsonHelper.getAsString(json, "tier") : null);
+    public Codec<Instance> codec() {
+        return Instance.CODEC;
     }
 
     public void trigger(ServerPlayer player, String milestone, @Nullable String godId, @Nullable String tier) {
@@ -40,33 +26,24 @@ public class DivineMilestoneTrigger extends SimpleCriterionTrigger<DivineMilesto
         this.trigger(player, instance -> instance.matches(milestone, god, tier));
     }
 
-    public static class Instance extends AbstractCriterionTriggerInstance {
-        private final String milestone;
-        @Nullable
-        private final ResourceLocation god;
-        @Nullable
-        private final String tier;
+    public record Instance(
+            Optional<ContextAwarePredicate> player,
+            String milestone,
+            Optional<ResourceLocation> god,
+            Optional<String> tier
+    ) implements SimpleCriterionTrigger.SimpleInstance {
 
-        public Instance(ContextAwarePredicate player, String milestone, @Nullable ResourceLocation god, @Nullable String tier) {
-            super(ID, player);
-            this.milestone = milestone;
-            this.god = god;
-            this.tier = tier;
-        }
+        public static final Codec<Instance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player").forGetter(Instance::player),
+                Codec.STRING.fieldOf("milestone").forGetter(Instance::milestone),
+                ResourceLocation.CODEC.optionalFieldOf("god").forGetter(Instance::god),
+                Codec.STRING.optionalFieldOf("tier").forGetter(Instance::tier)
+        ).apply(instance, Instance::new));
 
         boolean matches(String fired, @Nullable ResourceLocation firedGod, @Nullable String firedTier) {
             if (!milestone.equals(fired)) return false;
-            if (god != null && !god.equals(firedGod)) return false;
-            return tier == null || tier.equalsIgnoreCase(String.valueOf(firedTier));
-        }
-
-        @Override
-        public JsonObject serializeToJson(SerializationContext context) {
-            JsonObject json = super.serializeToJson(context);
-            json.addProperty("milestone", milestone);
-            if (god != null) json.addProperty("god", god.toString());
-            if (tier != null) json.addProperty("tier", tier);
-            return json;
+            if (god.isPresent() && !god.get().equals(firedGod)) return false;
+            return tier.isEmpty() || tier.get().equalsIgnoreCase(String.valueOf(firedTier));
         }
     }
 }

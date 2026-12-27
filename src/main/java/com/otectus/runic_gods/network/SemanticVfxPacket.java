@@ -1,20 +1,34 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.vfx.VfxBounds;
 import com.otectus.runic_gods.vfx.VfxEvent;
 import com.otectus.runic_gods.vfx.VfxShape;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 import java.util.Objects;
-import java.util.function.Supplier;
 
 /** One bounded descriptor expands deterministically into an entire effect on each client. */
 public record SemanticVfxPacket(int ownerId, String god, String domain, String ability, String state,
         VfxEvent event, VfxShape shape, Vec3 origin, Vec3 target, float radius,
-        int durationTicks, long seed, boolean interruptible) {
+        int durationTicks, long seed, boolean interruptible) implements CustomPacketPayload {
+    public static final Type<SemanticVfxPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "semantic_vfx"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SemanticVfxPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), SemanticVfxPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     public SemanticVfxPacket {
         god = VfxBounds.text(god, 256);
         domain = VfxBounds.text(domain, 64);
@@ -52,9 +66,8 @@ public record SemanticVfxPacket(int ownerId, String god, String domain, String a
                 origin, target, buf.readFloat(), buf.readVarInt(), buf.readLong(), buf.readBoolean());
     }
 
-    public static void handle(SemanticVfxPacket packet, Supplier<NetworkEvent.Context> context) {
-        context.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(SemanticVfxPacket packet, IPayloadContext context) {
+        context.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.vfx.DivineVfxEngine.accept(packet)));
-        context.get().setPacketHandled(true);
     }
 }

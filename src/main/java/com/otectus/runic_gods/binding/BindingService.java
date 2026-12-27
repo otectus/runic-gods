@@ -36,9 +36,9 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.BlockSnapshot;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -199,13 +199,13 @@ public final class BindingService {
         BlockState monumentState = MonumentBlock.stateFor(godId, player.getDirection().getOpposite());
         if (!level.setBlock(pos, monumentState, 3)
                 || !(level.getBlockEntity(pos) instanceof MonumentBlockEntity monument)) {
-            snapshot.restore(true, false);
+            snapshot.restore(3);
             return Outcome.fail(Failure.PLACEMENT_FAILED);
         }
 
         // Claim and protection mods veto placements through this event.
-        if (ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
-            snapshot.restore(true, false);
+        if (EventHooks.onBlockPlace(player, snapshot, Direction.UP)) {
+            snapshot.restore(3);
             return Outcome.fail(Failure.PROTECTED);
         }
 
@@ -218,7 +218,7 @@ public final class BindingService {
             WorshipResult result = WorshipService.submit(
                     WorshipRequest.bind(player, WorshipCause.BINDING, godId.toString()));
             if (!result.accepted()) {
-                snapshot.restore(true, false);
+                snapshot.restore(3);
                 return Outcome.fail(Failure.REJECTED, result.rejection()
                         .map(rejection -> rejection.message())
                         .orElse(Component.translatable(Failure.REJECTED.key())));
@@ -235,9 +235,9 @@ public final class BindingService {
 
         CapabilityHandler.syncToClient(player);
         if (!replacement) {
-            MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.PlayerBoundEvent(player, god));
+            NeoForge.EVENT_BUS.post(new RunicGodsEvents.PlayerBoundEvent(player, god));
         }
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.MonumentRaisedEvent(player, god, pos.immutable(),
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.MonumentRaisedEvent(player, god, pos.immutable(),
                 level.dimension(), replacement));
 
         Component name = Component.literal(god.displayName());
@@ -296,7 +296,7 @@ public final class BindingService {
      */
     public static List<Component> diagnose(ServerPlayer player) {
         List<Component> lines = new java.util.ArrayList<>();
-        String version = net.minecraftforge.fml.ModList.get().getModContainerById(RunicGodsMod.MODID)
+        String version = net.neoforged.fml.ModList.get().getModContainerById(RunicGodsMod.MODID)
                 .map(container -> container.getModInfo().getVersion().toString()).orElse("?");
         lines.add(Component.translatable("runic_gods.diagnose.version", version, bindingEnabled()
                 ? Component.translatable("runic_gods.status.yes") : Component.translatable("runic_gods.status.no")));

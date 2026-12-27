@@ -1,5 +1,9 @@
 package com.otectus.runic_gods.item;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -10,27 +14,26 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /** Tells a wielder, once, when a divine weapon's ability is ready again. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class WeaponReadyNotifier {
 
     private WeaponReadyNotifier() {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.tickCount % 10 != 0) {
             return;
         }
         for (String id : DivineCooldowns.takeExpired(player)) {
-            Item item = ForgeRegistries.ITEMS.getValue(ResourceLocation.tryParse(id));
-            if (item == null) {
+            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.tryParse(id));
+            if (item == null || !carriesItem(player, item)) {
                 continue;
             }
             Component ability = abilityName(new ItemStack(item));
@@ -42,6 +45,12 @@ public final class WeaponReadyNotifier {
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP,
                     SoundSource.PLAYERS, 0.35f, 1.6f);
         }
+    }
+
+    private static boolean carriesItem(ServerPlayer player, Item item) {
+        return player.getMainHandItem().is(item)
+                || player.getOffhandItem().is(item)
+                || player.getInventory().hasAnyMatching(stack -> stack.is(item));
     }
 
     static Component abilityName(ItemStack stack) {

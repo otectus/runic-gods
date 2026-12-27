@@ -1,11 +1,12 @@
 package com.otectus.runic_gods.compat;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Isolated compatibility class for SimplySwords.
@@ -21,8 +22,8 @@ public class SimplySwordsCompat {
      */
     public static ItemStack getWeapon(String weaponId) {
         try {
-            ResourceLocation rl = new ResourceLocation(weaponId);
-            Item item = ForgeRegistries.ITEMS.getValue(rl);
+            ResourceLocation rl = ResourceLocation.parse(weaponId);
+            Item item = BuiltInRegistries.ITEM.get(rl);
             if (item != null && item != Items.AIR) {
                 return new ItemStack(item);
             }

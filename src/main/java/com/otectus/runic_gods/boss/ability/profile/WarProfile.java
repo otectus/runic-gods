@@ -29,12 +29,12 @@ import java.util.List;
  */
 public class WarProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "war");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "war");
     public static final ResourceLocation STRENGTH_BURST =
-            new ResourceLocation(RunicGodsMod.MODID, "war/strength_burst");
-    public static final ResourceLocation SHOCKWAVE = new ResourceLocation(RunicGodsMod.MODID, "war/shockwave");
-    public static final ResourceLocation FINISHER = new ResourceLocation(RunicGodsMod.MODID, "war/finisher");
-    public static final ResourceLocation SHOUT = new ResourceLocation(RunicGodsMod.MODID, "war/shout");
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "war/strength_burst");
+    public static final ResourceLocation SHOCKWAVE = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "war/shockwave");
+    public static final ResourceLocation FINISHER = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "war/finisher");
+    public static final ResourceLocation SHOUT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "war/shout");
 
     private static final int STRENGTH_TICKS = 200;
     private static final int SPEED_TICKS = 100;
@@ -87,6 +87,9 @@ public class WarProfile implements BossAbilityProfile {
     @Override
     public float modifyIncomingDamage(EncounterContext ctx, DamageSource source, float amount) {
         if (ctx.state() != EncounterState.RECOVERY) return amount;
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        long until = memory.getLong("war_finisher_vuln_until");
+        if (until > 0L && ctx.boss().level().getGameTime() > until) return amount;
         return (float) (amount * ProfileSupport.encounterDouble(ctx, "recovery_vulnerability", 1.5));
     }
 
@@ -97,7 +100,8 @@ public class WarProfile implements BossAbilityProfile {
         if (level == null || ctx.target() == null) return null;
         EncounterMemory memory = ctx.boss().getEncounterController().memory();
 
-        if (memory.getInt(EncounterMemory.HIT_COUNTER) >= hitsPerFinisher(ctx)) {
+        if (memory.getInt(EncounterMemory.HIT_COUNTER) >= hitsPerFinisher(ctx)
+                && ctx.boss().distanceToSqr(ctx.target()) <= 5.5 * 5.5) {
             return new BossAction(FINISHER, 10, finisherRecoveryTicks(ctx),
                     GodDefinition.SpellEntry.TRACKING_TARGET, false, false,
                     WarProfile::castFinisher, "khelr_finisher");
@@ -170,7 +174,12 @@ public class WarProfile implements BossAbilityProfile {
             }
         }
 
-        ctx.boss().getEncounterController().memory().putInt(EncounterMemory.HIT_COUNTER, 0);
+        EncounterMemory memory = ctx.boss().getEncounterController().memory();
+        memory.putInt(EncounterMemory.HIT_COUNTER, 0);
+        int recovery = ctx.boss().getEncounterController().phaseIndex() == 1
+                ? def.getEncounterInt("phase2_finisher_recovery_ticks", 36)
+                : def.getEncounterInt("finisher_recovery_ticks", 24);
+        memory.putLong("war_finisher_vuln_until", level.getGameTime() + Math.max(20, recovery + 10));
         level.playSound(null, ctx.boss().blockPosition(),
                 SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 1.0F, 0.7F);
     }
@@ -203,7 +212,7 @@ public class WarProfile implements BossAbilityProfile {
     @Nullable
     private static ResourceLocation godId(GodBossEntity boss) {
         String id = boss.getGodId();
-        return id.isEmpty() ? null : new ResourceLocation(id);
+        return id.isEmpty() ? null : ResourceLocation.parse(id);
     }
 
     /** Self-buff: the boss works itself up before wading back in. */
@@ -231,6 +240,6 @@ public class WarProfile implements BossAbilityProfile {
 
         ProfileSupport.ring(ctx, center, SHOCKWAVE_RADIUS, ProfileSupport.dust(ctx.domain(), 1.8f), 48);
         level.playSound(null, ctx.boss().blockPosition(),
-                SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.6F, 1.2F);
+                SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.6F, 1.2F);
     }
 }

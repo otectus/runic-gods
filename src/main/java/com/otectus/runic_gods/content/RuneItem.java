@@ -5,6 +5,8 @@ import com.otectus.runic_gods.binding.BindingService;
 import com.otectus.runic_gods.data.GodDefinition;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.registry.ModItems;
+import com.otectus.runic_gods.util.ClientDist;
+import com.otectus.runic_gods.util.ItemDataUtil;
 import com.otectus.runic_gods.util.RunicIds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -17,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -31,26 +32,24 @@ public class RuneItem extends Item {
     }
 
     public static Optional<ResourceLocation> getGodId(ItemStack stack) {
-        if (stack.hasTag() && stack.getTag().contains(TAG_GOD_ID)) {
-            String id = stack.getTag().getString(TAG_GOD_ID);
-            // Called while a tooltip renders; malformed NBT must never throw here.
+        String id = ItemDataUtil.getGodIdRaw(stack);
+        if (id != null) {
             return RunicIds.tryResolve(id, RunicGodsMod.MODID);
         }
         return Optional.empty();
     }
 
-    /** Whether the stack carries the tag at all, however malformed its value. */
     public static boolean hasGodIdTag(ItemStack stack) {
-        return stack.hasTag() && stack.getTag().contains(TAG_GOD_ID);
+        return ItemDataUtil.getGodIdRaw(stack) != null;
     }
 
-    /** The raw tag value, for reporting an id that does not parse. */
     public static String rawGodId(ItemStack stack) {
-        return hasGodIdTag(stack) ? stack.getTag().getString(TAG_GOD_ID) : "";
+        String raw = ItemDataUtil.getGodIdRaw(stack);
+        return raw != null ? raw : "";
     }
 
     public static void setGodId(ItemStack stack, ResourceLocation godId) {
-        stack.getOrCreateTag().putString(TAG_GOD_ID, godId.toString());
+        ItemDataUtil.setGodIdRaw(stack, godId.toString());
     }
 
     public static ItemStack createForGod(ResourceLocation godId) {
@@ -67,8 +66,8 @@ public class RuneItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, level, tooltip, flag);
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
 
         GodDefinition god = getGodDefinition(stack);
         if (god != null) {
@@ -86,8 +85,6 @@ public class RuneItem extends Item {
                         .withStyle(ChatFormatting.ITALIC, ChatFormatting.DARK_PURPLE));
             }
         } else {
-            // Four distinct states: bound above, then a well-formed id with no
-            // definition, an id that does not parse at all, and no tag at all.
             Optional<ResourceLocation> godId = getGodId(stack);
             if (godId.isPresent()) {
                 tooltip.add(Component.translatable("item.runic_gods.rune.unknown_god", godId.get().toString())
@@ -103,10 +100,8 @@ public class RuneItem extends Item {
         tooltip.add(Component.translatable("item.runic_gods.rune.tooltip")
                 .withStyle(ChatFormatting.DARK_GRAY));
 
-        // Show scar history if player has scars (client-only lookup of the local player)
-        if (level != null && level.isClientSide()) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> com.otectus.runic_gods.client.RuneTooltipClient.appendScarHistory(tooltip));
+        if (context.level() != null && context.level().isClientSide()) {
+            ClientDist.run(() -> () -> com.otectus.runic_gods.client.RuneTooltipClient.appendScarHistory(tooltip));
         }
     }
 
@@ -119,12 +114,6 @@ public class RuneItem extends Item {
         return super.getName(stack);
     }
 
-    /**
-     * The plain-interact route. A vanilla client reaches an armor stand through
-     * the precise-hit event instead (see {@code RuneBindingInteractionHandler});
-     * both land in the same transaction, whose guard ignores the second of a
-     * doubled click.
-     */
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof ArmorStand armorStand)) {

@@ -11,8 +11,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -40,8 +40,7 @@ final class BatchedBlit {
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
         this.matrix = graphics.pose().last().pose();
-        this.builder = Tesselator.getInstance().getBuilder();
-        this.builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        this.builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
     }
 
     static BatchedBlit begin(GuiGraphics graphics, ResourceLocation texture) {
@@ -112,10 +111,13 @@ final class BatchedBlit {
 
     private void corner(float x, float y, float u, float v) {
         matrix.transform(CORNER.set(x, y, 0f, 1f));
-        builder.vertex(CORNER.x(), CORNER.y(), CORNER.z()).uv(u, v).endVertex();
+        builder.addVertex(CORNER.x(), CORNER.y(), CORNER.z()).setUv(u, v);
     }
 
     void end() {
-        BufferUploader.drawWithShader(builder.end());
+        var mesh = builder.build();
+        if (mesh != null) {
+            BufferUploader.drawWithShader(mesh);
+        }
     }
 }

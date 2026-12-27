@@ -1,17 +1,19 @@
 package com.otectus.runic_gods.rivalry;
 
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Drives the LEGACY rivalry scheduler: every five minutes, the 0.2
  * follower-count pressure census and its events. Runs only when
  * {@link RivalryService#legacy()}; OFF and CONTESTS cost nothing here.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public class RivalryTickHandler {
 
     // Check every 5 minutes (6000 ticks at 20 TPS)
@@ -19,9 +21,9 @@ public class RivalryTickHandler {
     private static int tickCounter = 0;
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
+    public static void onServerTick(ServerTickEvent.Post event) {
         // Outside LEGACY nothing is scheduled at all: no counter, no pressure census, no events.
-        if (event.phase != TickEvent.Phase.END || !RivalryService.legacy()) {
+        if (!RivalryService.legacy()) {
             return;
         }
 

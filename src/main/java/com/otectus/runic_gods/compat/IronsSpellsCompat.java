@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.compat;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.data.GodDefinition;
@@ -11,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.lang.reflect.Method;
 import java.util.List;
@@ -227,7 +228,7 @@ public class IronsSpellsCompat {
 
         try {
             // Resolve the spell from the registry
-            ResourceLocation spellRL = new ResourceLocation(spellId);
+            ResourceLocation spellRL = ResourceLocation.parse(spellId);
             Object spell = getSpellMethod.invoke(null, spellRL);
 
             // Iron's Spells returns SpellRegistry.none() sentinel for unknown spells, NOT null.
@@ -241,6 +242,22 @@ public class IronsSpellsCompat {
             if (isChanneledSpell(spell)) {
                 RunicGodsMod.LOGGER.debug("[RunicGods] '{}' is channeled; the fallback ability acts instead", spellId);
                 return false;
+            }
+
+            // Cap Iron's Spellbooks healing spells on god avatars so optional spellbooks cannot
+            // bypass per-phase encounter healing limits and create endless stall fights.
+            if (caster instanceof com.otectus.runic_gods.boss.GodBossEntity boss
+                    && (spellRL.getPath().equals("heal") || spellRL.getPath().equals("healing_circle")
+                    || spellRL.getPath().equals("blessing_of_life"))) {
+                var memory = boss.getEncounterController().memory();
+                String key = "irons_heals_phase_" + boss.getEncounterController().phaseIndex();
+                long now = boss.level().getGameTime();
+                if (memory.getInt(key) >= 2 || boss.getHealth() >= boss.getMaxHealth() * 0.85f
+                        || now < memory.getLong("irons_next_heal")) {
+                    return false;
+                }
+                memory.addInt(key, 1);
+                memory.putLong("irons_next_heal", now + 400L);
             }
 
             // Aim the caster's eyes at the target's body, so directional spells fire
@@ -326,14 +343,14 @@ public class IronsSpellsCompat {
             }
 
             // Resolve the scroll item from Iron's Spells registry
-            var scrollItem = ForgeRegistries.ITEMS.getValue(new ResourceLocation("irons_spellbooks", "scroll"));
+            var scrollItem = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("irons_spellbooks", "scroll"));
             if (scrollItem == null || scrollItem == Items.AIR) {
                 RunicGodsMod.LOGGER.debug("[RunicGods] irons_spellbooks:scroll item not found in registry, skipping scroll drop");
                 return;
             }
 
             // Resolve the AbstractSpell object from Iron's Spells SpellRegistry
-            ResourceLocation spellRL = new ResourceLocation(chosen.spellId());
+            ResourceLocation spellRL = ResourceLocation.parse(chosen.spellId());
             Object spell = getSpellMethod.invoke(null, spellRL);
             if (spell == null || spell == noneSentinel) {
                 RunicGodsMod.LOGGER.debug("[RunicGods] Spell '{}' not found in Iron's Spells registry, skipping scroll drop", chosen.spellId());

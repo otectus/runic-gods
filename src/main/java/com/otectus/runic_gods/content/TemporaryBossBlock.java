@@ -66,7 +66,7 @@ public class TemporaryBossBlock extends Block {
         BlockPos placed = pos.immutable();
         int ttl = ttlTicks > 0 ? ttlTicks
                 : (block instanceof TemporaryBossBlock temp ? temp.defaultTtlTicks() : 0);
-        level.scheduleTick(placed, block, Math.max(1, Math.min(1200, ttl)));
+        level.scheduleTick(placed, block, Math.max(1, Math.min(3600, ttl)));
         owner.getEncounterController().memory().recordTempBlock(level.dimension(), placed);
         OWNERS.computeIfAbsent(level, k -> new HashMap<>())
                 .put(placed, owner.getUUID());

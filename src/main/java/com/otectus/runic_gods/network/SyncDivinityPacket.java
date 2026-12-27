@@ -1,15 +1,29 @@
 package com.otectus.runic_gods.network;
 
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
-public class SyncDivinityPacket {
+public class SyncDivinityPacket implements CustomPacketPayload {
+    public static final Type<SyncDivinityPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "sync_divinity"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SyncDivinityPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), SyncDivinityPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
     private final String godId;
     private final float favor;
     private final BlessingState blessingState;
@@ -71,12 +85,11 @@ public class SyncDivinityPacket {
                 lastOfferingEpochMs, lastPrayerEpochMs, scarCount, totalHealthReduction, hud);
     }
 
-    public static void handle(SyncDivinityPacket packet, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(SyncDivinityPacket packet, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleDivinity(
                         packet.godId, packet.favor, packet.blessingState, packet.currentTier,
                         packet.lastOfferingEpochMs, packet.lastPrayerEpochMs,
                         packet.scarCount, packet.totalHealthReduction, packet.hud)));
-        ctx.get().setPacketHandled(true);
     }
 }

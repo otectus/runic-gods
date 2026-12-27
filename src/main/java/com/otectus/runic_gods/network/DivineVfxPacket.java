@@ -1,17 +1,31 @@
 package com.otectus.runic_gods.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+
 
 /**
  * General-purpose visual effect packet for divine gameplay events.
  * Sent from server to client to trigger particle bursts and screen effects.
  */
-public class DivineVfxPacket {
+public class DivineVfxPacket implements CustomPacketPayload {
+    public static final Type<DivineVfxPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "divine_vfx"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, DivineVfxPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), DivineVfxPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     public enum VfxType {
         OFFERING_ACCEPTED,
@@ -59,10 +73,9 @@ public class DivineVfxPacket {
         return new DivineVfxPacket(type, x, y, z, domain, intensity);
     }
 
-    public static void handle(DivineVfxPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(DivineVfxPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleDivineVfx(
                         msg.type, msg.x, msg.y, msg.z, msg.domain, msg.intensity)));
-        ctx.get().setPacketHandled(true);
     }
 }

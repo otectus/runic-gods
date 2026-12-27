@@ -159,7 +159,7 @@ class BuiltInContentCompilesTest {
             for (Path file : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 String name = file.getFileName().toString().replace(".json", "");
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                    out.put(new ResourceLocation("runic_gods", name), JsonParser.parseReader(reader).getAsJsonObject());
+                    out.put(ResourceLocation.fromNamespaceAndPath("runic_gods", name), JsonParser.parseReader(reader).getAsJsonObject());
                 }
             }
         }

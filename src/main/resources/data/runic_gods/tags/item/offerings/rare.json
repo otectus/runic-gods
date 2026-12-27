@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:diamond",
+    "minecraft:emerald",
+    "minecraft:emerald_block",
+    "minecraft:netherite_ingot",
+    "minecraft:gold_block",
+    "minecraft:enchanted_golden_apple",
+    "minecraft:totem_of_undying",
+    "minecraft:nether_star",
+    "minecraft:wither_skeleton_skull"
+  ]
+}

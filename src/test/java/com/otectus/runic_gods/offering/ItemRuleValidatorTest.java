@@ -30,11 +30,11 @@ class ItemRuleValidatorTest {
 
     private static final TagKey<Item> FIRE_THEMED = tag("runic_gods:fire_themed");
     private static final TagKey<Item> SMELTED = tag("runic_gods:smelted_goods");
-    private static final ResourceLocation EMERALD = new ResourceLocation("minecraft:emerald");
-    private static final ResourceLocation DIRT = new ResourceLocation("minecraft:dirt");
+    private static final ResourceLocation EMERALD = ResourceLocation.parse("minecraft:emerald");
+    private static final ResourceLocation DIRT = ResourceLocation.parse("minecraft:dirt");
 
     private static TagKey<Item> tag(String id) {
-        return TagKey.create(Registries.ITEM, new ResourceLocation(id));
+        return TagKey.create(Registries.ITEM, ResourceLocation.parse(id));
     }
 
     /** Stands in for {@code stack::is}. */

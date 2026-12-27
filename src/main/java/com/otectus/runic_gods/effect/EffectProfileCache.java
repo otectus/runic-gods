@@ -19,7 +19,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class EffectProfileCache {
-    private static final Map<UUID, EffectProfile> cache = new ConcurrentHashMap<>();
+    private record Cached(long generation, EffectProfile profile) {}
+
+    private static final Map<UUID, Cached> cache = new ConcurrentHashMap<>();
 
     /**
      * What a player with no blessings has. It is cached rather than left absent
@@ -29,37 +31,38 @@ public class EffectProfileCache {
     private static final EffectProfile NOTHING = new EffectProfile(List.of());
 
     /**
-     * Generation the cached profiles were built against. A datapack reload can
-     * change a god's tier effects wholesale, and nothing here would otherwise
-     * notice — the profiles would stay stale until the player rebound.
+     * Generation the cached profiles were built against. Entries from an older
+     * generation are ignored by {@link #get} while staying available to
+     * {@link #recompute} and {@link #invalidate} so removed attribute modifiers
+     * are always stripped cleanly across datapack reloads.
      */
     private static final AtomicLong builtAgainstGeneration = new AtomicLong(-1L);
 
     /** Called by the reload listener after a new snapshot is committed. */
     public static void onSnapshotChanged() {
-        cache.clear();
         builtAgainstGeneration.set(RunicGodsDataManager.getSnapshot().generation());
     }
 
     public static EffectProfile get(Player player) {
-        discardIfStale();
-        return cache.get(player.getUUID());
+        long current = currentGeneration();
+        Cached entry = cache.get(player.getUUID());
+        return entry != null && entry.generation() == current ? entry.profile() : null;
     }
 
-    /** Cheap guard for read paths that can run before the listener fires. */
-    private static void discardIfStale() {
+    private static long currentGeneration() {
         long current = RunicGodsDataManager.getSnapshot().generation();
-        if (builtAgainstGeneration.get() != current && builtAgainstGeneration.getAndSet(current) != current) {
-            cache.clear();
+        if (builtAgainstGeneration.get() != current) {
+            builtAgainstGeneration.set(current);
         }
+        return current;
     }
 
     public static void invalidate(Player player) {
-        EffectProfile old = cache.remove(player.getUUID());
+        Cached old = cache.remove(player.getUUID());
         if (player instanceof ServerPlayer serverPlayer) {
             OwnedEffectLedger.releaseTierRegeneration(serverPlayer);
             if (old != null) {
-                for (TierEffect effect : old.getActiveEffects()) {
+                for (TierEffect effect : old.profile().getActiveEffects()) {
                     effect.remove(serverPlayer);
                 }
             }
@@ -72,16 +75,15 @@ public class EffectProfileCache {
     }
 
     public static void recompute(ServerPlayer player) {
-        discardIfStale();
+        long current = currentGeneration();
         PlayerDivinityData data = PlayerDivinityCapability.getOrCreate(player);
         OwnedEffectLedger.releaseTierRegeneration(player);
 
-        // Remove old effects first. The ledger sweep afterwards catches tier
-        // effects this process never applied - an infinite effect written before
-        // a restart has no cached profile to remove it.
-        EffectProfile old = cache.get(player.getUUID());
+        // Remove old effects first, even if built against a previous datapack generation,
+        // so removed/renamed AttributeTierEffect modifiers never leak across /reload.
+        Cached old = cache.get(player.getUUID());
         if (old != null) {
-            for (TierEffect effect : old.getActiveEffects()) {
+            for (TierEffect effect : old.profile().getActiveEffects()) {
                 effect.remove(player);
             }
         }
@@ -89,14 +91,14 @@ public class EffectProfileCache {
 
         // Check if player should have effects
         if (data.getBlessingState() != BlessingState.ACTIVE) {
-            cache.put(player.getUUID(), NOTHING);
+            cache.put(player.getUUID(), new Cached(current, NOTHING));
             RunicGodsMod.LOGGER.debug("Player {} has no active blessings, removing effects", player.getName().getString());
             return;
         }
 
         // Get god definition
         if (data.getChosenGodId() == null) {
-            cache.put(player.getUUID(), NOTHING);
+            cache.put(player.getUUID(), new Cached(current, NOTHING));
             return;
         }
 
@@ -104,7 +106,7 @@ public class EffectProfileCache {
                 .map(id -> RunicGodsDataManager.getGods().get(id))
                 .orElse(null);
         if (god == null) {
-            cache.put(player.getUUID(), NOTHING);
+            cache.put(player.getUUID(), new Cached(current, NOTHING));
             RunicGodsMod.LOGGER.warn("Cannot compute effects for player {} - god {} not found",
                     player.getName().getString(), data.getChosenGodId());
             return;
@@ -115,7 +117,7 @@ public class EffectProfileCache {
 
         // Create new profile
         EffectProfile newProfile = new EffectProfile(effects);
-        cache.put(player.getUUID(), newProfile);
+        cache.put(player.getUUID(), new Cached(current, newProfile));
 
         // Apply new effects
         for (TierEffect effect : effects) {
@@ -142,10 +144,18 @@ public class EffectProfileCache {
     }
 
     public static boolean hasProfile(UUID playerId) {
-        return cache.containsKey(playerId);
+        Cached entry = cache.get(playerId);
+        return entry != null && entry.generation() == currentGeneration();
     }
 
     public static int getCacheSize() {
-        return cache.size();
+        long current = currentGeneration();
+        int count = 0;
+        for (Cached entry : cache.values()) {
+            if (entry.generation() == current) {
+                count++;
+            }
+        }
+        return count;
     }
 }

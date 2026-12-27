@@ -31,7 +31,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
@@ -341,7 +341,7 @@ public final class ChallengeRite {
             if (!player.getAbilities().instabuild) {
                 held.shrink(1);
             }
-            MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(god.id().toString(), site.spawn()));
+            NeoForge.EVENT_BUS.post(new RunicGodsEvents.BossSpawnedEvent(god.id().toString(), site.spawn()));
             for (ServerPlayer participant : site.participants()) {
                 participant.sendSystemMessage(Component.translatable("runic_gods.challenge.begun", god.displayName(),
                         player.getName()).withStyle(ChatFormatting.GOLD));

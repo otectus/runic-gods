@@ -1,17 +1,31 @@
 package com.otectus.runic_gods.network;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import com.otectus.runic_gods.RunicGodsMod;
+import com.otectus.runic_gods.util.ClientDist;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+
 
 /**
  * One-shot visual effect packet sent from server to nearby clients during boss events.
  * Used for camera shake and screen vignette effects.
  */
-public class BossVisualEffectPacket {
+public class BossVisualEffectPacket implements CustomPacketPayload {
+    public static final Type<BossVisualEffectPacket> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "boss_visual_effect"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, BossVisualEffectPacket> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> encode(msg, buf), BossVisualEffectPacket::decode);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
 
     public enum EffectType {
         CAMERA_SHAKE_LIGHT,
@@ -55,10 +69,9 @@ public class BossVisualEffectPacket {
         return new BossVisualEffectPacket(type, x, y, z, domain);
     }
 
-    public static void handle(BossVisualEffectPacket msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+    public static void handle(BossVisualEffectPacket msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientDist.run(() -> () ->
                 com.otectus.runic_gods.client.ClientPacketHooks.handleBossVisualEffect(
                         msg.effectType, msg.originX, msg.originY, msg.originZ, msg.domain)));
-        ctx.get().setPacketHandled(true);
     }
 }

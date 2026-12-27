@@ -6,15 +6,18 @@ import com.otectus.runic_gods.config.RunicGodsConfig;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.OptionsList;
+import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
@@ -47,9 +50,9 @@ public class PresentationSettingsScreen extends Screen {
     @Nullable
     private final Screen parent;
     private Page page = Page.HUD;
-    private OptionsList list;
+    private OptionRowList list;
     /** The config values on the page shown, for the reset. */
-    private final List<ForgeConfigSpec.ConfigValue<?>> shown = new ArrayList<>();
+    private final List<ModConfigSpec.ConfigValue<?>> shown = new ArrayList<>();
 
     public PresentationSettingsScreen(@Nullable Screen parent) {
         super(Component.translatable("runic_gods.settings.title"));
@@ -82,7 +85,7 @@ public class PresentationSettingsScreen extends Screen {
                     .bounds(tabsLeft + each.ordinal() * (tabWidth + 4), 24, tabWidth, 20).build());
             tab.setTooltip(Tooltip.create(Component.translatable("runic_gods.settings.page.tooltip", label)));
         }
-        list = new OptionsList(this.minecraft, this.width, this.height, 50, this.height - 32, 25);
+        list = new OptionRowList(this.minecraft, this.width, Math.max(40, this.height - 82), 50, 25);
         shown.clear();
         switch (page) {
             case HUD -> hudPage();
@@ -147,15 +150,15 @@ public class PresentationSettingsScreen extends Screen {
 
     private void resetPage() {
         // One write for the whole page: setting each value in turn lets Forge's file reload undo some of them.
-        Map<ForgeConfigSpec.ConfigValue<?>, Object> defaults = new LinkedHashMap<>();
-        for (ForgeConfigSpec.ConfigValue<?> value : shown) {
+        Map<ModConfigSpec.ConfigValue<?>, Object> defaults = new LinkedHashMap<>();
+        for (ModConfigSpec.ConfigValue<?> value : shown) {
             defaults.put(value, value.getDefault());
         }
         ConfigBatch.apply(RunicGodsConfig.CLIENT_SPEC, defaults);
         rebuildWidgets();
     }
 
-    private static <T> void store(ForgeConfigSpec.ConfigValue<T> value, T next) {
+    private static <T> void store(ModConfigSpec.ConfigValue<T> value, T next) {
         ConfigBatch.set(RunicGodsConfig.CLIENT_SPEC, value, next);
     }
 
@@ -168,13 +171,13 @@ public class PresentationSettingsScreen extends Screen {
         return OptionInstance.cachedConstantTooltip(Component.translatable(langKey(key) + ".desc"));
     }
 
-    private OptionInstance<Boolean> bool(String key, ForgeConfigSpec.BooleanValue value) {
+    private OptionInstance<Boolean> bool(String key, ModConfigSpec.BooleanValue value) {
         shown.add(value);
         return OptionInstance.createBoolean(langKey(key), description(key), value.get(),
                 next -> store(value, next));
     }
 
-    private <E extends Enum<E>> OptionInstance<E> choice(String key, ForgeConfigSpec.EnumValue<E> value, E[] values) {
+    private <E extends Enum<E>> OptionInstance<E> choice(String key, ModConfigSpec.EnumValue<E> value, E[] values) {
         shown.add(value);
         // The value only: a cycle button puts its caption in front itself.
         return new OptionInstance<>(langKey(key), description(key),
@@ -183,7 +186,7 @@ public class PresentationSettingsScreen extends Screen {
                 value.get(), next -> store(value, next));
     }
 
-    private OptionInstance<Integer> range(String key, ForgeConfigSpec.IntValue value, int min, int max) {
+    private OptionInstance<Integer> range(String key, ModConfigSpec.IntValue value, int min, int max) {
         shown.add(value);
         return new OptionInstance<>(langKey(key), description(key),
                 (caption, current) -> Options.genericValueLabel(caption, Component.literal(String.valueOf(current))),
@@ -192,7 +195,7 @@ public class PresentationSettingsScreen extends Screen {
     }
 
     /** A decimal setting on an integer slider: the stored value is {@code step} times the slider's. */
-    private OptionInstance<Integer> scaled(String key, ForgeConfigSpec.DoubleValue value, int min, int max, double step,
+    private OptionInstance<Integer> scaled(String key, ModConfigSpec.DoubleValue value, int min, int max, double step,
                                            IntFunction<Component> label) {
         shown.add(value);
         int initial = (int) Math.round(value.get() / step);
@@ -207,18 +210,24 @@ public class PresentationSettingsScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (previewing) {
+            return;
+        }
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
         if (previewing) {
             // The world and the real overlays show through; the overlays draw their previews themselves.
             graphics.drawCenteredString(this.font, Component.translatable("runic_gods.settings.preview.caption"),
                     this.width / 2, this.height / 2 - 26, 0xFFFFFF);
-            super.render(graphics, mouseX, mouseY, partialTick);
             return;
         }
-        renderBackground(graphics);
         list.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(this.font, this.title, this.width / 2, 8, 0xFFFFFF);
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override
@@ -241,5 +250,55 @@ public class PresentationSettingsScreen extends Screen {
     public void onClose() {
         previewing = false;
         this.minecraft.setScreen(parent);
+    }
+
+    private static final class OptionRowList extends ContainerObjectSelectionList<OptionRowList.Row> {
+        OptionRowList(net.minecraft.client.Minecraft mc, int width, int height, int y, int itemHeight) {
+            super(mc, width, height, y, itemHeight);
+            this.centerListVertically = false;
+        }
+
+        void addSmall(OptionInstance<?>... options) {
+            for (int i = 0; i < options.length; i += 2) {
+                AbstractWidget left = options[i].createButton(this.minecraft.options, 0, 0, 150);
+                AbstractWidget right = (i + 1 < options.length)
+                        ? options[i + 1].createButton(this.minecraft.options, 0, 0, 150) : null;
+                this.addEntry(new Row(left, right));
+            }
+        }
+
+        @Override
+        public int getRowWidth() {
+            return 310;
+        }
+
+        private static final class Row extends ContainerObjectSelectionList.Entry<Row> {
+            private final List<AbstractWidget> widgets;
+
+            Row(AbstractWidget left, @Nullable AbstractWidget right) {
+                this.widgets = right == null ? List.of(left) : List.of(left, right);
+            }
+
+            @Override
+            public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
+                               int mouseX, int mouseY, boolean hovered, float partialTick) {
+                int x = left;
+                for (AbstractWidget w : widgets) {
+                    w.setPosition(x, top);
+                    w.render(graphics, mouseX, mouseY, partialTick);
+                    x += 160;
+                }
+            }
+
+            @Override
+            public List<? extends GuiEventListener> children() {
+                return widgets;
+            }
+
+            @Override
+            public List<? extends NarratableEntry> narratables() {
+                return widgets;
+            }
+        }
     }
 }

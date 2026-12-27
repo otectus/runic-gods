@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.devotion;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -35,9 +37,8 @@ import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.ModList;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -305,7 +306,9 @@ public final class DevotionService {
         long halfLife = categoryHalfLife();
         String categoryKey = com.otectus.runic_gods.offering.OfferingLedger.key(god, spec.category());
         double recent = data.getDevotion().categories().count(categoryKey, now, halfLife);
-        float reward = (float) (spec.favor() * Math.max(CATEGORY_FLOOR, Math.pow(CATEGORY_FACTOR, recent)));
+        double baseFavor = spec.type() == ObjectiveType.WAGER
+                ? spec.doubleParam("payout", spec.favor()) : spec.favor();
+        float reward = (float) (baseFavor * Math.max(CATEGORY_FLOOR, Math.pow(CATEGORY_FACTOR, recent)));
         if (finished != null && finished.data.contains("RewardMultiplier")) {
             reward *= (float) finished.data.getDouble("RewardMultiplier");
         }
@@ -325,7 +328,7 @@ public final class DevotionService {
                 DevotionText.god(god), DevotionText.name(spec), String.format("%.1f", gained))
                 .withStyle(ChatFormatting.GOLD));
         RunicGodsMod.LOGGER.debug("Devotion: {} completed {} for {} favor", player.getName().getString(), spec.key(), reward);
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.DevotionCompletedEvent(player, god, spec.key(), reward, contract));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.DevotionCompletedEvent(player, god, spec.key(), reward, contract));
 
         if (contract && finished != null) {
             double remaining = finished.remainingFraction(player.serverLevel().getServer().overworld().getGameTime());
@@ -397,7 +400,7 @@ public final class DevotionService {
             case COMMISSION, DELIVERY -> {
                 var pool = spec.params().getAsJsonArray("pool");
                 var entry = pool.get(random.nextInt(pool.size())).getAsJsonObject();
-                Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(entry.get("item").getAsString()));
+                Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(entry.get("item").getAsString()));
                 if (item == null) {
                     return refusal("runic_gods.devotion.unavailable");
                 }
@@ -430,6 +433,7 @@ public final class DevotionService {
                 }
                 terms.putUUID("Ward", ward.getUUID());
                 terms.putString("WardName", ward.getName().getString());
+                terms.putLong("AttackerMemoryTicks", spec.intParam("attacker_memory_ticks", 200));
                 published = Component.translatable("runic_gods.devotion.terms.ward", ward.getName(), goal,
                         FaithClock.describeTicks(duration));
             }
@@ -457,23 +461,25 @@ public final class DevotionService {
                 }
                 goal = spec.intParam("kills", spec.goal());
                 terms.putFloat("Stake", stake);
+                double payout = spec.doubleParam("payout", spec.favor());
                 published = Component.translatable("runic_gods.devotion.terms.wager", String.format("%.1f", stake),
-                        goal, FaithClock.describeTicks(duration), String.format("%.1f", spec.favor()));
+                        goal, FaithClock.describeTicks(duration), String.format("%.1f", payout));
             }
             case MARKED_HUNT -> {
                 var marks = spec.params().getAsJsonArray("marks");
                 String markId = marks.get(random.nextInt(marks.size())).getAsString();
-                MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(markId));
-                if (mark == null) {
+                var markOpt = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(markId));
+                if (markOpt.isEmpty()) {
                     return refusal("runic_gods.devotion.unavailable");
                 }
+                var mark = markOpt.get();
                 int amplifier = spec.intParam("amplifier", 0);
                 goal = spec.intParam("kills", spec.goal());
                 terms.putString("Mark", markId);
                 terms.putInt("Amplifier", amplifier);
                 player.addEffect(new MobEffectInstance(mark, (int) Math.min(Integer.MAX_VALUE, duration), amplifier,
                         false, true, true));
-                published = Component.translatable("runic_gods.devotion.terms.marked", mark.getDisplayName(), goal,
+                published = Component.translatable("runic_gods.devotion.terms.marked", mark.value().getDisplayName(), goal,
                         FaithClock.describeTicks(duration));
             }
             default -> {
@@ -538,11 +544,15 @@ public final class DevotionService {
     @Nullable
     public static DevotionState.Contract activeContract(ServerPlayer player, ObjectiveType type) {
         PlayerDivinityData data = PlayerDivinityCapability.get(player).orElse(null);
-        if (data == null || data.getDevotion().contract() == null || !participating(data)) {
+        if (data == null || !participating(data)) {
             return null;
         }
-        ObjectiveSpec spec = specFor(player, definition(godKey(data)), data.getDevotion().contract().objective);
-        return spec != null && spec.type() == type ? data.getDevotion().contract() : null;
+        DevotionState.Contract contract = data.getDevotion().contract();
+        if (contract == null) {
+            return null;
+        }
+        ObjectiveSpec spec = specFor(player, definition(godKey(data)), contract.objective);
+        return spec != null && spec.type() == type ? contract : null;
     }
 
     /**
@@ -555,7 +565,7 @@ public final class DevotionService {
             return false;
         }
         ItemStack held = player.getItemInHand(hand);
-        ResourceLocation heldId = ForgeRegistries.ITEMS.getKey(held.getItem());
+        ResourceLocation heldId = BuiltInRegistries.ITEM.getKey(held.getItem());
         if (held.isEmpty() || heldId == null || !heldId.toString().equals(contract.data.getString("Item"))) {
             return false;
         }
@@ -600,10 +610,12 @@ public final class DevotionService {
 
     private static void cleanupContract(ServerPlayer player, ObjectiveSpec spec, DevotionState.Contract contract) {
         if (spec.type() == ObjectiveType.MARKED_HUNT) {
-            MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(contract.data.getString("Mark")));
-            MobEffectInstance active = mark == null ? null : player.getEffect(mark);
+            ResourceLocation markId = ResourceLocation.tryParse(contract.data.getString("Mark"));
+            var markOpt = markId == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<MobEffect>>empty()
+                    : BuiltInRegistries.MOB_EFFECT.getHolder(markId);
+            MobEffectInstance active = markOpt.map(player::getEffect).orElse(null);
             if (active != null && active.getAmplifier() == contract.data.getInt("Amplifier")) {
-                player.removeEffect(mark);
+                player.removeEffect(markOpt.get());
             }
         }
     }
@@ -666,11 +678,14 @@ public final class DevotionService {
                 }
             }
             case MARKED_HUNT -> {
-                // A mark lost to anything but milk (a totem, a command) comes back.
-                MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(contract.data.getString("Mark")));
-                if (mark != null && !player.hasEffect(mark)) {
-                    player.addEffect(new MobEffectInstance(mark, (int) Math.max(20L, contract.deadlineTick - gameTime),
-                            contract.data.getInt("Amplifier"), false, true, true));
+                ResourceLocation markId = ResourceLocation.tryParse(contract.data.getString("Mark"));
+                if (markId != null) {
+                    BuiltInRegistries.MOB_EFFECT.getHolder(markId).ifPresent(mark -> {
+                        if (!player.hasEffect(mark)) {
+                            player.addEffect(new MobEffectInstance(mark, (int) Math.max(20L, contract.deadlineTick - gameTime),
+                                    contract.data.getInt("Amplifier"), false, true, true));
+                        }
+                    });
                 }
             }
             default -> {
@@ -713,16 +728,17 @@ public final class DevotionService {
         } else if (spec.type() == VowType.CARRY_MARK) {
             var marks = spec.params().getAsJsonArray("marks");
             String markId = marks.get(RandomSource.create(seed).nextInt(marks.size())).getAsString();
-            MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(new ResourceLocation(markId));
-            if (mark == null) {
+            var markOpt = BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(markId));
+            if (markOpt.isEmpty()) {
                 return refusal("runic_gods.vow.unavailable");
             }
+            var mark = markOpt.get();
             int amplifier = spec.params().has("amplifier") ? spec.params().get("amplifier").getAsInt() : 0;
             terms.putString("Mark", markId);
             terms.putInt("Amplifier", amplifier);
             player.addEffect(new MobEffectInstance(mark, (int) Math.min(Integer.MAX_VALUE, spec.durationTicks()),
                     amplifier, false, true, true));
-            detail = Component.translatable("runic_gods.vow.mark", mark.getDisplayName());
+            detail = Component.translatable("runic_gods.vow.mark", mark.value().getDisplayName());
         }
         state.setVow(new DevotionState.Vow(spec.key(), now, now + spec.durationTicks(), seed, terms));
         player.sendSystemMessage(Component.translatable("runic_gods.vow.sworn", DevotionText.god(godKey(data)),
@@ -791,14 +807,16 @@ public final class DevotionService {
         data.getDevotion().setVow(null);
         data.getDevotion().setVowCooldownEnd(data.getClock().onlineTicks() + Math.max(0L, cooldown));
         if (vow != null && vow.data.contains("Mark")) {
-            MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(vow.data.getString("Mark")));
-            MobEffectInstance active = mark == null ? null : player.getEffect(mark);
+            ResourceLocation markId = ResourceLocation.tryParse(vow.data.getString("Mark"));
+            var markOpt = markId == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<MobEffect>>empty()
+                    : BuiltInRegistries.MOB_EFFECT.getHolder(markId);
+            MobEffectInstance active = markOpt.map(player::getEffect).orElse(null);
             if (active != null && active.getAmplifier() == vow.data.getInt("Amplifier")) {
-                player.removeEffect(mark);
+                player.removeEffect(markOpt.get());
             }
         }
         if (vow != null) {
-            MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.VowEndedEvent(player, String.valueOf(godKey(data)),
+            NeoForge.EVENT_BUS.post(new RunicGodsEvents.VowEndedEvent(player, String.valueOf(godKey(data)),
                     vow.vow, outcome));
         }
     }
@@ -826,10 +844,14 @@ public final class DevotionService {
             return;
         }
         if (spec.type() == VowType.CARRY_MARK) {
-            MobEffect mark = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(vow.data.getString("Mark")));
-            if (mark != null && !player.hasEffect(mark)) {
-                player.addEffect(new MobEffectInstance(mark, (int) Math.max(20L, vow.endOnline - now),
-                        vow.data.getInt("Amplifier"), false, true, true));
+            ResourceLocation markId = ResourceLocation.tryParse(vow.data.getString("Mark"));
+            if (markId != null) {
+                BuiltInRegistries.MOB_EFFECT.getHolder(markId).ifPresent(mark -> {
+                    if (!player.hasEffect(mark)) {
+                        player.addEffect(new MobEffectInstance(mark, (int) Math.max(20L, vow.endOnline - now),
+                                vow.data.getInt("Amplifier"), false, true, true));
+                    }
+                });
             }
         }
     }
@@ -891,7 +913,7 @@ public final class DevotionService {
         mastery.unlockFeat(System.currentTimeMillis(), false);
         player.sendSystemMessage(Component.translatable("runic_gods.feat.unlocked", DevotionText.god(god))
                 .withStyle(style -> style.withColor(0xFFD700)));
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.AscendantFeatEvent(player, god));
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.AscendantFeatEvent(player, god));
         WorshipService.submit(WorshipRequest.settle(player, WorshipCause.DEVOTION));
     }
 

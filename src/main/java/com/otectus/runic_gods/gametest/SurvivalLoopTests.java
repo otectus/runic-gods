@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.EvidenceLedger;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
@@ -30,9 +32,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -84,7 +85,7 @@ public class SurvivalLoopTests {
     public static void everyBindRecipeIsLoaded(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
 
-        helper.assertTrue(recipes.byKey(new ResourceLocation(RunicGodsMod.MODID, "rune")).isPresent(),
+        helper.assertTrue(recipes.byKey(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "rune")).isPresent(),
                 "the unbound rune has no recipe, so it is unobtainable in survival");
 
         for (String god : GODS) {
@@ -107,7 +108,7 @@ public class SurvivalLoopTests {
             BindRuneRecipe recipe = bindRecipe(helper, god);
             helper.assertTrue(recipe != null, "no bind recipe loaded for " + god);
 
-            Grid grid = gridFor(recipe, new ItemStack(ModItems.RUNE.get()));
+            var grid = gridFor(recipe, new ItemStack(ModItems.RUNE.get()));
             helper.assertTrue(recipe.matches(grid, level),
                     "the survival grid for " + god + " was not accepted");
 
@@ -118,16 +119,16 @@ public class SurvivalLoopTests {
 
             // The locator is the god's ritual relic: binding hands it back, and only it.
             var remaining = recipe.getRemainingItems(grid);
-            for (int slot = 0; slot < grid.getContainerSize(); slot++) {
+            for (int slot = 0; slot < grid.size(); slot++) {
                 ItemStack in = grid.getItem(slot);
                 boolean locator = in.getItem() instanceof com.otectus.runic_gods.item.GodLocatorItem;
-                helper.assertTrue(locator ? ItemStack.isSameItemSameTags(remaining.get(slot), in)
+                helper.assertTrue(locator ? ItemStack.isSameItemSameComponents(remaining.get(slot), in)
                                 && remaining.get(slot).getCount() == 1 : remaining.get(slot).isEmpty(),
                         "binding " + god + " left the wrong remainder in slot " + slot + ": " + remaining.get(slot));
             }
 
-            Grid rebind = gridFor(recipe,
-                    RuneItem.createForGod(new ResourceLocation(RunicGodsMod.MODID, god)));
+            var rebind = gridFor(recipe,
+                    RuneItem.createForGod(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god)));
             helper.assertFalse(recipe.matches(rebind, level),
                     "an already bound rune matched the " + god + " binding recipe");
         }
@@ -144,11 +145,11 @@ public class SurvivalLoopTests {
     @GameTest(templateNamespace = RunicGodsMod.MODID, template = "gametest_arena",
               timeoutTicks = 200, batch = "offering_validation")
     public static void everyGodAcceptsSomethingAndRefusesSomething(GameTestHelper helper) {
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
 
         for (String god : GODS) {
             GodDefinition definition = RunicGodsDataManager.getGods()
-                    .get(new ResourceLocation(RunicGodsMod.MODID, god));
+                    .get(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, god));
             helper.assertTrue(definition != null, "no definition loaded for " + god);
 
             OfferingValidator validator = OfferingValidatorRegistry
@@ -158,7 +159,7 @@ public class SurvivalLoopTests {
             // Aurex asks for something the player made, Khelr for a kill's trophy,
             // Mortyss for a relic of the undead: credit lives on the player, not the item.
             PlayerDivinityData evidence = PlayerDivinityCapability.get(player).orElseThrow();
-            String itemId = ForgeRegistries.ITEMS.getKey(good.getItem()).toString();
+            String itemId = BuiltInRegistries.ITEM.getKey(good.getItem()).toString();
             ValidationResult unproven = validator.validate(good, player, definition);
             if (!validator.evidenceKinds().isEmpty()) {
                 helper.assertFalse(unproven.valid(), god + " accepted an offering nobody earned");
@@ -288,22 +289,22 @@ public class SurvivalLoopTests {
 
     /** The loaded bind recipe for a god, or null if the datapack has none. */
     private static BindRuneRecipe bindRecipe(GameTestHelper helper, String god) {
-        Optional<? extends Recipe<?>> recipe = helper.getLevel().getServer().getRecipeManager()
-                .byKey(new ResourceLocation(RunicGodsMod.MODID, "bind_rune_" + god));
-        return recipe.filter(BindRuneRecipe.class::isInstance)
+        return helper.getLevel().getServer().getRecipeManager()
+                .byKey(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "bind_rune_" + god))
+                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .filter(BindRuneRecipe.class::isInstance)
                 .map(BindRuneRecipe.class::cast)
                 .orElse(null);
     }
 
-    /** A 3x3 grid holding the given rune plus one stack per declared ingredient. */
-    private static Grid gridFor(BindRuneRecipe recipe, ItemStack rune) {
-        Grid grid = new Grid();
-        grid.setItem(0, rune);
+    private static net.minecraft.world.item.crafting.CraftingInput gridFor(BindRuneRecipe recipe, ItemStack rune) {
+        List<ItemStack> items = new ArrayList<>(java.util.Collections.nCopies(9, ItemStack.EMPTY));
+        items.set(0, rune);
         int slot = 1;
         for (Ingredient ingredient : recipe.declaredIngredients()) {
-            grid.setItem(slot++, ingredient.getItems()[0].copy());
+            items.set(slot++, ingredient.getItems()[0].copy());
         }
-        return grid;
+        return net.minecraft.world.item.crafting.CraftingInput.of(3, 3, items);
     }
 
     /**

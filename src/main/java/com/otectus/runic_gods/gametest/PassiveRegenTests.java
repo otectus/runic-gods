@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.gametest;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.BlessingState;
 import com.otectus.runic_gods.capability.DivineTier;
@@ -17,9 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -48,7 +49,7 @@ public class PassiveRegenTests {
             player.setHealth(10);
             for (int tick = 1; tick <= 20; tick++) {
                 player.tickCount = tick;
-                EffectEventHandler.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+                EffectEventHandler.onPlayerTick(new PlayerTickEvent.Post(player));
             }
             helper.assertTrue(Math.abs(player.getHealth() - (10 + rates[tier])) < .0001f,
                     tiers[tier] + " did not heal its authored fractional HP per second");
@@ -57,7 +58,7 @@ public class PassiveRegenTests {
         EffectProfileCache.invalidate(player);
         player.setHealth(10);
         player.tickCount = 25;
-        EffectEventHandler.onPlayerTick(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+        EffectEventHandler.onPlayerTick(new PlayerTickEvent.Post(player));
         helper.assertTrue(player.getHealth() == 10, "Healing continued after blessing removal");
         player.discard(); helper.succeed();
     }
@@ -142,7 +143,8 @@ public class PassiveRegenTests {
         var current = player.getEffect(MobEffects.REGENERATION);
         helper.assertTrue(current != null && current.getDuration() == 400 && current.getAmplifier() == 1,
                 "Migrating the old passive buff erased or changed an external regeneration potion");
-        helper.assertFalse(current.save(new CompoundTag()).contains("HiddenEffect"),
+        CompoundTag savedEffect = current.save() instanceof CompoundTag ct ? ct : new CompoundTag();
+        helper.assertFalse(savedEffect.contains("HiddenEffect"),
                 "The obsolete infinite tier buff survived behind the finite potion");
         helper.assertFalse(OwnedEffectLedger.isOwned(player, MobEffects.REGENERATION),
                 "Direct healing claimed ownership of external regeneration");

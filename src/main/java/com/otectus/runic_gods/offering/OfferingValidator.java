@@ -1,10 +1,11 @@
 package com.otectus.runic_gods.offering;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.capability.EvidenceLedger;
 import com.otectus.runic_gods.data.GodDefinition;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Set;
 
@@ -33,7 +34,7 @@ public interface OfferingValidator {
      * diminishing returns.
      */
     default String categoryOf(ItemStack stack) {
-        var key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        var key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return "item:" + (key == null ? "unknown" : key);
     }
 

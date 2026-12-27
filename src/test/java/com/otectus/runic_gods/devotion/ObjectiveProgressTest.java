@@ -18,7 +18,7 @@ class ObjectiveProgressTest {
     private static final long MINUTE = 1200L;
 
     private static ObjectiveSpec spec(ObjectiveType type, int goal, long cooldown, long window, int limit) {
-        return new ObjectiveSpec(new ResourceLocation("runic_gods", "test"), "objective", type, "test", 1.5f, goal,
+        return new ObjectiveSpec(ResourceLocation.fromNamespaceAndPath("runic_gods", "test"), "objective", type, "test", 1.5f, goal,
                 cooldown, window, limit, 0L, new JsonObject(), null, null, null, null);
     }
 

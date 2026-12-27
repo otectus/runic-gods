@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.gametest;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.boss.GodBossEntity;
 import com.otectus.runic_gods.compat.BrassAmberBattletowersCompat;
@@ -26,9 +28,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -76,7 +77,7 @@ public class BabtTowerTests {
         Entity obelisk = placeTower(helper);
         TowerAssignment arena = towerArena(helper);
         GodBossEntity boss = holdTower(helper, state, arena);
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
 
         helper.runAfterDelay(2, () -> {
             Set<UUID> before = items(helper);
@@ -101,7 +102,7 @@ public class BabtTowerTests {
         Entity obelisk = placeTower(helper);
         TowerAssignment arena = towerArena(helper);
         GodBossEntity boss = holdTower(helper, state, arena);
-        Player player = helper.makeMockPlayer();
+        Player player = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
 
         helper.runAfterDelay(2, () -> {
             try {
@@ -141,7 +142,7 @@ public class BabtTowerTests {
             helper.assertTrue(retired, "a conquered, collapsing tower's arena was not retired");
             helper.assertTrue(golemDead(obelisk), "the obelisk never heard of the past defeat");
             helper.assertTrue(state.getArena(arena.arenaId()).isEmpty(), "the retired arena is still recorded");
-            Item eye = ForgeRegistries.ITEMS.getValue(TowerType.LAND.guardianEyeItem());
+            Item eye = BuiltInRegistries.ITEM.get(TowerType.LAND.guardianEyeItem());
             helper.assertTrue(eye != null && player.getInventory().countItem(eye) == 1,
                     "the challenger did not receive the guardian eye the tower never gave");
             RespawnTickHandler.settlePastConquest(state, level, arena, player);
@@ -166,7 +167,7 @@ public class BabtTowerTests {
     /** A Land obelisk whose golem has already been called, and that tower's golem chest beside it. */
     private static Entity placeTower(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Block chest = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(TowerType.BABT_MODID, "land_golem_chest"));
+        Block chest = BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(TowerType.BABT_MODID, "land_golem_chest"));
         helper.assertTrue(chest != null && chest != Blocks.AIR, "ba_bt:land_golem_chest is not registered");
         helper.setBlock(CHEST, chest.defaultBlockState());
 
@@ -232,7 +233,7 @@ public class BabtTowerTests {
         BlockPos at = helper.absolutePos(OBELISK);
         AABB around = new AABB(at).inflate(8.0, 128.0, 8.0);
         return helper.getLevel().getEntities((Entity) null, around, e -> {
-            ResourceLocation id = ForgeRegistries.ENTITY_TYPES.getKey(e.getType());
+            ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType());
             return id != null && TowerType.BABT_MODID.equals(id.getNamespace()) && id.getPath().endsWith("_destruction");
         });
     }
@@ -251,7 +252,7 @@ public class BabtTowerTests {
             if (entity instanceof ItemEntity item && !before.contains(item.getUUID())) drops.add(item);
         }
         long matching = drops.stream()
-                .filter(d -> itemId.equals(ForgeRegistries.ITEMS.getKey(d.getItem().getItem())))
+                .filter(d -> itemId.equals(BuiltInRegistries.ITEM.getKey(d.getItem().getItem())))
                 .count();
         drops.forEach(Entity::discard);
         helper.assertTrue(matching == 1, "expected exactly one " + itemId + " among the drops, found " + matching);

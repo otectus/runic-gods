@@ -143,7 +143,22 @@ final class AdminCommands {
                         ctx.getSource().sendSuccess(() -> line, false);
                     }
                     return 1;
-                }));
+                }))
+                .then(Commands.literal("omen")
+                        .then(Commands.literal("trigger")
+                                .then(Commands.argument("omen", ResourceLocationArgument.id())
+                                        .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                                RunicGodsDataManager.getOmens().keySet(), b))
+                                        .executes(ctx -> {
+                                            ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                            ResourceLocation id = ResourceLocationArgument.getId(ctx, "omen");
+                                            var def = RunicGodsDataManager.getOmens().get(id);
+                                            if (def == null) {
+                                                return PlayerCommands.fail(ctx, "runic_gods.omen.unknown", id.toString());
+                                            }
+                                            com.otectus.runic_gods.omen.OmenEventManager.trigger(player, def, true);
+                                            return PlayerCommands.ok(ctx, "runic_gods.omen.triggered", id.toString());
+                                        }))));
     }
 
     private static int inspect(CommandContext<CommandSourceStack> ctx, ServerPlayer target) {
@@ -287,7 +302,7 @@ final class AdminCommands {
         if (entry.state() != com.otectus.runic_gods.worldstate.RewardLedger.State.PENDING) {
             return PlayerCommands.fail(ctx, "runic_gods.command.admin.rewards.already", id, entry.deliveredTick());
         }
-        net.minecraftforge.items.ItemHandlerHelper.giveItemToPlayer(target, entry.stack());
+        net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(target, entry.stack());
         state.rewards().markDelivered(entry.id(), target.getServer().overworld().getGameTime());
         state.setDirty();
         log(ctx, "reward recover", target, id);

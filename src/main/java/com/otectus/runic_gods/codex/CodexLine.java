@@ -46,11 +46,12 @@ public record CodexLine(Kind kind, Component text) {
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeEnum(kind);
-        buf.writeComponent(text);
+        buf.writeUtf(Component.Serializer.toJson(text, net.minecraft.core.RegistryAccess.EMPTY), 262144);
     }
 
     public static CodexLine decode(FriendlyByteBuf buf) {
         Kind kind = buf.readEnum(Kind.class);
-        return new CodexLine(kind, buf.readComponent());
+        Component parsed = Component.Serializer.fromJson(buf.readUtf(262144), net.minecraft.core.RegistryAccess.EMPTY);
+        return new CodexLine(kind, parsed != null ? parsed : Component.empty());
     }
 }

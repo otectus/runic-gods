@@ -19,8 +19,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -36,7 +36,7 @@ public class CombatStabilizationTests {
     }
 
     private static Player target(GameTestHelper helper, GodBossEntity boss) {
-        Player target = helper.makeMockSurvivalPlayer();
+        Player target = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         target.setPos(boss.getX() + 3, boss.getY(), boss.getZ());
         boss.setTarget(target);
         return target;
@@ -48,7 +48,7 @@ public class CombatStabilizationTests {
         Player survival = target(helper, boss);
         var targeting = boss.getEncounterController().targeting();
         helper.assertTrue(targeting.valid(survival), "nearby survival player was rejected");
-        Player creative = helper.makeMockPlayer();
+        Player creative = helper.makeMockPlayer(net.minecraft.world.level.GameType.CREATIVE);
         creative.setPos(survival.position());
         helper.assertTrue(!targeting.valid(creative), "creative player could engage boss");
         survival.setPos(targeting.anchor().add(targeting.radius() + 2, 0, 0));
@@ -100,7 +100,7 @@ public class CombatStabilizationTests {
         var controller = boss.getEncounterController();
         controller.forceStateForTests(EncounterState.ATTACK_SELECT);
         AtomicInteger executions = new AtomicInteger();
-        BossAction action = new BossAction(new ResourceLocation(RunicGodsMod.MODID, "test/interrupt"),
+        BossAction action = new BossAction(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "test/interrupt"),
                 12, 12, GodDefinition.SpellEntry.TRACKING_NONE, false, true,
                 ctx -> executions.incrementAndGet());
         boss.hurtTime = 10;
@@ -119,7 +119,7 @@ public class CombatStabilizationTests {
         GodBossEntity boss = boss(helper);
         AtomicInteger executions = new AtomicInteger();
         ActionRunner runner = new ActionRunner(boss);
-        runner.begin(new BossAction(new ResourceLocation(RunicGodsMod.MODID, "test/self"), 10, 10,
+        runner.begin(new BossAction(ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "test/self"), 10, 10,
                 GodDefinition.SpellEntry.TRACKING_NONE, false, false, ctx -> executions.incrementAndGet()), null, 10);
         for (int i = 0; i < 9; i++) helper.assertTrue(runner.tickTelegraph() == ActionRunner.Beat.TELEGRAPHING,
                 "self action released early");

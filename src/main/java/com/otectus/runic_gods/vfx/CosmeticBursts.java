@@ -5,7 +5,6 @@ import com.otectus.runic_gods.network.ModNetwork;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Server-side dispatch for the mod's decorative vanilla-sprite bursts: ritual
@@ -40,7 +39,6 @@ public final class CosmeticBursts {
 
     private static void send(ServerLevel level, CosmeticParticlesPacket packet) {
         Vec3 at = packet.center();
-        ModNetwork.CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(
-                at.x, at.y, at.z, RANGE, level.dimension())), packet);
+        ModNetwork.sendToNear(level, at.x, at.y, at.z, RANGE, packet);
     }
 }

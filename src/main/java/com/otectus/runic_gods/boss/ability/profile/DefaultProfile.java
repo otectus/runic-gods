@@ -25,9 +25,9 @@ import java.util.List;
  */
 public class DefaultProfile implements BossAbilityProfile {
 
-    public static final ResourceLocation ID = new ResourceLocation(RunicGodsMod.MODID, "default");
-    public static final ResourceLocation BOLT = new ResourceLocation(RunicGodsMod.MODID, "default/bolt");
-    public static final ResourceLocation NOVA = new ResourceLocation(RunicGodsMod.MODID, "default/nova");
+    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "default");
+    public static final ResourceLocation BOLT = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "default/bolt");
+    public static final ResourceLocation NOVA = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "default/nova");
 
     /** Hit-scan reach of the bolt when the spell entry declares no range. */
     private static final double BOLT_RANGE = 16.0;

@@ -75,7 +75,7 @@ public final class RunicGodsCommands {
 
         // A bare path parses as "minecraft:<path>" — retry under our own namespace
         if ("minecraft".equals(godId.getNamespace())) {
-            ResourceLocation namespacedId = new ResourceLocation(RunicGodsMod.MODID, godId.getPath());
+            ResourceLocation namespacedId = ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, godId.getPath());
             if (gods.containsKey(namespacedId)) {
                 return Map.entry(namespacedId, gods.get(namespacedId));
             }

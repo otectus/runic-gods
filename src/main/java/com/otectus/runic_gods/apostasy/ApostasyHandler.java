@@ -1,5 +1,7 @@
 package com.otectus.runic_gods.apostasy;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.animation.PlayerAnimationType;
 import com.otectus.runic_gods.capability.BlessingState;
@@ -38,7 +40,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -53,7 +55,7 @@ public class ApostasyHandler {
 
     /** The items a monument accepts as the price of abandoning a god. */
     public static final TagKey<Item> APOSTASY_ITEMS = TagKey.create(Registries.ITEM,
-            new ResourceLocation(RunicGodsMod.MODID, "apostasy_items"));
+            ResourceLocation.fromNamespaceAndPath(RunicGodsMod.MODID, "apostasy_items"));
 
     /**
      * Result of an apostasy operation.
@@ -191,7 +193,7 @@ public class ApostasyHandler {
         for (int i = 0; i < curse.effects().size(); i++) {
             ApostasyDefinition.CurseEffect effect = curse.effects().get(i);
             ResourceLocation id = ResourceLocation.tryParse(effect.effectId());
-            var mobEffect = id == null ? null : net.minecraftforge.registries.ForgeRegistries.MOB_EFFECTS.getValue(id);
+            var mobEffect = id == null ? null : net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.get(id);
             if (i > 0) out.append(", ");
             out.append(mobEffect == null ? Component.literal(effect.effectId()) : mobEffect.getDisplayName());
             if (effect.amplifier() > 0) out.append(" " + (effect.amplifier() + 1));
@@ -290,16 +292,16 @@ public class ApostasyHandler {
         // play under Adventurer, apostasyCooldownDays of real time under Classic.
         FaithClock.startFaithCooldown(data, FaithPolicy.current(), System.currentTimeMillis());
 
-        // Transition to UNBOUND_COOLDOWN through the transaction, which clears the
-        // binding and the favor the state implies and strips the divine effects.
-        WorshipService.submit(WorshipRequest.setState(
-                player, WorshipCause.APOSTASY_SUCCESS, BlessingState.UNBOUND_COOLDOWN));
-
-        // Clear trial state
+        // Clear trial state before the WorshipService sync so the client receives clean trial HUD state.
         data.setTrial(null);
         data.setInApostasyTrial(false);
         data.setCurrentTrialPhase(0);
         data.setTrialPhaseStartMs(0L);
+
+        // Transition to UNBOUND_COOLDOWN through the transaction, which clears the
+        // binding and the favor the state implies and strips the divine effects.
+        WorshipService.submit(WorshipRequest.setState(
+                player, WorshipCause.APOSTASY_SUCCESS, BlessingState.UNBOUND_COOLDOWN));
 
         // Transform monument to ruined idol
         transformMonumentToRuinedIdol(player, data);
@@ -323,9 +325,10 @@ public class ApostasyHandler {
 
         // Recompute scar effects
         ScarEffectHandler.recomputeScarEffects(player);
+        com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(player);
 
         // Fire event for mod compatibility (KubeJS, FTB Quests, etc.)
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.ApostasyCompleteEvent(
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.ApostasyCompleteEvent(
                 player, godId, data.getScarData().getScarCount()));
 
         return ApostasyResult.ok("runic_gods.apostasy.completed", godName);
@@ -395,10 +398,11 @@ public class ApostasyHandler {
                 player.getName().getString(), godId);
 
         ScarEffectHandler.recomputeScarEffects(player);
+        com.otectus.runic_gods.capability.CapabilityHandler.syncToClient(player);
 
         // Fire event for mod compatibility (KubeJS, FTB Quests, etc.)
         String finalGodId = godId;
-        MinecraftForge.EVENT_BUS.post(new RunicGodsEvents.ApostasyFailedEvent(
+        NeoForge.EVENT_BUS.post(new RunicGodsEvents.ApostasyFailedEvent(
                 player, finalGodId != null ? finalGodId : "unknown", failedPhase));
 
         return ApostasyResult.ok("runic_gods.apostasy.trial_failed", godName);
@@ -502,6 +506,12 @@ public class ApostasyHandler {
                 data.getApostasyMonumentY(),
                 data.getApostasyMonumentZ()
         );
+
+        if (!level.isLoaded(pos)) {
+            RunicGodsMod.LOGGER.debug("Monument chunk at {} is not loaded, skipping transformation", pos);
+            data.clearApostasyMonumentPos();
+            return;
+        }
 
         BlockEntity existingBe = level.getBlockEntity(pos);
         if (!(existingBe instanceof MonumentBlockEntity monument)) {

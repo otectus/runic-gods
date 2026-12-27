@@ -8,13 +8,14 @@ import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.entity.living.LivingHealEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -26,7 +27,7 @@ import java.util.UUID;
  * healing a fighter's missing health or giving them a beneficial effect - which
  * lets a healer qualify without landing a blow. Self-healing never counts.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class ParticipationEvents {
 
     /** One beneficial effect on a fighter is worth this much support. */
@@ -36,10 +37,10 @@ public final class ParticipationEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer victim && event.getSource().getEntity() instanceof GodBossEntity boss
-                && event.getAmount() > 0f) {
-            boss.participation().recordTaken(victim.getUUID(), event.getAmount());
+                && event.getNewDamage() > 0f) {
+            boss.participation().recordTaken(victim.getUUID(), event.getNewDamage());
         }
     }
 
@@ -63,7 +64,7 @@ public final class ParticipationEvents {
     @SubscribeEvent
     public static void onEffect(MobEffectEvent.Added event) {
         if (!(event.getEntity() instanceof ServerPlayer target) || event.getEffectInstance() == null
-                || event.getEffectInstance().getEffect().getCategory() != MobEffectCategory.BENEFICIAL) {
+                || event.getEffectInstance().getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL) {
             return;
         }
         ServerPlayer source = sourcePlayer(event.getEffectSource());

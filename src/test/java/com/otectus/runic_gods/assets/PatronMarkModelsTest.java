@@ -36,8 +36,8 @@ class PatronMarkModelsTest {
             assertEquals(marks.size(), overrides.size(), role);
             for (int i = 0; i < marks.size(); i++) {
                 JsonObject override = overrides.get(i).getAsJsonObject();
-                ResourceLocation god = marks.get(i).equals(PatronMarks.OTHER) ? new ResourceLocation("my_pack", "sol")
-                        : new ResourceLocation("runic_gods", marks.get(i));
+                ResourceLocation god = marks.get(i).equals(PatronMarks.OTHER) ? ResourceLocation.fromNamespaceAndPath("my_pack", "sol")
+                        : ResourceLocation.fromNamespaceAndPath("runic_gods", marks.get(i));
                 assertEquals(PatronMarks.predicate(god), override.getAsJsonObject("predicate").get("runic_gods:patron").getAsFloat(),
                         role + " " + marks.get(i));
                 assertEquals(marks.get(i), PatronMarks.mark(god));
@@ -58,7 +58,7 @@ class PatronMarkModelsTest {
         assertEquals(0f, PatronMarks.predicate(null));
         assertNull(PatronMarks.mark(null));
         // A god with a built-in name in another namespace is not that god.
-        assertEquals(PatronMarks.OTHER, PatronMarks.mark(new ResourceLocation("my_pack", "aurex")));
+        assertEquals(PatronMarks.OTHER, PatronMarks.mark(ResourceLocation.fromNamespaceAndPath("my_pack", "aurex")));
     }
 
     private static JsonObject read(Path path) throws IOException {

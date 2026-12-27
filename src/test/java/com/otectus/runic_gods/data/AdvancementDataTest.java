@@ -32,9 +32,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class AdvancementDataTest {
 
     private static final Path ADVANCEMENTS =
-            Path.of("src/main/resources/data/runic_gods/advancements");
+            Path.of("src/main/resources/data/runic_gods/advancement");
     private static final Path RECIPES =
-            Path.of("src/main/resources/data/runic_gods/recipes");
+            Path.of("src/main/resources/data/runic_gods/recipe");
     private static final Path LANG =
             Path.of("src/main/resources/assets/runic_gods/lang/en_us.json");
     private static final Path MOD_ITEMS =
@@ -128,10 +128,12 @@ class AdvancementDataTest {
             JsonObject json = readJson(file);
 
             JsonObject result = json.getAsJsonObject("result");
-            assertEquals("runic_gods:deity_sigil", result.get("item").getAsString(),
+            assertEquals("runic_gods:deity_sigil", result.get("id").getAsString(),
                     file + " does not produce a deity sigil");
-            String nbt = result.get("nbt").getAsString();
-            assertTrue(nbt.contains(god), file + " nbt " + nbt + " does not bind " + god);
+            JsonObject components = result.getAsJsonObject("components");
+            assertNotNull(components, file + " is missing result components");
+            assertEquals(god, components.get("runic_gods:god_id").getAsString(),
+                    file + " components " + components + " does not bind " + god);
 
             List<String> ingredients = new ArrayList<>();
             JsonObject key = json.getAsJsonObject("key");

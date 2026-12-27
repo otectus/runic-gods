@@ -4,10 +4,11 @@ import com.otectus.runic_gods.binding.BindingService;
 import com.otectus.runic_gods.data.RunicGodsDataManager;
 import com.otectus.runic_gods.effect.EffectProfileCache;
 import com.otectus.runic_gods.effect.effects.ConditionalCombatEffect;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /**
  * The one place static server state is dropped when a server stops.
@@ -17,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
  * profiles, its in-flight guards - would otherwise leak into the second. Each
  * subsystem with its own lifecycle listener keeps it; the rest are cleared here.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class ServerLifecycleCleanup {
 
     private ServerLifecycleCleanup() {
@@ -30,6 +31,16 @@ public final class ServerLifecycleCleanup {
         BindingService.clear();
         ConditionalCombatEffect.clearCache();
         com.otectus.runic_gods.effect.DeathRetention.clearTransient();
+        com.otectus.runic_gods.effect.VanillaCooldownReduction.clearAll();
+        com.otectus.runic_gods.effect.effects.ReactiveEffectsEffect.clearAll();
+        com.otectus.runic_gods.apostasy.LatentCurseManager.clearAll();
+        com.otectus.runic_gods.rivalry.EventExecutor.clearAll();
+        com.otectus.runic_gods.monument.ritual.RitualService.clearTransientState();
+        com.otectus.runic_gods.network.StatusRequestPacket.clearAll();
+        com.otectus.runic_gods.network.CodexRequestPacket.clearAll();
+        com.otectus.runic_gods.prayer.PrayerManager.clearCompletedNonces();
+        com.otectus.runic_gods.ceremony.CeremonyManager.clearAll();
+        com.otectus.runic_gods.compat.mca.TownsteadCompat.clearOnServerStop();
     }
 
     @SubscribeEvent

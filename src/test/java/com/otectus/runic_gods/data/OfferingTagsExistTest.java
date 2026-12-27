@@ -32,7 +32,7 @@ class OfferingTagsExistTest {
     private static final Path VALIDATORS =
             Path.of("src/main/resources/data/runic_gods/runic_gods/offering_validators");
     private static final Path ITEM_TAGS =
-            Path.of("src/main/resources/data/runic_gods/tags/items");
+            Path.of("src/main/resources/data/runic_gods/tags/item");
 
     @Test
     void everyTagNamedByABuiltInValidatorExistsAndIsNonEmpty() {

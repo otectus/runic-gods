@@ -48,6 +48,10 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
     private static final String MONUMENTS_DIR = "runic_gods/monuments";
     private static final String EFFECTS_DIR = "runic_gods/effects";
     private static final String DEVOTION_DIR = "runic_gods/devotion";
+    private static final String SACRED_SITES_DIR = "runic_gods/sacred_sites";
+    private static final String QUESTS_DIR = "runic_gods/quests";
+    private static final String OMENS_DIR = "runic_gods/omens";
+    private static final String ORDERS_DIR = "runic_gods/orders";
 
     private final Gson gson;
     private final Supplier<GodDefinitionValidator> validatorFactory;
@@ -81,13 +85,17 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
             Map<ResourceLocation, JsonElement> monuments,
             Map<ResourceLocation, JsonElement> effects,
             Map<ResourceLocation, JsonElement> devotion,
+            Map<ResourceLocation, JsonElement> sacredSites,
+            Map<ResourceLocation, JsonElement> quests,
+            Map<ResourceLocation, JsonElement> omens,
+            Map<ResourceLocation, JsonElement> orders,
             int scanErrors
     ) {
         public RawData(Map<ResourceLocation, JsonElement> gods,
                        Map<ResourceLocation, JsonElement> offeringValidators,
                        Map<ResourceLocation, JsonElement> monuments,
                        Map<ResourceLocation, JsonElement> effects) {
-            this(gods, offeringValidators, monuments, effects, Map.of(), 0);
+            this(gods, offeringValidators, monuments, effects, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), 0);
         }
 
         public RawData(Map<ResourceLocation, JsonElement> gods,
@@ -95,7 +103,16 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
                        Map<ResourceLocation, JsonElement> monuments,
                        Map<ResourceLocation, JsonElement> effects,
                        int scanErrors) {
-            this(gods, offeringValidators, monuments, effects, Map.of(), scanErrors);
+            this(gods, offeringValidators, monuments, effects, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), scanErrors);
+        }
+
+        public RawData(Map<ResourceLocation, JsonElement> gods,
+                       Map<ResourceLocation, JsonElement> offeringValidators,
+                       Map<ResourceLocation, JsonElement> monuments,
+                       Map<ResourceLocation, JsonElement> effects,
+                       Map<ResourceLocation, JsonElement> devotion,
+                       int scanErrors) {
+            this(gods, offeringValidators, monuments, effects, devotion, Map.of(), Map.of(), Map.of(), Map.of(), scanErrors);
         }
     }
 
@@ -107,7 +124,11 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
         var monuments = scan(resourceManager, MONUMENTS_DIR, errors);
         var effects = scan(resourceManager, EFFECTS_DIR, errors);
         var devotion = scan(resourceManager, DEVOTION_DIR, errors);
-        return new RawData(gods, validators, monuments, effects, devotion, errors[0]);
+        var sacredSites = scan(resourceManager, SACRED_SITES_DIR, errors);
+        var quests = scan(resourceManager, QUESTS_DIR, errors);
+        var omens = scan(resourceManager, OMENS_DIR, errors);
+        var orders = scan(resourceManager, ORDERS_DIR, errors);
+        return new RawData(gods, validators, monuments, effects, devotion, sacredSites, quests, omens, orders, errors[0]);
     }
 
     private Map<ResourceLocation, JsonElement> scan(ResourceManager resourceManager, String directory, int[] errors) {
@@ -117,7 +138,7 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
         resourceManager.listResources(directory, id -> id.getPath().endsWith(".json")).forEach((file, resource) -> {
             try (var reader = resource.openAsReader()) {
                 String path = file.getPath();
-                var id = new ResourceLocation(file.getNamespace(),
+                var id = ResourceLocation.fromNamespaceAndPath(file.getNamespace(),
                         path.substring(directory.length() + 1, path.length() - 5));
                 JsonElement value = gson.fromJson(reader, JsonElement.class);
                 if (value == null || value.isJsonNull()) throw new IllegalArgumentException("empty JSON definition");
@@ -137,9 +158,21 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
                 "offering validator", raw.offeringValidators(), OfferingValidatorDefinition::fromJson);
         var monuments = RunicGodsJsonLoader.parseAll("monument", raw.monuments(), MonumentDefinition::fromJson);
         var effects = RunicGodsJsonLoader.parseAll("effect", raw.effects(), EffectDefinition::fromJson);
+        var sacredSites = RunicGodsJsonLoader.parseAll("sacred site", raw.sacredSites(),
+                com.otectus.runic_gods.site.SacredSiteDefinition::fromJson);
+        var quests = RunicGodsJsonLoader.parseAll("quest", raw.quests(),
+                com.otectus.runic_gods.quest.DivineQuestDefinition::fromJson);
+        var omens = RunicGodsJsonLoader.parseAll("omen", raw.omens(),
+                com.otectus.runic_gods.omen.OmenDefinition::fromJson);
+        var orders = RunicGodsJsonLoader.parseAll("order", raw.orders(),
+                com.otectus.runic_gods.order.ReligiousOrderDefinition::fromJson);
 
         boolean strict = strictMode.getAsBoolean();
         int parseErrors = raw.scanErrors() + gods.errors() + validators.errors() + monuments.errors() + effects.errors();
+        if (sacredSites.errors() + quests.errors() + omens.errors() + orders.errors() > 0) {
+            RunicGodsMod.LOGGER.warn("runic_gods data: skipped malformed Living Pantheon entries (sites={}, quests={}, omens={}, orders={})",
+                    sacredSites.errors(), quests.errors(), omens.errors(), orders.errors());
+        }
 
         // An offering validator naming an unimplemented type is a load-time
         // error for that definition, not something to fall back on silently.
@@ -210,7 +243,8 @@ public class RunicGodsReloadListener extends SimplePreparableReloadListener<Runi
 
         RunicGodsDataManager.commit(
                 gods.values(), Map.copyOf(acceptedValidators), monuments.values(), effects.values(),
-                compiled.gods(), compiled.validators());
+                compiled.gods(), compiled.validators(),
+                sacredSites.values(), quests.values(), omens.values(), orders.values());
 
         // Everything derived from the snapshot we just replaced goes with it:
         // effect profiles, and previews quoted against the old definitions.

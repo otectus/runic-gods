@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "runic_gods:block/sanctuary_pillar_top",
+    "side": "runic_gods:block/sanctuary_pillar"
+  }
+}

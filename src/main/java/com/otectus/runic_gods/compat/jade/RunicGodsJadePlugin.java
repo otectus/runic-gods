@@ -2,7 +2,7 @@ package com.otectus.runic_gods.compat.jade;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.compat.IntegrationRegistry;
-import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.neoforged.fml.loading.FMLEnvironment;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaPlugin;
 import snownee.jade.api.WailaPlugin;

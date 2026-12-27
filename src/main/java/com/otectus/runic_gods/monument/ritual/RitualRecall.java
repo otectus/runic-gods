@@ -1,5 +1,9 @@
 package com.otectus.runic_gods.monument.ritual;
 
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import net.minecraft.core.registries.BuiltInRegistries;
+
 import com.otectus.runic_gods.RunicGodsMod;
 import com.otectus.runic_gods.capability.PlayerDivinityCapability;
 import com.otectus.runic_gods.capability.PlayerDivinityData;
@@ -15,17 +19,16 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityTeleportEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -42,7 +45,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * that is clear. Inventory and world are never touched. Also keeps the short
  * health history Rewind Tax reads.
  */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID)
+@EventBusSubscriber(modid = RunicGodsMod.MODID)
 public final class RitualRecall {
 
     /** Thirty one-second samples of each player's health, for Rewind Tax. */
@@ -92,7 +95,7 @@ public final class RitualRecall {
             return true;
         }
         EntityTeleportEvent teleport = new EntityTeleportEvent(player, spot.x, spot.y, spot.z);
-        if (MinecraftForge.EVENT_BUS.post(teleport)) {
+        if (NeoForge.EVENT_BUS.post(teleport).isCanceled()) {
             player.displayClientMessage(Component.translatable("runic_gods.ritual.recall.blocked")
                     .withStyle(ChatFormatting.RED), true);
             return true;
@@ -143,11 +146,12 @@ public final class RitualRecall {
         }
         for (String entry : pact.effects()) {
             String[] parts = entry.split("@");
-            MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(ResourceLocation.tryParse(parts[0]));
-            MobEffectInstance active = effect == null ? null : player.getEffect(effect);
-            // Only what the pact applied: another source's stronger effect stays.
+            ResourceLocation id = ResourceLocation.tryParse(parts[0]);
+            var holderOpt = id == null ? java.util.Optional.<net.minecraft.core.Holder.Reference<MobEffect>>empty()
+                    : BuiltInRegistries.MOB_EFFECT.getHolder(id);
+            MobEffectInstance active = holderOpt.map(player::getEffect).orElse(null);
             if (active != null && parts.length == 2 && active.getAmplifier() == Integer.parseInt(parts[1])) {
-                player.removeEffect(effect);
+                player.removeEffect(holderOpt.get());
             }
         }
         if (early) {
@@ -177,8 +181,8 @@ public final class RitualRecall {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
                 || player.tickCount % 20 != 0) {
             return;
         }

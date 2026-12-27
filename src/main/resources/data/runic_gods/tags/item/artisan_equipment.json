@@ -1,0 +1,33 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    "#minecraft:pickaxes",
+    "#minecraft:shovels",
+    "#minecraft:hoes",
+    "#minecraft:trimmable_armor",
+    "#runic_gods:jewelry",
+    "#runic_gods:leatherwork",
+    "minecraft:shield",
+    "minecraft:bow",
+    "minecraft:crossbow",
+    "minecraft:trident",
+    "minecraft:fishing_rod",
+    "minecraft:shears",
+    "minecraft:flint_and_steel",
+    "minecraft:brush",
+    "minecraft:spyglass",
+    "minecraft:clock",
+    "minecraft:compass",
+    { "id": "#minecraft:head_armor", "required": false },
+    { "id": "#minecraft:chest_armor", "required": false },
+    { "id": "#minecraft:leg_armor", "required": false },
+    { "id": "#minecraft:foot_armor", "required": false },
+    { "id": "#c:tools/shield", "required": false },
+    { "id": "#c:tools/bow", "required": false },
+    { "id": "#c:tools/crossbow", "required": false },
+    { "id": "#c:tools/spear", "required": false },
+    { "id": "#simplyswords:swords", "required": false }
+  ]
+}

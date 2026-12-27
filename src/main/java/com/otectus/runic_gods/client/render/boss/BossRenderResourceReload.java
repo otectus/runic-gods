@@ -2,13 +2,14 @@ package com.otectus.runic_gods.client.render.boss;
 
 import com.otectus.runic_gods.RunicGodsMod;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 
 /** Client-only resource-pack lifecycle; cached misses must be retried after F3+T. */
-@Mod.EventBusSubscriber(modid = RunicGodsMod.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+@EventBusSubscriber(modid = RunicGodsMod.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class BossRenderResourceReload {
     private BossRenderResourceReload() { }
 
@@ -17,7 +18,7 @@ public final class BossRenderResourceReload {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             GodBossModel.clearResourceCache();
             GodBossEmissiveLayer.clearResourceCache();
-            if (net.minecraftforge.fml.ModList.get().isLoaded("playeranimator")) {
+            if (net.neoforged.fml.ModList.get().isLoaded("playeranimator")) {
                 com.otectus.runic_gods.client.anim.PlayerAnimatorBridge.clearResourceCache();
             }
         });

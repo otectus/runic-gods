@@ -39,7 +39,7 @@ public class TransgressionEffect implements TierEffect, TierEffect.Leased {
     }
 
     /** The vanilla effect this transgression leases, or null for the damage-hook kinds. */
-    private net.minecraft.world.effect.MobEffect leasedEffect() {
+    private net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> leasedEffect() {
         return switch (type) {
             case SHADOW_SIGHT -> MobEffects.NIGHT_VISION;
             case PHASE_WALK -> MobEffects.SLOW_FALLING;
